@@ -1,12 +1,50 @@
-# Python virtual environment
+# Python virtual environments
 .venv/
+venv/
+env/
+ENV/
 
 # Python cache files
 __pycache__/
 *.py[cod]
+*$py.class
 
-# Environment variables and secrets
+# Environment variables, credentials, keys, and tokens
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+*.token
+.tokens/
+*credentials*.json
+*secret*.json
+service-account*.json
+.netrc
+
+# Model checkpoints and large weights
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+Oracle_Models/
+
+# Temporary deployment packages and runtime logs
+artifacts/
+*.zip
+*.tar.gz
+*.tgz
+*.log
+vllm_server*.log
+tmp/
+*.tmp
 
 # VS Code local settings
 .vscode/
@@ -16,8 +54,9 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Jupyter Notebook checkpoints
+# Jupyter Notebook checkpoints and transient exports
 .ipynb_checkpoints/
+*.nbconvert.ipynb
 
 # Build artifacts
 build/

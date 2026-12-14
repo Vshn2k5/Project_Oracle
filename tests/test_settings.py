@@ -61,6 +61,13 @@ class TestSettingsFromEnvironment:
         monkeypatch.delenv("NEO4J_USERNAME", raising=False)
         monkeypatch.delenv("NEO4J_PASSWORD", raising=False)
         monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+        monkeypatch.delenv("LLM_PROVIDER", raising=False)
+        monkeypatch.delenv("LLM_MODEL", raising=False)
+        monkeypatch.delenv("LLM_API_KEY", raising=False)
+        monkeypatch.delenv("LLM_BASE_URL", raising=False)
+        monkeypatch.delenv("LLM_TIMEOUT_SECONDS", raising=False)
+        monkeypatch.delenv("LLM_MAX_RETRIES", raising=False)
+        monkeypatch.delenv("LLM_ENABLE_THINKING", raising=False)
 
     def test_loads_from_environment(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("NEO4J_URI", "bolt://testhost:7687")
@@ -106,6 +113,58 @@ class TestSettingsFromEnvironment:
         monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
         monkeypatch.setenv("NEO4J_PASSWORD", "pass")
         monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+        monkeypatch.delenv("LLM_PROVIDER", raising=False)
+        monkeypatch.delenv("LLM_MODEL", raising=False)
+        monkeypatch.delenv("LLM_API_KEY", raising=False)
+        monkeypatch.delenv("LLM_BASE_URL", raising=False)
+        monkeypatch.delenv("LLM_TIMEOUT_SECONDS", raising=False)
+        monkeypatch.delenv("LLM_MAX_RETRIES", raising=False)
+        monkeypatch.delenv("LLM_ENABLE_THINKING", raising=False)
 
         settings = Settings.from_environment()
         assert settings.neo4j_database == "neo4j"
+
+    def test_loads_openai_compatible_llm_settings(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+        monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
+        monkeypatch.setenv("NEO4J_PASSWORD", "pass")
+        monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
+        monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:8000/v1")
+        monkeypatch.setenv("LLM_MODEL", "qwen3.5-9b")
+        monkeypatch.setenv("LLM_API_KEY", "")
+        monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "180")
+        monkeypatch.setenv("LLM_MAX_RETRIES", "2")
+        monkeypatch.setenv("LLM_ENABLE_THINKING", "false")
+
+        settings = Settings.from_environment()
+        assert settings.llm_provider == "openai_compatible"
+        assert settings.llm_base_url == "http://127.0.0.1:8000/v1"
+        assert settings.llm_model == "qwen3.5-9b"
+        assert settings.llm_api_key is None
+        assert settings.llm_timeout_seconds == 180.0
+        assert settings.llm_max_retries == 2
+        assert settings.llm_enable_thinking is False
+
+    def test_invalid_llm_timeout_raises_configuration_error(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+        monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
+        monkeypatch.setenv("NEO4J_PASSWORD", "pass")
+        monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "0")
+
+        with pytest.raises(ConfigurationError, match="llm_timeout_seconds"):
+            Settings.from_environment()
+
+    def test_invalid_llm_max_retries_raises_configuration_error(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+        monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
+        monkeypatch.setenv("NEO4J_PASSWORD", "pass")
+        monkeypatch.setenv("LLM_MAX_RETRIES", "-1")
+
+        with pytest.raises(ConfigurationError, match="llm_max_retries"):
+            Settings.from_environment()

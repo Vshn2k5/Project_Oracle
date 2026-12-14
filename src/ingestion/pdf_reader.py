@@ -2,7 +2,10 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import pymupdf
+try:
+    import pymupdf
+except ImportError:  # pragma: no cover - optional when only data models are imported
+    pymupdf = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +89,11 @@ class PDFReader:
         if path.suffix.lower() != ".pdf":
             raise PDFReaderError(
                 f"Expected a PDF file, received: {path.suffix or 'no extension'}"
+            )
+
+        if pymupdf is None:
+            raise PDFReaderError(
+                "pymupdf is required to read PDF documents. Install it with `pip install pymupdf`."
             )
 
         logger.info("Reading PDF document: %s", path)

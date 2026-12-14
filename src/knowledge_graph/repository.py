@@ -88,7 +88,9 @@ MERGE_ZONE: Final[str] = """
 MERGE (n:Zone {id: $id})
 SET
     n.name = $name,
-    n.description = $description
+    n.entity_type = $entity_type,
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -96,9 +98,12 @@ RETURN n.id AS node_id
 MERGE_RISK: Final[str] = """
 MERGE (n:Risk {id: $id})
 SET
+    n.name = $name,
     n.type = $risk_type,
-    n.severity = $severity,
-    n.description = $description
+    n.entity_type = $entity_type,
+    n.severity = COALESCE($severity, n.severity, ''),
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -108,7 +113,9 @@ MERGE (n:Infrastructure {id: $id})
 SET
     n.name = $name,
     n.type = $infrastructure_type,
-    n.description = $description
+    n.entity_type = $entity_type,
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -118,7 +125,9 @@ MERGE (n:Mitigation {id: $id})
 SET
     n.name = $name,
     n.type = $mitigation_type,
-    n.description = $description
+    n.entity_type = $entity_type,
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -126,9 +135,13 @@ RETURN n.id AS node_id
 MERGE_BUDGET: Final[str] = """
 MERGE (n:Budget {id: $id})
 SET
-    n.amount = $amount,
-    n.currency = $currency,
-    n.fiscal_year = $fiscal_year
+    n.name = $name,
+    n.entity_type = $entity_type,
+    n.amount = COALESCE($amount, n.amount),
+    n.currency = COALESCE($currency, n.currency),
+    n.fiscal_year = COALESCE($fiscal_year, n.fiscal_year),
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -136,9 +149,12 @@ RETURN n.id AS node_id
 MERGE_POLICY: Final[str] = """
 MERGE (n:Policy {id: $id})
 SET
+    n.name = $name,
     n.title = $title,
     n.policy_type = $policy_type,
-    n.description = $description
+    n.entity_type = $entity_type,
+    n.description = $description,
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -169,8 +185,10 @@ MERGE_PROJECT: Final[str] = """
 MERGE (n:Project {id: $id})
 SET
     n.name = $name,
+    n.entity_type = $entity_type,
     n.description = $description,
-    n.status = $status
+    n.status = COALESCE($status, n.status, 'planned'),
+    n.source_chunk_id = COALESCE($source_chunk_id, n.source_chunk_id)
 RETURN n.id AS node_id
 """
 
@@ -387,27 +405,94 @@ SET
     n.source_path = item.source_path,
     n.document_id = item.document_id
 WITH n, item
-CALL {
-    WITH n, item
-    WITH n, item WHERE item.embedding IS NOT NULL
+FOREACH (_ IN CASE WHEN item.embedding IS NOT NULL THEN [1] ELSE [] END |
     SET n.embedding = item.embedding
-    RETURN count(*) AS c1
-}
+)
 RETURN n.id AS node_id
 """
 
-BATCH_MERGE_ENTITIES: Final[str] = """
+BATCH_MERGE_ENTITY_QUERIES: Final[dict[str, str]] = {
+    "Zone": """
 UNWIND $items AS item
-CALL {
-    WITH item
-    // Entities are dynamically labelled at application level, but in Cypher we can't parameterize labels in MERGE easily.
-    // The preferred way in APOC is apoc.merge.node, but to stay dependency-free we will MERGE on a generic pattern
-    // and then add the specific label using a small trick, or just require batching by label.
-    // To keep it simple and compliant with the requirement: "Neo4j should use domain-specific labels".
-    // We will batch by label in the Python method and inject the label into the query.
+MERGE (n:Zone {id: item.id})
+SET
+    n.name = item.name,
+    n.entity_type = item.entity_type,
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Risk": """
+UNWIND $items AS item
+MERGE (n:Risk {id: item.id})
+SET
+    n.name = item.name,
+    n.type = item.risk_type,
+    n.entity_type = item.entity_type,
+    n.severity = COALESCE(item.severity, n.severity, ''),
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Infrastructure": """
+UNWIND $items AS item
+MERGE (n:Infrastructure {id: item.id})
+SET
+    n.name = item.name,
+    n.type = item.infrastructure_type,
+    n.entity_type = item.entity_type,
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Mitigation": """
+UNWIND $items AS item
+MERGE (n:Mitigation {id: item.id})
+SET
+    n.name = item.name,
+    n.type = item.mitigation_type,
+    n.entity_type = item.entity_type,
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Budget": """
+UNWIND $items AS item
+MERGE (n:Budget {id: item.id})
+SET
+    n.name = item.name,
+    n.entity_type = item.entity_type,
+    n.amount = COALESCE(item.amount, n.amount),
+    n.currency = COALESCE(item.currency, n.currency),
+    n.fiscal_year = COALESCE(item.fiscal_year, n.fiscal_year),
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Policy": """
+UNWIND $items AS item
+MERGE (n:Policy {id: item.id})
+SET
+    n.name = item.name,
+    n.title = item.title,
+    n.policy_type = item.policy_type,
+    n.entity_type = item.entity_type,
+    n.description = item.description,
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
+    "Project": """
+UNWIND $items AS item
+MERGE (n:Project {id: item.id})
+SET
+    n.name = item.name,
+    n.entity_type = item.entity_type,
+    n.description = item.description,
+    n.status = COALESCE(item.status, n.status, 'planned'),
+    n.source_chunk_id = COALESCE(item.source_chunk_id, n.source_chunk_id)
+RETURN n.id AS node_id
+""",
 }
-RETURN node_id
-"""
 
 BATCH_LINK_DOCUMENT_CHUNKS: Final[str] = """
 UNWIND $items AS item
@@ -685,16 +770,24 @@ class KnowledgeGraphRepository:
         node_id: str,
         name: str,
         description: str,
+        entity_type: str = "zone",
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Zone node."""
+        params = self._normalize_entity_item(
+            "Zone",
+            {
+                "id": node_id,
+                "name": name,
+                "entity_type": entity_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Zone",
             cypher=MERGE_ZONE,
-            parameters={
-                "id": self._validate_id(node_id),
-                "name": name,
-                "description": description,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -708,17 +801,26 @@ class KnowledgeGraphRepository:
         risk_type: str,
         severity: str,
         description: str,
+        name: str | None = None,
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Risk node."""
+        params = self._normalize_entity_item(
+            "Risk",
+            {
+                "id": node_id,
+                "name": name if name is not None else risk_type,
+                "risk_type": risk_type,
+                "entity_type": risk_type,
+                "severity": severity,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Risk",
             cypher=MERGE_RISK,
-            parameters={
-                "id": self._validate_id(node_id),
-                "risk_type": risk_type,
-                "severity": severity,
-                "description": description,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -732,17 +834,24 @@ class KnowledgeGraphRepository:
         name: str,
         infrastructure_type: str,
         description: str,
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update an Infrastructure node."""
+        params = self._normalize_entity_item(
+            "Infrastructure",
+            {
+                "id": node_id,
+                "name": name,
+                "infrastructure_type": infrastructure_type,
+                "entity_type": infrastructure_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Infrastructure",
             cypher=MERGE_INFRASTRUCTURE,
-            parameters={
-                "id": self._validate_id(node_id),
-                "name": name,
-                "infrastructure_type": infrastructure_type,
-                "description": description,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -756,17 +865,24 @@ class KnowledgeGraphRepository:
         name: str,
         mitigation_type: str,
         description: str,
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Mitigation node."""
+        params = self._normalize_entity_item(
+            "Mitigation",
+            {
+                "id": node_id,
+                "name": name,
+                "mitigation_type": mitigation_type,
+                "entity_type": mitigation_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Mitigation",
             cypher=MERGE_MITIGATION,
-            parameters={
-                "id": self._validate_id(node_id),
-                "name": name,
-                "mitigation_type": mitigation_type,
-                "description": description,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -780,17 +896,28 @@ class KnowledgeGraphRepository:
         amount: float,
         currency: str,
         fiscal_year: str,
+        name: str | None = None,
+        description: str = "",
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Budget node."""
-        return self._merge_node(
-            label="Budget",
-            cypher=MERGE_BUDGET,
-            parameters={
-                "id": self._validate_id(node_id),
+        params = self._normalize_entity_item(
+            "Budget",
+            {
+                "id": node_id,
+                "name": name,
                 "amount": amount,
                 "currency": currency,
                 "fiscal_year": fiscal_year,
+                "entity_type": "budget",
+                "description": description,
+                "source_chunk_id": source_chunk_id,
             },
+        )
+        return self._merge_node(
+            label="Budget",
+            cypher=MERGE_BUDGET,
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -804,17 +931,26 @@ class KnowledgeGraphRepository:
         title: str,
         policy_type: str,
         description: str,
+        name: str | None = None,
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Policy node."""
+        params = self._normalize_entity_item(
+            "Policy",
+            {
+                "id": node_id,
+                "name": name if name is not None else title,
+                "title": title,
+                "policy_type": policy_type,
+                "entity_type": policy_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Policy",
             cypher=MERGE_POLICY,
-            parameters={
-                "id": self._validate_id(node_id),
-                "title": title,
-                "policy_type": policy_type,
-                "description": description,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -880,17 +1016,24 @@ class KnowledgeGraphRepository:
         name: str,
         description: str,
         status: str = "planned",
+        source_chunk_id: str | None = None,
     ) -> NodeWriteResult:
         """Create or update a Project node."""
+        params = self._normalize_entity_item(
+            "Project",
+            {
+                "id": node_id,
+                "name": name,
+                "entity_type": "project",
+                "description": description,
+                "status": status,
+                "source_chunk_id": source_chunk_id,
+            },
+        )
         return self._merge_node(
             label="Project",
             cypher=MERGE_PROJECT,
-            parameters={
-                "id": self._validate_id(node_id),
-                "name": name,
-                "description": description,
-                "status": status,
-            },
+            parameters=params,
         )
 
     # -----------------------------------------------------------------------
@@ -1527,45 +1670,180 @@ class KnowledgeGraphRepository:
         logger.info("Batch linked %d document-chunk relationships.", count)
         return count
 
+    @classmethod
+    def _normalize_entity_item(
+        cls,
+        label: str,
+        item: dict[str, Any],
+    ) -> dict[str, Any]:
+        """
+        Normalize a domain entity dictionary into the canonical property
+        contract shared by single-node and batch upsert operations.
+        """
+        if label not in BATCH_MERGE_ENTITY_QUERIES:
+            raise ValueError(f"Label '{label}' is not a recognized entity node type.")
+
+        node_id = cls._validate_id(item["id"])
+        description = item.get("description")
+        description = "" if description is None else str(description)
+
+        raw_source_chunk_id = item.get("source_chunk_id")
+        source_chunk_id: str | None = None
+        if raw_source_chunk_id is not None:
+            stripped_chunk_id = str(raw_source_chunk_id).strip()
+            source_chunk_id = stripped_chunk_id or None
+
+        if label == "Zone":
+            name = str(item.get("name") or node_id).strip()
+            entity_type = str(item.get("entity_type") or "zone").strip()
+            return {
+                "id": node_id,
+                "name": name,
+                "entity_type": entity_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        if label == "Risk":
+            risk_type = str(
+                item.get("risk_type")
+                or item.get("type")
+                or item.get("entity_type")
+                or "generic"
+            ).strip()
+            name = str(item.get("name") or risk_type).strip()
+            severity = item.get("severity")
+            return {
+                "id": node_id,
+                "name": name,
+                "risk_type": risk_type,
+                "entity_type": risk_type,
+                "severity": None if severity is None else str(severity).strip(),
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        if label == "Infrastructure":
+            infra_type = str(
+                item.get("infrastructure_type")
+                or item.get("type")
+                or item.get("entity_type")
+                or "generic"
+            ).strip()
+            name = str(item.get("name") or node_id).strip()
+            return {
+                "id": node_id,
+                "name": name,
+                "infrastructure_type": infra_type,
+                "entity_type": infra_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        if label == "Mitigation":
+            mitigation_type = str(
+                item.get("mitigation_type")
+                or item.get("type")
+                or item.get("entity_type")
+                or "generic"
+            ).strip()
+            name = str(item.get("name") or node_id).strip()
+            return {
+                "id": node_id,
+                "name": name,
+                "mitigation_type": mitigation_type,
+                "entity_type": mitigation_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        if label == "Budget":
+            amount = item.get("amount")
+            currency = item.get("currency")
+            fiscal_year = item.get("fiscal_year")
+            raw_name = item.get("name")
+            if raw_name is not None and str(raw_name).strip():
+                name = str(raw_name).strip()
+            elif amount is not None:
+                parts = [p for p in [currency, str(amount), f"({fiscal_year})" if fiscal_year else None] if p]
+                name = " ".join(str(p) for p in parts)
+            else:
+                name = node_id
+            entity_type = str(item.get("entity_type") or "budget").strip()
+            return {
+                "id": node_id,
+                "name": name,
+                "entity_type": entity_type,
+                "amount": amount,
+                "currency": None if currency is None else str(currency).strip(),
+                "fiscal_year": None if fiscal_year is None else str(fiscal_year).strip(),
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        if label == "Policy":
+            title = str(item.get("title") or item.get("name") or node_id).strip()
+            name = str(item.get("name") or title).strip()
+            policy_type = str(
+                item.get("policy_type")
+                or item.get("entity_type")
+                or "generic"
+            ).strip()
+            return {
+                "id": node_id,
+                "name": name,
+                "title": title,
+                "policy_type": policy_type,
+                "entity_type": policy_type,
+                "description": description,
+                "source_chunk_id": source_chunk_id,
+            }
+
+        # Project
+        name = str(item.get("name") or node_id).strip()
+        entity_type = str(item.get("entity_type") or "project").strip()
+        status = item.get("status")
+        return {
+            "id": node_id,
+            "name": name,
+            "entity_type": entity_type,
+            "description": description,
+            "status": None if status is None else str(status).strip(),
+            "source_chunk_id": source_chunk_id,
+        }
+
     def batch_upsert_entities(
         self,
         label: str,
         entities: list[dict[str, Any]],
     ) -> int:
         """
-        Batch upsert entities of a specific label.
+        Batch upsert domain entities of a specific label using the same
+        canonical property schema as the individual ``upsert_*`` methods.
 
-        Each item in ``entities`` must contain keys:
-        ``id``, ``name``, ``entity_type``, ``description``, ``source_chunk_id``.
+        Supported labels: ``Zone``, ``Risk``, ``Infrastructure``,
+        ``Mitigation``, ``Budget``, ``Policy``, ``Project``.
+        For ``Claim`` and ``Evidence`` nodes, use ``batch_upsert_claims``
+        and ``batch_upsert_evidence``.
         """
         self._ensure_open()
+
+        if label not in BATCH_MERGE_ENTITY_QUERIES:
+            raise ValueError(f"Label '{label}' is not a recognized entity node type.")
 
         if not entities:
             return 0
 
-        # Validate label to prevent injection
-        allowed_labels = {
-            "Zone", "Risk", "Infrastructure", "Mitigation", "Budget",
-            "Policy", "Project", "Claim", "Evidence", "Entity"
-        }
-        if label not in allowed_labels:
-            raise ValueError(f"Label '{label}' is not a recognized node type.")
-
-        cypher = f"""
-        UNWIND $items AS item
-        MERGE (n:{label} {{id: item.id}})
-        SET
-            n.name = item.name,
-            n.entity_type = item.entity_type,
-            n.description = item.description,
-            n.source_chunk_id = item.source_chunk_id
-        RETURN n.id AS node_id
-        """
+        normalized_items = [
+            self._normalize_entity_item(label, item)
+            for item in entities
+        ]
+        cypher = BATCH_MERGE_ENTITY_QUERIES[label]
 
         try:
             with self._connection.session() as session:
                 records = session.execute_write(
-                    self._execute_read, cypher, {"items": entities},
+                    self._execute_read, cypher, {"items": normalized_items},
                 )
         except Neo4jError as exc:
             logger.error("Batch %s upsert failed: %s", label, exc)

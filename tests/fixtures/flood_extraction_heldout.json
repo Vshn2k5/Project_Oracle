@@ -1,0 +1,103 @@
+{
+  "dataset_version": "1.0-heldout",
+  "annotation_policy": "Independently annotated held-out urban flood passages used to verify generalization beyond the original 4 development examples.",
+  "examples": [
+    {
+      "example_id": "heldout_coastal_levee_upgrade",
+      "source_name": "heldout_coastal_flood_infrastructure",
+      "source_text": "Coastal Zone B faces severe tidal surge flooding during cyclonic storms. In 2025, the city approved a budget of INR 18 crore to fund the 4.2 km sea-wall strengthening mitigation measure, which addresses tidal surge flooding and protects coastal pumping stations.",
+      "expected_entities": [
+        {"name": "Coastal Zone B", "entity_type": "Zone"},
+        {"name": "tidal surge flooding", "entity_type": "Risk"},
+        {"name": "INR 18 crore", "entity_type": "Budget"},
+        {"name": "sea-wall strengthening", "entity_type": "Mitigation"},
+        {"name": "coastal pumping stations", "entity_type": "Infrastructure"}
+      ],
+      "expected_relationships": [
+        {
+          "source_entity": "Coastal Zone B",
+          "relationship_type": "HAS_RISK",
+          "target_entity": "tidal surge flooding",
+          "evidence_quote": "Coastal Zone B faces severe tidal surge flooding during cyclonic storms."
+        },
+        {
+          "source_entity": "INR 18 crore",
+          "relationship_type": "FUNDS",
+          "target_entity": "sea-wall strengthening",
+          "evidence_quote": "In 2025, the city approved a budget of INR 18 crore to fund the 4.2 km sea-wall strengthening mitigation measure, which addresses tidal surge flooding and protects coastal pumping stations."
+        },
+        {
+          "source_entity": "sea-wall strengthening",
+          "relationship_type": "ADDRESSES",
+          "target_entity": "tidal surge flooding",
+          "evidence_quote": "In 2025, the city approved a budget of INR 18 crore to fund the 4.2 km sea-wall strengthening mitigation measure, which addresses tidal surge flooding and protects coastal pumping stations."
+        }
+      ],
+      "expected_claims": [
+        {
+          "claim_text": "In 2025, the city approved a budget of INR 18 crore for the 4.2 km sea-wall strengthening mitigation measure.",
+          "subject_entity": "INR 18 crore",
+          "evidence_quote": "In 2025, the city approved a budget of INR 18 crore to fund the 4.2 km sea-wall strengthening mitigation measure, which addresses tidal surge flooding and protects coastal pumping stations."
+        }
+      ],
+      "numerical_facts": ["2025", "18", "4.2"],
+      "out_of_ontology_concepts": [
+        {"concept": "cyclonic storms", "actual_category": "WeatherEvent"},
+        {"concept": "the city (municipal body)", "actual_category": "Organization"}
+      ],
+      "ambiguous_items_for_review": [
+        "sea-wall strengthening may be named '4.2 km sea-wall strengthening mitigation measure'."
+      ]
+    },
+    {
+      "example_id": "heldout_building_code_regulation",
+      "source_name": "heldout_floodplain_building_code",
+      "source_text": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding.",
+      "expected_entities": [
+        {"name": "Urban Flood Building Code", "entity_type": "Policy"},
+        {"name": "residential basements", "entity_type": "Infrastructure"},
+        {"name": "Low-Lying Zone 4", "entity_type": "Zone"},
+        {"name": "backflow preventers", "entity_type": "Mitigation"},
+        {"name": "sewer backflow flooding", "entity_type": "Risk"}
+      ],
+      "expected_relationships": [
+        {
+          "source_entity": "Urban Flood Building Code",
+          "relationship_type": "REGULATES",
+          "target_entity": "residential basements",
+          "evidence_quote": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding."
+        },
+        {
+          "source_entity": "Urban Flood Building Code",
+          "relationship_type": "REQUIRES",
+          "target_entity": "backflow preventers",
+          "evidence_quote": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding."
+        },
+        {
+          "source_entity": "backflow preventers",
+          "relationship_type": "ADDRESSES",
+          "target_entity": "sewer backflow flooding",
+          "evidence_quote": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding."
+        },
+        {
+          "source_entity": "residential basements",
+          "relationship_type": "LOCATED_IN",
+          "target_entity": "Low-Lying Zone 4",
+          "evidence_quote": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding."
+        }
+      ],
+      "expected_claims": [
+        {
+          "claim_text": "The Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers.",
+          "subject_entity": "Urban Flood Building Code",
+          "evidence_quote": "The State Disaster Management Authority reported that the Urban Flood Building Code regulates residential basements in Low-Lying Zone 4 and requires backflow preventers to address sewer backflow flooding."
+        }
+      ],
+      "numerical_facts": ["4"],
+      "out_of_ontology_concepts": [
+        {"concept": "State Disaster Management Authority", "actual_category": "Organization / Agency"}
+      ],
+      "ambiguous_items_for_review": []
+    }
+  ]
+}

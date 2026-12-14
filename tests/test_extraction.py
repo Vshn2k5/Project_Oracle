@@ -4,7 +4,9 @@ Unit tests for the extraction pipeline.
 
 from typing import Type
 
-from src.extraction.llm import LLMProvider
+import pytest
+
+from src.extraction.llm import LLMProvider, LLMProviderError
 from src.extraction.pipeline import ExtractionPipeline
 from src.extraction.schemas import (
     DocumentExtractionSchema,
@@ -45,7 +47,14 @@ class TestExtractionPipelineUnit:
         )
         llm = DummyLLMProvider(mock_response)
         pipeline = ExtractionPipeline(llm)
-        chunk = DocumentChunk("C1", "Ernakulam is a district.", 1, 0, "path", "D1")
+        chunk = DocumentChunk(
+            chunk_id="C1",
+            document_id="D1",
+            source_path="path",
+            page_number=1,
+            chunk_index=0,
+            text="Ernakulam is a district.",
+        )
         
         result = pipeline.extract_from_chunk(chunk)
         
@@ -77,7 +86,14 @@ class TestExtractionPipelineUnit:
         )
         llm = DummyLLMProvider(mock_response)
         pipeline = ExtractionPipeline(llm)
-        chunk = DocumentChunk("C1", "Zone A has High risk.", 1, 0, "path", "D1")
+        chunk = DocumentChunk(
+            chunk_id="C1",
+            document_id="D1",
+            source_path="path",
+            page_number=1,
+            chunk_index=0,
+            text="Zone A has High risk.",
+        )
         
         result = pipeline.extract_from_chunk(chunk)
         
@@ -107,7 +123,14 @@ class TestExtractionPipelineUnit:
         )
         llm = DummyLLMProvider(mock_response)
         pipeline = ExtractionPipeline(llm)
-        chunk = DocumentChunk("C1", "Zone A is exposed to flood.", 1, 0, "path", "D1")
+        chunk = DocumentChunk(
+            chunk_id="C1",
+            document_id="D1",
+            source_path="path",
+            page_number=1,
+            chunk_index=0,
+            text="Zone A is exposed to flood.",
+        )
         
         result = pipeline.extract_from_chunk(chunk)
         
@@ -116,3 +139,37 @@ class TestExtractionPipelineUnit:
         assert result["claims"][0].subject_entity_id == result["entities"][0].entity_id
         assert result["evidence"][0].claim_id == result["claims"][0].claim_id
         assert result["evidence"][0].chunk_id == "C1"
+
+    def test_llm_error_returns_empty_by_default(self):
+        class FailingLLMProvider(LLMProvider):
+            def extract_structured_data(self, text: str, schema: Type):
+                raise LLMProviderError("upstream timeout")
+
+        pipeline = ExtractionPipeline(FailingLLMProvider())
+        chunk = DocumentChunk(
+            chunk_id="C1",
+            document_id="D1",
+            source_path="path",
+            page_number=1,
+            chunk_index=0,
+            text="Zone A is exposed to flood.",
+        )
+        result = pipeline.extract_from_chunk(chunk)
+        assert result == {"entities": [], "relationships": [], "claims": [], "evidence": []}
+
+    def test_llm_error_propagates_when_raise_on_error_true(self):
+        class FailingLLMProvider(LLMProvider):
+            def extract_structured_data(self, text: str, schema: Type):
+                raise LLMProviderError("upstream timeout")
+
+        pipeline = ExtractionPipeline(FailingLLMProvider())
+        chunk = DocumentChunk(
+            chunk_id="C1",
+            document_id="D1",
+            source_path="path",
+            page_number=1,
+            chunk_index=0,
+            text="Zone A is exposed to flood.",
+        )
+        with pytest.raises(LLMProviderError, match="upstream timeout"):
+            pipeline.extract_from_chunk(chunk, raise_on_error=True)

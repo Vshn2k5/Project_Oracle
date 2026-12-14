@@ -55,6 +55,7 @@ class TestSchemaStatements:
         names = {s.name for s in SCHEMA_STATEMENTS}
         assert "chunk_document_id_index" in names
         assert "chunk_page_index" in names
+        assert "chunk_text_index" in names
 
     def test_all_use_if_not_exists(self) -> None:
         for statement in SCHEMA_STATEMENTS:
@@ -63,8 +64,8 @@ class TestSchemaStatements:
             )
 
     def test_total_count(self) -> None:
-        # 8 original constraints + 3 new constraints + 2 indexes = 13
-        assert len(SCHEMA_STATEMENTS) == 13
+        # 8 original constraints + 3 Stage 2 constraints + 2 range indexes + 1 full-text index = 14
+        assert len(SCHEMA_STATEMENTS) == 14
 
 
 class TestSchemaExceptions:

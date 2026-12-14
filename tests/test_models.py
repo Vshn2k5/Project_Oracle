@@ -17,7 +17,7 @@ from src.models.knowledge_graph import (
     ExtractedRelationship,
 )
 from src.models.retrieval import (
-    GraphContext,
+    QueryAnalysis,
     RetrievedChunk,
     RetrievedContext,
 )
@@ -119,22 +119,48 @@ class TestKnowledgeGraphModels:
 class TestRetrievalModels:
     """Retrieval-layer models."""
 
+    def test_query_analysis(self) -> None:
+        analysis = QueryAnalysis(
+            original_query="What infrastructure is at flood risk in Zone A?",
+            normalized_query="what infrastructure is at flood risk in zone a",
+            query_type="natural_language",
+            entities=("zone a",),
+            keywords=("infrastructure", "flood", "risk", "zone"),
+            retrieval_intent="risk",
+        )
+        assert analysis.retrieval_intent == "risk"
+        assert "zone a" in analysis.entities
+
     def test_retrieved_context(self) -> None:
         chunk = RetrievedChunk(
             chunk_id="C-001",
             text="sample",
             page_number=1,
             document_id="DOC-abc",
-            document_title="Floods Report",
-            score=0.92,
+            source_path="data/raw/Floods.pdf",
+            vector_score_raw=0.92,
+            keyword_score_raw=0.5,
+            graph_score_raw=1.0,
+            vector_score_normalized=1.0,
+            keyword_score_normalized=0.5,
+            graph_score_normalized=1.0,
+            final_score=0.9,
+            retrieval_sources=("graph", "keyword", "vector"),
         )
         context = RetrievedContext(
             query="flood risk",
             chunks=(chunk,),
-            graph_context=GraphContext(entities=(), relationships=()),
+            entities=({"id": "ENT-001", "name": "zone a"},),
+            relationships=(),
+            claims=(),
+            evidence=(),
+            sources=({"id": "DOC-abc", "title": "Floods"},),
+            retrieval_status="success",
         )
         assert context.query == "flood risk"
         assert len(context.chunks) == 1
+        assert context.retrieval_status == "success"
+        assert context.chunks[0].final_score == 0.9
 
 
 class TestAgentModels:
@@ -179,6 +205,7 @@ class TestModelImports:
     """Verify models can be imported from the package root."""
 
     def test_imports_from_package(self) -> None:
+        import src.models as models_pkg
         from src.models import (
             AgentResult,
             Claim,
@@ -191,12 +218,17 @@ class TestModelImports:
             ExtractedDocument,
             ExtractedPage,
             ExtractedRelationship,
-            GraphContext,
+            QueryAnalysis,
             Recommendation,
             RetrievedChunk,
             RetrievedContext,
             VerificationResult,
         )
-        # Smoke test — just verify they are importable
         assert Entity is not None
+        assert QueryAnalysis is not None
         assert VerificationResult is not None
+        # Ensure every name declared in __all__ is actually exported
+        for exported_name in models_pkg.__all__:
+            assert hasattr(models_pkg, exported_name), (
+                f"src.models.__all__ exports missing attribute '{exported_name}'"
+            )

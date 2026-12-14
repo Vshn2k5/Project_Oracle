@@ -34,6 +34,45 @@ def _get_required_env(name: str) -> str:
     return value.strip()
 
 
+def _get_optional_bool_env(name: str) -> bool | None:
+    """Parse an optional boolean environment variable."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return None
+    normalized = raw.strip().lower()
+    if normalized in ("true", "1", "yes"):
+        return True
+    if normalized in ("false", "0", "no"):
+        return False
+    raise ConfigurationError(
+        f"Environment variable '{name}' must be a boolean ('true' or 'false'), got {raw!r}."
+    )
+
+
+def _get_float_env(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return float(raw.strip())
+    except ValueError as exc:
+        raise ConfigurationError(
+            f"Environment variable '{name}' must be a valid number, got {raw!r}."
+        ) from exc
+
+
+def _get_int_env(name: str, default: int) -> int:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError as exc:
+        raise ConfigurationError(
+            f"Environment variable '{name}' must be a valid integer, got {raw!r}."
+        ) from exc
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """
@@ -52,6 +91,10 @@ class Settings:
     llm_provider: str = "google-genai"
     llm_model: str = "gemini-2.5-flash"
     llm_api_key: str | None = field(default=None, repr=False)
+    llm_base_url: str | None = None
+    llm_timeout_seconds: float = 180.0
+    llm_max_retries: int = 2
+    llm_enable_thinking: bool | None = None
 
     # Embedding Configuration
     embedding_model: str = "all-MiniLM-L6-v2"
@@ -62,6 +105,16 @@ class Settings:
     keyword_weight: float = 0.2
     graph_weight: float = 0.3
 
+    def __post_init__(self) -> None:
+        if self.llm_timeout_seconds <= 0:
+            raise ConfigurationError(
+                f"llm_timeout_seconds must be positive, got {self.llm_timeout_seconds}."
+            )
+        if self.llm_max_retries < 0:
+            raise ConfigurationError(
+                f"llm_max_retries must be non-negative, got {self.llm_max_retries}."
+            )
+
     @classmethod
     def from_environment(cls) -> "Settings":
         """
@@ -70,7 +123,7 @@ class Settings:
         Calls ``load_dotenv()`` to pick up a ``.env`` file if present.
 
         Raises:
-            ConfigurationError: If a required variable is missing.
+            ConfigurationError: If a required variable is missing or invalid.
         """
         from dotenv import load_dotenv
 
@@ -86,9 +139,13 @@ class Settings:
             llm_provider=os.getenv("LLM_PROVIDER", "google-genai").strip(),
             llm_model=os.getenv("LLM_MODEL", "gemini-2.5-flash").strip(),
             llm_api_key=os.getenv("LLM_API_KEY", "").strip() or None,
+            llm_base_url=os.getenv("LLM_BASE_URL", "").strip() or None,
+            llm_timeout_seconds=_get_float_env("LLM_TIMEOUT_SECONDS", 180.0),
+            llm_max_retries=_get_int_env("LLM_MAX_RETRIES", 2),
+            llm_enable_thinking=_get_optional_bool_env("LLM_ENABLE_THINKING"),
             embedding_model=os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2").strip(),
-            embedding_dimension=int(os.getenv("EMBEDDING_DIMENSION", "384").strip()),
-            vector_weight=float(os.getenv("VECTOR_WEIGHT", "0.5").strip()),
-            keyword_weight=float(os.getenv("KEYWORD_WEIGHT", "0.2").strip()),
-            graph_weight=float(os.getenv("GRAPH_WEIGHT", "0.3").strip()),
+            embedding_dimension=_get_int_env("EMBEDDING_DIMENSION", 384),
+            vector_weight=_get_float_env("VECTOR_WEIGHT", 0.5),
+            keyword_weight=_get_float_env("KEYWORD_WEIGHT", 0.2),
+            graph_weight=_get_float_env("GRAPH_WEIGHT", 0.3),
         )

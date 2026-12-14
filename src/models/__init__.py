@@ -50,8 +50,8 @@ __all__ = [
     "Claim",
     "Evidence",
     # retrieval
+    "QueryAnalysis",
     "RetrievedChunk",
-    "GraphContext",
     "RetrievedContext",
     # agent
     "Recommendation",

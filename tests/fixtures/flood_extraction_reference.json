@@ -1,0 +1,190 @@
+{
+  "dataset_version": "1.0",
+  "annotation_policy": "Manually annotated reference examples strictly grounded in source text; out-of-ontology concepts and ambiguous items explicitly documented rather than forced into incompatible labels.",
+  "examples": [
+    {
+      "example_id": "synthetic_ward_12",
+      "source_name": "synthetic_urban_flood_passage",
+      "source_text": "Ward 12 experiences recurring monsoon flooding. The municipal engineering department identified blocked stormwater drains as a contributing factor. A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh.",
+      "expected_entities": [
+        {"name": "Ward 12", "entity_type": "Zone"},
+        {"name": "monsoon flooding", "entity_type": "Risk"},
+        {"name": "blocked stormwater drains", "entity_type": "Infrastructure"},
+        {"name": "drainage rehabilitation project", "entity_type": "Project"},
+        {"name": "INR 25 lakh", "entity_type": "Budget"}
+      ],
+      "expected_relationships": [
+        {
+          "source_entity": "Ward 12",
+          "relationship_type": "HAS_RISK",
+          "target_entity": "monsoon flooding",
+          "evidence_quote": "Ward 12 experiences recurring monsoon flooding."
+        }
+      ],
+      "expected_claims": [
+        {
+          "claim_text": "Ward 12 experiences recurring monsoon flooding.",
+          "subject_entity": "Ward 12",
+          "evidence_quote": "Ward 12 experiences recurring monsoon flooding."
+        },
+        {
+          "claim_text": "A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh.",
+          "subject_entity": "drainage rehabilitation project",
+          "evidence_quote": "A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh."
+        }
+      ],
+      "numerical_facts": ["12", "25"],
+      "out_of_ontology_concepts": [
+        {
+          "concept": "municipal engineering department",
+          "actual_category": "Organization / Agency",
+          "reason": "Current 7-type ontology has no Organization/Agency label; must NOT be forced into Infrastructure."
+        },
+        {
+          "concept": "blocked stormwater drains contributes to monsoon flooding",
+          "actual_category": "Causal relationship (CONTRIBUTES_TO)",
+          "reason": "Current 8-type relationship set has no causal/contributing-factor edge; preserve via Claim rather than forcing FUNDS or LOCATED_IN."
+        }
+      ],
+      "ambiguous_items_for_review": [
+        "INR 25 lakh is explicitly an 'estimated budget' for a 'proposed' project, NOT an approved or allocated FUNDS commitment.",
+        "drainage rehabilitation project ADDRESSES monsoon flooding is plausible by domain inference but is not explicitly stated in a single sentence; marked ambiguous for human review.",
+        "blocked stormwater drains could be typed Infrastructure (physical drain asset with blocked condition) rather than Risk."
+      ]
+    },
+    {
+      "example_id": "floods_pdf_p04_c0006",
+      "source_name": "data/raw/Floods.pdf (DOC-47556119c8318226-P04-C0006, page 4)",
+      "source_text": "Flash Flood Risks at Home, Work, or School\nSince many flash floods occur along small streams, you can determine your risk\nby knowing your proximity to streams. Flooding can be caused by rain falling\nseveral miles upstream and then moving downstream rapidly. Densely populated areas have a high risk for flash floods. The construction of\nbuildings, highways, driveways, and parking lots increases runoff by reducing\nthe amount of rain absorbed by the ground. This runoff increases the flash flood\npotential. Sometimes, streams through cities and towns are routed underground\ninto storm drains. During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings. Low spots, such as underpasses,\nunderground parking garages, and basements can become death traps. Embankments, known as levees, are built along rivers and are used to prevent\nhigh water from flooding bordering land. In 1993, many levees failed along the\nMississippi River, resulting in devastating flash floods. Dam failures have played a deadly role in the history of flash flooding. The\nUnited States has about 76,000 dams, and about 80 percent of those are of\nearthfill construction.",
+      "expected_entities": [
+        {"name": "densely populated areas", "entity_type": "Zone"},
+        {"name": "cities and towns", "entity_type": "Zone"},
+        {"name": "flash floods", "entity_type": "Risk"},
+        {"name": "dam failures", "entity_type": "Risk"},
+        {"name": "buildings", "entity_type": "Infrastructure"},
+        {"name": "highways", "entity_type": "Infrastructure"},
+        {"name": "driveways", "entity_type": "Infrastructure"},
+        {"name": "parking lots", "entity_type": "Infrastructure"},
+        {"name": "storm drains", "entity_type": "Infrastructure"},
+        {"name": "roads", "entity_type": "Infrastructure"},
+        {"name": "underpasses", "entity_type": "Infrastructure"},
+        {"name": "underground parking garages", "entity_type": "Infrastructure"},
+        {"name": "basements", "entity_type": "Infrastructure"},
+        {"name": "levees", "entity_type": "Infrastructure"},
+        {"name": "dams", "entity_type": "Infrastructure"}
+      ],
+      "expected_relationships": [
+        {
+          "source_entity": "densely populated areas",
+          "relationship_type": "HAS_RISK",
+          "target_entity": "flash floods",
+          "evidence_quote": "Densely populated areas have a high risk for flash floods."
+        },
+        {
+          "source_entity": "flash floods",
+          "relationship_type": "AFFECTS",
+          "target_entity": "roads",
+          "evidence_quote": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings."
+        },
+        {
+          "source_entity": "flash floods",
+          "relationship_type": "AFFECTS",
+          "target_entity": "buildings",
+          "evidence_quote": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings."
+        }
+      ],
+      "expected_claims": [
+        {
+          "claim_text": "Densely populated areas have a high risk for flash floods.",
+          "subject_entity": "densely populated areas",
+          "evidence_quote": "Densely populated areas have a high risk for flash floods."
+        },
+        {
+          "claim_text": "About 80 percent of the 76,000 dams in the United States are of earthfill construction.",
+          "subject_entity": "dams",
+          "evidence_quote": "The\nUnited States has about 76,000 dams, and about 80 percent of those are of\nearthfill construction."
+        }
+      ],
+      "numerical_facts": ["1993", "76", "000", "80"],
+      "out_of_ontology_concepts": [
+        {"concept": "rain / heavy rainfall", "actual_category": "WeatherEvent", "reason": "Natural weather input; must NOT be classified as Infrastructure."},
+        {"concept": "runoff / high water", "actual_category": "HydrologicProcess", "reason": "Physical hydrologic process; outside 7-type ontology."},
+        {"concept": "small streams / rivers / Mississippi River / ground", "actual_category": "NaturalFeature", "reason": "Natural landforms/waterways; must NOT be classified as Infrastructure."},
+        {"concept": "United States", "actual_category": "Country / MacroGeo", "reason": "National geographic reference, not Infrastructure."},
+        {"concept": "runoff increases flash flood potential / levee failure causes flash floods", "actual_category": "Causal relationship", "reason": "No CAUSES relationship exists in the 8-type relationship ontology."}
+      ],
+      "ambiguous_items_for_review": [
+        "levees can be classified as either Infrastructure (physical embankments) or Mitigation (flood-prevention measure).",
+        "storm drains overflowing onto roads and buildings is caused by heavy rainfall; mapping to flash floods AFFECTS roads/buildings is marked for reviewer confirmation.",
+        "Zero FUNDS relationships exist anywhere in this passage."
+      ]
+    },
+    {
+      "example_id": "synthetic_policy_mitigation",
+      "source_name": "synthetic_policy_and_approved_funding",
+      "source_text": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits. A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+      "expected_entities": [
+        {"name": "Municipal Floodplain Zoning Policy", "entity_type": "Policy"},
+        {"name": "riverside drainage culverts", "entity_type": "Infrastructure"},
+        {"name": "permeable pavement retrofits", "entity_type": "Mitigation"},
+        {"name": "INR 40 lakh", "entity_type": "Budget"},
+        {"name": "urban flash flooding", "entity_type": "Risk"},
+        {"name": "Ward 7", "entity_type": "Zone"}
+      ],
+      "expected_relationships": [
+        {
+          "source_entity": "Municipal Floodplain Zoning Policy",
+          "relationship_type": "REGULATES",
+          "target_entity": "riverside drainage culverts",
+          "evidence_quote": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits."
+        },
+        {
+          "source_entity": "Municipal Floodplain Zoning Policy",
+          "relationship_type": "REQUIRES",
+          "target_entity": "permeable pavement retrofits",
+          "evidence_quote": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits."
+        },
+        {
+          "source_entity": "INR 40 lakh",
+          "relationship_type": "FUNDS",
+          "target_entity": "permeable pavement retrofits",
+          "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7."
+        },
+        {
+          "source_entity": "permeable pavement retrofits",
+          "relationship_type": "ADDRESSES",
+          "target_entity": "urban flash flooding",
+          "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7."
+        }
+      ],
+      "expected_claims": [
+        {
+          "claim_text": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits.",
+          "subject_entity": "INR 40 lakh",
+          "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7."
+        }
+      ],
+      "numerical_facts": ["40", "7"],
+      "out_of_ontology_concepts": [],
+      "ambiguous_items_for_review": [
+        "Ward 7 HAS_RISK urban flash flooding is strongly implied by 'address urban flash flooding in Ward 7' and may optionally be extracted."
+      ]
+    },
+    {
+      "example_id": "synthetic_weather_only_abstention",
+      "source_name": "synthetic_pure_meteorology_abstention",
+      "source_text": "Warm moist air rising over steep terrain cools rapidly and forms dense thunderclouds, producing heavy rainfall across mountain slopes.",
+      "expected_entities": [],
+      "expected_relationships": [],
+      "expected_claims": [],
+      "numerical_facts": [],
+      "out_of_ontology_concepts": [
+        {"concept": "warm moist air / thunderclouds / heavy rainfall", "actual_category": "WeatherEvent", "reason": "Pure meteorology; outside the 7-type ontology."},
+        {"concept": "steep terrain / mountain slopes", "actual_category": "NaturalFeature", "reason": "Natural landforms; outside the 7-type ontology."}
+      ],
+      "ambiguous_items_for_review": [
+        "Legitimate empty extraction (0 entities, 0 relationships) must be accepted cleanly by the quality gate."
+      ]
+    }
+  ]
+}
