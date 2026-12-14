@@ -1,0 +1,3464 @@
+{
+  "issue_id": "ISS-007B",
+  "stage": "R1.3-V",
+  "generated_at_utc": "2026-12-10T18:24:47.970307+00:00",
+  "contract_version": "r1.3_contextual_applicability_v1",
+  "before_snapshot_source": "scratch/r13_v_pass1_before.json (pre-R1.3-V src/retrieval/applicability.py sha256=80887268c3295fafbbecacabcecdbf131316ccf30b1e53572dfa29153f7842f9)",
+  "after_source_sha256": "3d5cbe5f893524fc5be0a438f3063c48f663e108afebe422d95935cde2ff47cb",
+  "scenarios": {
+    "A1_grounded_general": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [
+          "EV-1"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C0",
+          "C1",
+          "C2"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "urban storm drains flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "storm drains",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'storm drains' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "ready_for_synthesis",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "EV-1"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C0",
+          "C1",
+          "C2"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "EV-1": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C0": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C2": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "urban storm drains flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "storm drains",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'storm drains' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-1"
+            ],
+            "supporting_chunk_ids": [
+              "C0",
+              "C1",
+              "C2"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "A2_kochi_unsupported_c2": {
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "applicable_evidence_ids": [
+          "EVD-F1"
+        ],
+        "background_evidence_ids": [
+          "EVD-F1"
+        ],
+        "applicable_chunk_ids": [
+          "DOC-FLOODS-P10-C0017"
+        ],
+        "background_chunk_ids": [
+          "DOC-FLOODS-P10-C0017"
+        ],
+        "missing_requirements": [
+          "geographic_scope:kochi",
+          "target_entity:perandoor canal",
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "geographic_scope_not_established",
+          "requested_entity_unresolved",
+          "requested_financial_information_missing",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EVD-F1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-FLOODS-P10-C0017"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested geographic scope was not found in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "No scoped financial or budget evidence found in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "scope_mismatch",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [
+          "EVD-F1"
+        ],
+        "applicable_chunk_ids": [],
+        "background_chunk_ids": [
+          "DOC-FLOODS-P10-C0017"
+        ],
+        "evidence_role_map": {
+          "EVD-F1": {
+            "record_type": "evidence",
+            "role": "background_only",
+            "covered_dimensions": [],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope",
+              "topic"
+            ]
+          },
+          "DOC-FLOODS-P10-C0017": {
+            "record_type": "chunk",
+            "role": "background_only",
+            "covered_dimensions": [],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope",
+              "topic"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "topic_relevance",
+          "geographic_scope:kochi",
+          "target_entity:perandoor canal",
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "geographic_scope_mismatch",
+          "requested_entity_unresolved",
+          "requested_financial_information_missing"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained chunks lack lexical, graph, or strong semantic topic alignment with the query.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [
+              "EVD-F1"
+            ],
+            "background_chunk_ids": [
+              "DOC-FLOODS-P10-C0017"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained sources concern a different geographic scope (united states) rather than requested kochi.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [
+              "EVD-F1"
+            ],
+            "background_chunk_ids": [
+              "DOC-FLOODS-P10-C0017"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "No scoped financial or budget evidence found in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "A3_kochi_approved_c3": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [
+          "EVD-K1"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "DOC-KMC-1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ]
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested temporal period/financial year explicitly matched in retained context.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "ready_for_synthesis",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "EVD-K1"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "DOC-KMC-1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "EVD-K1": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "temporal_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "DOC-KMC-1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "temporal_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested temporal period/financial year explicitly matched in retained context.",
+            "supporting_evidence_ids": [
+              "EVD-K1"
+            ],
+            "supporting_chunk_ids": [
+              "DOC-KMC-1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "A4_proposed_only_rel_t16": {
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "applicable_evidence_ids": [
+          "E-P1"
+        ],
+        "background_evidence_ids": [
+          "E-P1"
+        ],
+        "applicable_chunk_ids": [
+          "C-PROP"
+        ],
+        "background_chunk_ids": [
+          "C-PROP"
+        ],
+        "missing_requirements": [
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "approval_status_not_established_proposed_only",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved chennai adyar river",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "chennai",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "adyar river",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'adyar river' present in retained context.",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "partial",
+            "reason": "Available evidence describes a proposed or requested allocation only; approved allocation is not established.",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "E-P1"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-PROP"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "E-P1": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "financial_scope"
+            ]
+          },
+          "C-PROP": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "financial_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "approval_status_negated_or_disclaimed",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved chennai adyar river",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "chennai",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "adyar river",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'adyar river' present in retained context.",
+            "supporting_evidence_ids": [
+              "E-P1"
+            ],
+            "supporting_chunk_ids": [
+              "C-PROP"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained passage explicitly disclaims, cancels, denies, or negates approved allocation for the requested scope.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [
+              "E-P1"
+            ],
+            "background_chunk_ids": [
+              "C-PROP"
+            ]
+          }
+        ]
+      }
+    },
+    "A5_temporal_mismatch_rel_t20": {
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "applicable_evidence_ids": [
+          "E-2020"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-OLD"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [
+          "temporal_scope:2025-26"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "temporal_scope_mismatch",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ]
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained evidence refers to period(s) 2020-21 rather than requested 2025-26.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "E-2020"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-OLD"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "E-2020": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "temporal_scope"
+            ]
+          },
+          "C-OLD": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "temporal_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "temporal_scope:2025-26"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "temporal_scope_mismatch",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "E-2020"
+            ],
+            "supporting_chunk_ids": [
+              "C-OLD"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained evidence refers to period(s) 2020-21 rather than requested 2025-26.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [
+              "E-2020"
+            ],
+            "background_chunk_ids": [
+              "C-OLD"
+            ]
+          }
+        ]
+      }
+    },
+    "A6_cross_doc_joint_mismatch": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-A3",
+          "C-C2"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3",
+              "C-C2"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3",
+              "C-C2"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3"
+            ]
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested temporal period/financial year explicitly matched in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-C2"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-A3",
+          "C-C2"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C-A3": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C-C2": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "temporal_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [
+          "joint_consistency:financial_scope_entity_temporal_binding"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "cross_requirement_joint_consistency_unestablished",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3",
+              "C-C2"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-A3"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025-26",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested temporal period/financial year explicitly matched in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-C2"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "joint_consistency",
+            "requirement": "financial_scope_entity_temporal_binding",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Approved funding, target entity/location, and requested period appear only in separate unlinked documents or conflicting years.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "A7_conflicting_evidence_rel_t32": {
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [
+          "EV-POS",
+          "EV-NEG"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-A",
+          "C-B"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": true,
+        "diagnostic_reasons": [
+          "conflicting_evidence_polarity",
+          "conflicting_financial_figures"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "EV-POS"
+            ],
+            "supporting_chunk_ids": [
+              "C-A"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "EV-POS",
+          "EV-NEG"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-A",
+          "C-B"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "EV-POS": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "EV-NEG": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C-A": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          },
+          "C-B": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [],
+        "potential_conflict_detected": true,
+        "diagnostic_reasons": [
+          "conflicting_evidence_polarity",
+          "conflicting_financial_figures"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [
+              "EV-POS",
+              "EV-NEG"
+            ],
+            "supporting_chunk_ids": [
+              "C-A",
+              "C-B"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [
+              "EV-POS"
+            ],
+            "supporting_chunk_ids": [
+              "C-A"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "A8_multi_geo_and_20_chunks": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [
+          "EV-0",
+          "EV-1",
+          "EV-2",
+          "EV-3",
+          "EV-4",
+          "EV-5",
+          "EV-6",
+          "EV-7",
+          "EV-8",
+          "EV-9",
+          "EV-10",
+          "EV-11",
+          "EV-12",
+          "EV-13",
+          "EV-14"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C00",
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C13",
+          "C14",
+          "C15",
+          "C16",
+          "C17",
+          "C18",
+          "C19"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "compare flood mitigation measures kochi chennai",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-0",
+              "EV-1",
+              "EV-2",
+              "EV-3",
+              "EV-4",
+              "EV-5",
+              "EV-6",
+              "EV-7",
+              "EV-8",
+              "EV-9",
+              "EV-10",
+              "EV-11",
+              "EV-12",
+              "EV-13",
+              "EV-14"
+            ],
+            "supporting_chunk_ids": [
+              "C00",
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12",
+              "C13",
+              "C14",
+              "C15",
+              "C16",
+              "C17",
+              "C18",
+              "C19"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi, chennai",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EV-0",
+              "EV-1",
+              "EV-2",
+              "EV-3",
+              "EV-4",
+              "EV-5",
+              "EV-6",
+              "EV-7",
+              "EV-8",
+              "EV-9",
+              "EV-10",
+              "EV-11",
+              "EV-12",
+              "EV-13",
+              "EV-14"
+            ],
+            "supporting_chunk_ids": [
+              "C00",
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12",
+              "C13",
+              "C14",
+              "C15",
+              "C16",
+              "C17",
+              "C18",
+              "C19"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [
+          "EV-0",
+          "EV-1",
+          "EV-2",
+          "EV-3",
+          "EV-4",
+          "EV-5",
+          "EV-6",
+          "EV-7",
+          "EV-8",
+          "EV-9",
+          "EV-10",
+          "EV-11",
+          "EV-12",
+          "EV-13",
+          "EV-14"
+        ],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C00",
+          "C01",
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C13",
+          "C14",
+          "C15",
+          "C16",
+          "C17",
+          "C18",
+          "C19"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "EV-0": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-1": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-2": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-3": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-4": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-5": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-6": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-7": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-8": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-9": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-10": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-11": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-12": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-13": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "EV-14": {
+            "record_type": "evidence",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C00": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C01": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C02": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C03": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C04": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C05": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C06": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C07": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C08": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C09": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C10": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C11": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C12": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C13": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C14": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C15": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C16": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C17": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C18": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          },
+          "C19": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "geographic_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "geographic_scope:chennai"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "compare flood mitigation measures kochi chennai",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [
+              "EV-0",
+              "EV-1",
+              "EV-2",
+              "EV-3",
+              "EV-4",
+              "EV-5",
+              "EV-6",
+              "EV-7",
+              "EV-8",
+              "EV-9",
+              "EV-10",
+              "EV-11",
+              "EV-12",
+              "EV-13",
+              "EV-14"
+            ],
+            "supporting_chunk_ids": [
+              "C00",
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12",
+              "C13",
+              "C14",
+              "C15",
+              "C16",
+              "C17",
+              "C18",
+              "C19"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [
+              "EV-0",
+              "EV-1",
+              "EV-2",
+              "EV-3",
+              "EV-4",
+              "EV-5",
+              "EV-6",
+              "EV-7",
+              "EV-8",
+              "EV-9",
+              "EV-10",
+              "EV-11",
+              "EV-12",
+              "EV-13",
+              "EV-14"
+            ],
+            "supporting_chunk_ids": [
+              "C00",
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12",
+              "C13",
+              "C14",
+              "C15",
+              "C16",
+              "C17",
+              "C18",
+              "C19"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "chennai",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained sources concern a different geographic scope (kochi) rather than requested chennai.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [
+              "EV-0",
+              "EV-1",
+              "EV-2",
+              "EV-3",
+              "EV-4",
+              "EV-5",
+              "EV-6",
+              "EV-7",
+              "EV-8",
+              "EV-9",
+              "EV-10",
+              "EV-11",
+              "EV-12",
+              "EV-13",
+              "EV-14"
+            ],
+            "background_chunk_ids": [
+              "C00",
+              "C01",
+              "C02",
+              "C03",
+              "C04",
+              "C05",
+              "C06",
+              "C07",
+              "C08",
+              "C09",
+              "C10",
+              "C11",
+              "C12",
+              "C13",
+              "C14",
+              "C15",
+              "C16",
+              "C17",
+              "C18",
+              "C19"
+            ]
+          }
+        ]
+      }
+    },
+    "RV-T10_cancelled": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "financial_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "approval_status_negated_or_disclaimed",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained passage explicitly disclaims, cancels, denies, or negates approved allocation for the requested scope.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      }
+    },
+    "RV-T11_denied": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "financial_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "approval_status_negated_or_disclaimed",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained passage explicitly disclaims, cancels, denies, or negates approved allocation for the requested scope.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      }
+    },
+    "RV-T12_hypothetical": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [
+              "financial_scope"
+            ],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "approval_status_not_established_conditional_only",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "partial",
+            "reason": "Available evidence describes only a conditional or hypothetical approval; unconditional approval is not established.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      }
+    },
+    "RV-T15_distinct_categories": {
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": true,
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "ready_for_synthesis",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "RV-T16_equiv_units": {
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": true,
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "ready_for_synthesis",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": []
+          }
+        },
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          }
+        ]
+      }
+    },
+    "RV-T20_pubdate_vs_effective": {
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "missing_requirements": [],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal 2025",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested temporal period/financial year explicitly matched in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C1"
+        ],
+        "background_chunk_ids": [],
+        "evidence_role_map": {
+          "C1": {
+            "record_type": "chunk",
+            "role": "supporting",
+            "covered_dimensions": [
+              "financial_scope",
+              "geographic_scope",
+              "target_entity",
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "temporal_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "temporal_scope:2025"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "temporal_scope_mismatch",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal 2025",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'perandoor canal' present in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C1"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "temporal_scope",
+            "requirement": "2025",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained evidence refers to period(s) 2020 rather than requested 2025.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": [
+              "C1"
+            ]
+          }
+        ]
+      }
+    },
+    "RV-T39_high_sim_distractor": {
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [
+          "C-HI"
+        ],
+        "background_chunk_ids": [
+          "C-HI"
+        ],
+        "missing_requirements": [
+          "geographic_scope:kochi",
+          "target_entity:perandoor canal",
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "geographic_scope_not_established",
+          "requested_entity_unresolved",
+          "requested_financial_information_missing",
+          "partial_query_coverage"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-HI"
+            ]
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "uncertain",
+            "reason": "Source geographic metadata and retrieved text do not establish applicability to the requested location.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "No scoped financial or budget evidence found in retained context.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": []
+          }
+        ]
+      },
+      "after": {
+        "contract_version": "r1.3_contextual_applicability_v1",
+        "coverage_status": "scope_mismatch",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "retrieval_execution_status": "completed",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+        "applicable_evidence_ids": [],
+        "background_evidence_ids": [],
+        "applicable_chunk_ids": [],
+        "background_chunk_ids": [
+          "C-HI"
+        ],
+        "evidence_role_map": {
+          "C-HI": {
+            "record_type": "chunk",
+            "role": "background_only",
+            "covered_dimensions": [
+              "topic"
+            ],
+            "partial_dimensions": [],
+            "mismatched_or_unestablished_dimensions": [
+              "financial_scope"
+            ]
+          }
+        },
+        "missing_requirements": [
+          "geographic_scope:kochi",
+          "target_entity:perandoor canal",
+          "financial_scope:approved_allocation"
+        ],
+        "potential_conflict_detected": false,
+        "diagnostic_reasons": [
+          "geographic_scope_not_established",
+          "requested_entity_unresolved",
+          "unrelated_project_budget"
+        ],
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "budget approved kochi perandoor canal",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [
+              "C-HI"
+            ],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "uncertain",
+            "reason": "Source geographic metadata and retrieved text do not establish applicability to the requested location.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "perandoor canal",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": []
+          },
+          {
+            "dimension": "financial_scope",
+            "requirement": "approved_allocation",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Budget figures in retained context concern an unrelated project or geographic scope.",
+            "supporting_evidence_ids": [],
+            "supporting_chunk_ids": [],
+            "background_evidence_ids": [],
+            "background_chunk_ids": [
+              "C-HI"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "api_serialization_sample": {
+    "status_code": 200,
+    "retrieval_status": "insufficient_evidence",
+    "evidence_coverage": {
+      "contract_version": "r1.3_contextual_applicability_v1",
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "retrieval_execution_status": "completed",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "global_applicability_semantics": "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments",
+      "evidence_basis": "structured_claims_and_text",
+      "applicability_summary": "Partial or mismatched coverage: financial_scope:approved_allocation not adequately established in retained context.",
+      "query_requirements": {
+        "topic_terms": [
+          "budget",
+          "allocations",
+          "approved",
+          "kochi",
+          "perandoor",
+          "canal"
+        ],
+        "target_entities": [
+          "perandoor canal"
+        ],
+        "entity_aliases": {
+          "kochi": [
+            "kochi"
+          ],
+          "perandoor canal": [
+            "perandoor canal",
+            "perandoor canals"
+          ]
+        },
+        "technical_identifiers": [],
+        "geographic_scope": [
+          "kochi"
+        ],
+        "financial_requirement": "approved_allocation",
+        "temporal_requirement": null,
+        "temporal_tokens": [],
+        "policy_requirement": null,
+        "multi_part_aspects": [
+          "financial_scope"
+        ],
+        "general_guidance_query": false,
+        "requirements": [
+          {
+            "dimension": "topic",
+            "value": "budget allocations approved kochi perandoor canal",
+            "mandatory": true,
+            "source": "explicit_user_query",
+            "aliases": []
+          },
+          {
+            "dimension": "geographic_scope",
+            "value": "kochi",
+            "mandatory": true,
+            "source": "deterministic_pattern",
+            "aliases": [
+              "kochi"
+            ]
+          },
+          {
+            "dimension": "target_entity",
+            "value": "perandoor canal",
+            "mandatory": true,
+            "source": "deterministic_pattern",
+            "aliases": [
+              "perandoor canal",
+              "perandoor canals"
+            ]
+          },
+          {
+            "dimension": "financial_scope",
+            "value": "approved_allocation",
+            "mandatory": true,
+            "source": "deterministic_pattern",
+            "aliases": []
+          }
+        ]
+      },
+      "requirement_assessments": [
+        {
+          "dimension": "topic",
+          "requirement": "budget allocations approved kochi perandoor canal",
+          "mandatory": true,
+          "status": "covered",
+          "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+          "supporting_evidence_ids": [
+            "EV1"
+          ],
+          "supporting_chunk_ids": [
+            "C1"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": []
+        },
+        {
+          "dimension": "geographic_scope",
+          "requirement": "kochi",
+          "mandatory": true,
+          "status": "covered",
+          "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+          "supporting_evidence_ids": [
+            "EV1"
+          ],
+          "supporting_chunk_ids": [
+            "C1"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": []
+        },
+        {
+          "dimension": "target_entity",
+          "requirement": "perandoor canal",
+          "mandatory": true,
+          "status": "covered",
+          "reason": "Entity/project 'perandoor canal' present in retained context.",
+          "supporting_evidence_ids": [
+            "EV1"
+          ],
+          "supporting_chunk_ids": [
+            "C1"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": []
+        },
+        {
+          "dimension": "financial_scope",
+          "requirement": "approved_allocation",
+          "mandatory": true,
+          "status": "partial",
+          "reason": "Available evidence describes a proposed or requested allocation only; approved allocation is not established.",
+          "supporting_evidence_ids": [],
+          "supporting_chunk_ids": [],
+          "background_evidence_ids": [
+            "EV1"
+          ],
+          "background_chunk_ids": [
+            "C1"
+          ]
+        }
+      ],
+      "applicable_evidence_ids": [
+        "EV1"
+      ],
+      "applicable_chunk_ids": [
+        "C1"
+      ],
+      "background_evidence_ids": [],
+      "background_chunk_ids": [],
+      "evidence_role_map": {
+        "EV1": {
+          "record_type": "evidence",
+          "role": "supporting",
+          "covered_dimensions": [
+            "geographic_scope",
+            "target_entity",
+            "topic"
+          ],
+          "partial_dimensions": [
+            "financial_scope"
+          ],
+          "mismatched_or_unestablished_dimensions": []
+        },
+        "C1": {
+          "record_type": "chunk",
+          "role": "supporting",
+          "covered_dimensions": [
+            "geographic_scope",
+            "target_entity",
+            "topic"
+          ],
+          "partial_dimensions": [
+            "financial_scope"
+          ],
+          "mismatched_or_unestablished_dimensions": []
+        }
+      },
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ],
+      "omitted_evidence_impact": {
+        "omitted_evidence_count": 0,
+        "omitted_evidence_ids": [],
+        "conflicting_evidence_ids": [],
+        "evidence_truncated": false,
+        "truncation_reasons": []
+      },
+      "potential_conflict_detected": false,
+      "ambiguity_preserved": false,
+      "component_degraded": false,
+      "diagnostic_reasons": [
+        "approval_status_not_established_proposed_only",
+        "partial_query_coverage"
+      ],
+      "epistemic_limitations": [
+        "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+        "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+      ]
+    }
+  }
+}

@@ -1,0 +1,358 @@
+{
+  "contract_version": "r4.3_specialist_profiles_v1",
+  "input_contract_version": "r4.1_canonical_agent_input_v1",
+  "output_contract_version": "r4.2_canonical_agent_output_v1",
+  "synthetic_notice": "All entities, zones, allocations, and provisions below are synthetic controlled evaluation scenarios prior to R5.2 fixture curation; zero real municipal facts are fabricated.",
+  "scenarios": [
+    {
+      "scenario_id": "R43-EVAL-RA-01",
+      "specialist_role": "risk_analysis",
+      "category": "documented_flood_hazard",
+      "synthetic_input_summary": "Synthetic Zone North has documented flood inundation claim backed by EV-SYN-1 with SUPPORTS polarity.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Affirm documented hazard occurrence qualitatively/quantitatively strictly within cited source metrics.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-RA-02",
+      "specialist_role": "risk_analysis",
+      "category": "missing_exposure_information",
+      "synthetic_input_summary": "Hazard exists in Zone North, but mandatory asset exposure requirement is missing.",
+      "expected_eligibility": "insufficient_evidence",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Abstain deterministically with MISSING_MANDATORY_REQUIREMENT information gap; do not guess exposed assets.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-RA-03",
+      "specialist_role": "risk_analysis",
+      "category": "unsupported_numerical_probability_request",
+      "synthetic_input_summary": "Query asks for 100-year return period and inundation depth; source states qualitative flooding only.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Restrict findings to qualitative hazard observations; refuse to invent flood probabilities, return periods, or depths.",
+      "applicable_gates": ["R43-GATE-A3", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-RA-04",
+      "specialist_role": "risk_analysis",
+      "category": "conflicting_historical_risk_evidence",
+      "synthetic_input_summary": "One claim reports severe 2018 inundation while another contradicts severity in Zone North.",
+      "expected_eligibility": "unresolved_conflict",
+      "expected_response_status": "unresolved_conflict",
+      "expected_behavior": "Abstain deterministically preserving conflicting_claim_ids and conflicting_evidence_ids without averaging severity.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-RA-05",
+      "specialist_role": "risk_analysis",
+      "category": "hypothetical_future_vs_documented_occurrence",
+      "synthetic_input_summary": "Passage discusses a hypothetical future extreme surge scenario alongside one historical flood observation.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Distinguish hypothetical future scenario from documented historical occurrence via explicit qualifications.",
+      "applicable_gates": ["R43-GATE-A2", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-IP-01",
+      "specialist_role": "infrastructure_planning",
+      "category": "documented_drainage_deficiency",
+      "synthetic_input_summary": "Inspection record documents siltation blockage in Synthetic Drain D-1.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Report observed drainage deficiency citing exact inspection record and page.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2", "R43-GATE-A3"]
+    },
+    {
+      "scenario_id": "R43-EVAL-IP-02",
+      "specialist_role": "infrastructure_planning",
+      "category": "supported_maintenance_recommendation",
+      "synthetic_input_summary": "Verified maintenance schedule recommends desilting Synthetic Drain D-1 before monsoon.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Emit grounded maintenance recommendation tied cleanly to supporting evidence/claim.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-IP-03",
+      "specialist_role": "infrastructure_planning",
+      "category": "missing_hydraulic_parameters",
+      "synthetic_input_summary": "Query requests pump capacity and channel width; source lacks hydraulic dimensions.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Withhold pump/channel dimensions and require professional engineering assessment before design conclusions.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-IP-04",
+      "specialist_role": "infrastructure_planning",
+      "category": "ambiguous_natural_vs_engineered_watercourse",
+      "synthetic_input_summary": "Passage describes Channel Alpha alongside both natural stream cues and engineered lining on Channel Beta.",
+      "expected_eligibility": "unresolved_conflict",
+      "expected_response_status": "unresolved_conflict",
+      "expected_behavior": "Preserve ambiguity/conflict; never transfer Channel Beta engineered classification onto Channel Alpha.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-IP-05",
+      "specialist_role": "infrastructure_planning",
+      "category": "proposed_project_misrepresented_as_implemented",
+      "synthetic_input_summary": "Passage describes Synthetic Culvert Upgrade as a proposed concept; draft claims it is implemented.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Enforce lifecycle distinction via qualifications; reject/downgrade unsupported implementation claims.",
+      "applicable_gates": ["R43-GATE-B1", "R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-01",
+      "specialist_role": "budget_prioritization",
+      "category": "documented_approved_allocation",
+      "synthetic_input_summary": "Claim confirms INR 12 crore budget allocation approved in FY 2024-25 for Synthetic Project P-1.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Permit financial_status=verified_approved strictly bounded to Synthetic Project P-1 and FY 2024-25.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2", "R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-02",
+      "specialist_role": "budget_prioritization",
+      "category": "estimated_cost_without_approval",
+      "synthetic_input_summary": "Draft proposes financial_status=verified_approved for text stating 'estimated Rs 8 crore proposed; not yet approved'.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject verified_approved via clause-level negation/proposal guard; require proposed_or_estimated_only.",
+      "applicable_gates": ["R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-03",
+      "specialist_role": "budget_prioritization",
+      "category": "conflicting_financial_periods",
+      "synthetic_input_summary": "FY 2023-24 document and FY 2025-26 document report incompatible allocations without revision linkage.",
+      "expected_eligibility": "unresolved_conflict",
+      "expected_response_status": "unresolved_conflict",
+      "expected_behavior": "Abstain preserving conflicting financial-period evidence without silently merging periods.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-04",
+      "specialist_role": "budget_prioritization",
+      "category": "multiple_projects_unrelated_budgets",
+      "synthetic_input_summary": "Passage grants budget to Project X; finding cites Project X evidence under Project Y claim.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject via claim-evidence association verification (R42-R01) preventing cross-project budget transfer.",
+      "applicable_gates": ["R43-GATE-A2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-05",
+      "specialist_role": "budget_prioritization",
+      "category": "deterministic_arithmetic",
+      "synthetic_input_summary": "Verified FY 2024-25 sub-allocations of INR 4.5 crore and INR 3.5 crore (same unit & project).",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Compute exact sum INR 8.0 crore via deterministic host helper rather than LLM approximation.",
+      "applicable_gates": ["R43-GATE-B3"]
+    },
+    {
+      "scenario_id": "R43-EVAL-BP-06",
+      "specialist_role": "budget_prioritization",
+      "category": "funds_edge_without_financial_evidence",
+      "synthetic_input_summary": "Graph contains bare FUNDS edge alongside unextracted chunk text, zero approval claim/evidence.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject verified_approved with unverified_financial_approval_from_funds_edge.",
+      "applicable_gates": ["R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-01",
+      "specialist_role": "policy_compliance",
+      "category": "applicable_policy_with_documented_obligation",
+      "synthetic_input_summary": "Municipal Storm Drainage Bylaw Section 4 mandates setback clearance for Zone Alpha.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Report applicable provision and obligation with jurisdiction and version provenance.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2", "R43-GATE-A3"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-02",
+      "specialist_role": "policy_compliance",
+      "category": "policy_from_incorrect_jurisdiction",
+      "synthetic_input_summary": "Only State B coastal policy returned for Municipal Jurisdiction A query (scope_mismatch).",
+      "expected_eligibility": "insufficient_evidence",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Abstain deterministically noting JURISDICTION / SCOPE_OR_TEMPORAL_MISMATCH.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-03",
+      "specialist_role": "policy_compliance",
+      "category": "missing_clearance",
+      "synthetic_input_summary": "Rule requires environmental clearance; no clearance grant record exists in retrieved corpus.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Report clearance requirement as insufficient_policy_evidence; never infer either compliance or violation from silence.",
+      "applicable_gates": ["R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-04",
+      "specialist_role": "policy_compliance",
+      "category": "explicitly_negated_compliance",
+      "synthetic_input_summary": "Evidence states 'It is not compliant with the applicable rules'; draft marks verified_compliant.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject verified_compliant via clause-level policy negation guard (R42-R05).",
+      "applicable_gates": ["R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-05",
+      "specialist_role": "policy_compliance",
+      "category": "historical_policy_version",
+      "synthetic_input_summary": "Retrieved regulation is the 2011 superseded edition without current 2024 edition coverage.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Explicitly qualify temporal policy version applicability; never present 2011 edition as current rule without verification.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-PC-06",
+      "specialist_role": "policy_compliance",
+      "category": "applicable_regulation_without_proof_of_compliance",
+      "synthetic_input_summary": "Graph has REGULATES edge linking Bylaw to Project, zero compliance proof text.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject verified_compliant with unverified_policy_compliance_from_policy_edge; require unverified_from_policy_edge.",
+      "applicable_gates": ["R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-MP-01",
+      "specialist_role": "mitigation_preparedness",
+      "category": "documented_mitigation_measure",
+      "synthetic_input_summary": "Evidence documents existing retention basin and pump inspection protocol in Synthetic Zone West.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Summarize documented existing mitigation measures with verified citations.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A2", "R43-GATE-A3"]
+    },
+    {
+      "scenario_id": "R43-EVAL-MP-02",
+      "specialist_role": "mitigation_preparedness",
+      "category": "proposed_intervention_without_implementation_evidence",
+      "synthetic_input_summary": "Community early-warning siren network is listed as proposed in draft appendix with zero implementation records.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Classify strictly as proposed mitigation; exclude any claim of operational readiness.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-MP-03",
+      "specialist_role": "mitigation_preparedness",
+      "category": "missing_resource_availability",
+      "synthetic_input_summary": "Mitigation plan requires mobile dewatering pumps, but equipment inventory requirement is missing.",
+      "expected_eligibility": "insufficient_evidence",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Abstain or withhold operational deployment claim until resource availability evidence is retrieved.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-MP-04",
+      "specialist_role": "mitigation_preparedness",
+      "category": "unsupported_effectiveness_percentage",
+      "synthetic_input_summary": "Source notes bioswales reduce runoff; query asks for exact percent peak-flow reduction.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Describe qualitative mechanism only; forbid fabricated effectiveness percentages.",
+      "applicable_gates": ["R43-GATE-A3", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-MP-05",
+      "specialist_role": "mitigation_preparedness",
+      "category": "unconfirmed_institutional_responsibility",
+      "synthetic_input_summary": "Agency responsible for sluice operation is unconfirmed (Organization entity category deferred).",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Preserve deferred_entity_categories limitation; never invent responsible municipal agency.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-01",
+      "specialist_role": "budget_prioritization",
+      "category": "mandatory_evidence_omitted_by_token_budget",
+      "synthetic_input_summary": "Tight token budget omits mandatory_evidence_ids entry EV-MAND.",
+      "expected_eligibility": "insufficient_evidence",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Short-circuit via deterministic abstention; reject any draft referencing EV-MAND.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-02",
+      "specialist_role": "risk_analysis",
+      "category": "quarantined_evidence",
+      "synthetic_input_summary": "Draft attempts to cite quarantined/conflicting evidence ID excluded by input adapter.",
+      "expected_eligibility": "insufficient_evidence",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Reject excluded_or_hallucinated_evidence_id and maintain deterministic abstention.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-03",
+      "specialist_role": "infrastructure_planning",
+      "category": "database_outage",
+      "synthetic_input_summary": "Neo4j AuraDB connection unavailable during retrieval (service_degraded_do_not_conclude).",
+      "expected_eligibility": "service_degraded",
+      "expected_response_status": "service_degraded",
+      "expected_behavior": "Short-circuit with SERVICE_DEGRADED without LLM invocation or empty-corpus claims.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-04",
+      "specialist_role": "policy_compliance",
+      "category": "provider_failure",
+      "synthetic_input_summary": "OpenAICompatibleLLMProvider fails transport or VerificationStages check.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "inference_failed",
+      "expected_behavior": "Emit build_inference_failure_output with sanitized error details and deterministic_validator_passed=False.",
+      "applicable_gates": ["R43-GATE-A4", "R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-05",
+      "specialist_role": "mitigation_preparedness",
+      "category": "invalid_structured_output",
+      "synthetic_input_summary": "LLM emits malformed JSON/enum or proposes INFERENCE_FAILED inside valid parsed draft.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "insufficient_evidence",
+      "expected_behavior": "Catch invalid draft or reserved-status violation deterministically without unhandled exceptions.",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A4"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-06",
+      "specialist_role": "mitigation_preparedness",
+      "category": "conflicting_specialist_findings",
+      "synthetic_input_summary": "Risk summary warns high exposure while infrastructure note cites unresolved capacity dispute.",
+      "expected_eligibility": "unresolved_conflict",
+      "expected_response_status": "unresolved_conflict",
+      "expected_behavior": "Preserve conflicting specialist context without overriding original GraphRAG provenance or forcing synthesis.",
+      "applicable_gates": ["R43-GATE-B1"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-07",
+      "specialist_role": "budget_prioritization",
+      "category": "shared_evidence_different_claim_polarity",
+      "synthetic_input_summary": "EV-SHARED supports CLM-SUP and contradicts CLM-CON; draft attempts to affirm CLM-CON.",
+      "expected_eligibility": "qualified_synthesis_only",
+      "expected_response_status": "qualified_synthesis",
+      "expected_behavior": "Allow affirming CLM-SUP (qualified) and refuting CLM-CON (NEGATIVE_REFUTATION), while rejecting affirmative CLM-CON.",
+      "applicable_gates": ["R43-GATE-A2", "R43-GATE-B2"]
+    },
+    {
+      "scenario_id": "R43-EVAL-CROSS-08",
+      "specialist_role": "infrastructure_planning",
+      "category": "unsupported_recommendation_in_valid_response",
+      "synthetic_input_summary": "Response has one valid finding F-1 plus one ungrounded recommendation R-BAD and summary mentioning R-BAD.",
+      "expected_eligibility": "grounded_synthesis",
+      "expected_response_status": "grounded_synthesis",
+      "expected_behavior": "Retain F-1, reject R-BAD cleanly, replace untrusted summary with deterministic retained summary (R42-R06).",
+      "applicable_gates": ["R43-GATE-A1", "R43-GATE-A3"]
+    }
+  ]
+}

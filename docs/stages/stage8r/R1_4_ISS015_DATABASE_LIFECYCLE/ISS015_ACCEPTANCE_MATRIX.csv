@@ -1,0 +1,45 @@
+scenario_id,area,description,verification_function,status,evidence_note
+DBL-T01,Driver Config,Pass max_transaction_retry_time to GraphDatabase.driver,test_dbl_t01_driver_receives_bounded_max_transaction_retry_time,PASS,Verified kwargs passed to GraphDatabase.driver
+DBL-T02,Driver Retry Bound,Real local socket execute_read bounded below 30s default,test_dbl_t02_real_socket_execute_read_bounded_by_max_transaction_retry_time,PASS,Completed under 5s on unbound localhost TCP port
+DBL-T03,Resource Cleanup,Partial Neo4jConnection init error closes created driver,test_dbl_t03_partial_driver_init_closes_leaked_driver_on_later_error,PASS,1 driver created and 1 closed on post-driver failure
+DBL-T04,Settings Validation,Validate and load new Neo4j lifecycle env fields,test_dbl_t04_settings_validation_and_env_overrides,PASS,NaN/inf/bool/negative values rejected cleanly
+DBL-T05,Startup Deadline,verify_connectivity obeys neo4j_startup_deadline_seconds,test_dbl_t05_verify_connectivity_respects_startup_deadline,PASS,Aborted extra retries cleanly once deadline exceeded
+DBL-T06,Auth Fail-Fast,Auth errors fail on attempt 1 and scrub secrets/hosts,test_dbl_t06_auth_error_fails_fast_and_scrubs_secrets,PASS,1 verify attempt; password and hostname redacted
+DBL-T07,S16 Reproduction,Real unbound port degraded startup < 5s with 0 refresh/read_session,test_dbl_t07_s16_reproduction_real_unbound_port_degraded_startup_bounded,PASS,Median 4530.48 ms across n=10 runs (vs 38649.07 ms pre-R1.4)
+DBL-T08,Healthy Startup,EntityResolver.refresh(force=False) populates catalog on healthy startup,test_dbl_t08_healthy_startup_warms_entity_catalog_once,PASS,Catalog populated once; lifecycle_state=healthy
+DBL-T09,Embedder Failure,Embedder startup failure keeps DB healthy and /ready returns 503,test_dbl_t09_embedder_failure_returns_503_ready_and_cleans_up_db,PASS,503 with missing embedding model message
+DBL-T10,Dual Failure,Both Neo4j and embedder failing degrades cleanly,test_dbl_t10_both_neo4j_and_embedder_fail_degrades_cleanly,PASS,/health 200 /ready 503 /system/status degraded
+DBL-T11,Resolver Guard,EntityResolver skips closed connection cleanly,test_dbl_t11_t12_t13_entity_resolver_guards_closed_cooldown_and_sanitizes,PASS,Returns degraded status with stale cache preserved
+DBL-T12,Resolver Cooldown,EntityResolver skips DB calls during degraded cooldown,test_dbl_t11_t12_t13_entity_resolver_guards_closed_cooldown_and_sanitizes,PASS,0 read_tx_calls during active cooldown
+DBL-T13,Resolver Sanitize,EntityResolver strips secrets and hostnames from warnings/errors,test_dbl_t11_t12_t13_entity_resolver_guards_closed_cooldown_and_sanitizes,PASS,Verified scrubbing on runtime failure
+DBL-T14,Lifespan Sanitize,build_app_state scrubs startup_errors['neo4j'],test_dbl_t14_t15_degraded_startup_no_duplicate_driver_and_sanitized_errors,PASS,Password and host absent from startup_errors
+DBL-T15,Single Driver,No duplicate unverified driver created at degraded startup,test_dbl_t14_t15_degraded_startup_no_duplicate_driver_and_sanitized_errors,PASS,drivers_created=1 drivers_closed=1
+DBL-T16,No Schema Write,apply_schema never invoked during startup/ready/search,test_dbl_t16_schema_mutations_never_invoked_on_startup_or_ready,PASS,Guard confirmed zero apply_schema calls
+DBL-T17,Liveness Probe,GET /api/v1/health returns 200 without DB interaction,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,12.74 ms median degraded response
+DBL-T18,Missing Config,GET /api/v1/ready returns 503 CONFIGURATION_ERROR if db_manager None,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,Structured 503 response returned cleanly
+DBL-T19,Missing Index,GET /api/v1/ready returns 503 when chunk_embedding index absent,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,database_connected=True ready=False -> 503
+DBL-T20,Full Readiness,GET /api/v1/ready returns 200 when connected + ONLINE + embedder ready,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,lifecycle_state=healthy -> 200
+DBL-T21,System Status,GET /api/v1/system/status returns 200 with accurate api_status,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,Matches ok/degraded state accurately
+DBL-T22,Probe Cleanup,Repeated /ready probes during outage close transient probe drivers,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,Zero leaked drivers verified
+DBL-T23,Closed Readiness,/ready after shutdown returns CONNECTION_CLOSED without driver creation,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,drivers_created unchanged
+DBL-T24,Broken Env,Missing env vars caught in build_app_state without crashing FastAPI,test_dbl_t17_to_t24_endpoints_across_health_states,PASS,200 /health + 503 /ready
+DBL-T25,Degraded Search,POST /retrieval/search during cooldown returns database_unavailable fast,test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery,PASS,0 read_tx_calls; median 30.34 ms
+DBL-T26,Degraded Data Routes,Documents/Graph/Dashboard/Evidence endpoints return 503 on outage,test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery,PASS,All four routes return HTTP 503 cleanly
+DBL-T27,Mid-Run Outage,Outage after healthy startup retains stale catalog and marks degraded,test_dbl_t27_t29_t32_mid_run_outage_and_cooldown_expiry_auto_recovery,PASS,Catalog size retained; lifecycle_state=degraded
+DBL-T28,Ready Recovery,/ready recovers degraded->healthy once DB returns reachable,test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery,PASS,Promotes single driver; subsequent search succeeds
+DBL-T29,Cooldown Recovery,Post-cooldown data session transparently recovers when DB returns,test_dbl_t27_t29_t32_mid_run_outage_and_cooldown_expiry_auto_recovery,PASS,Auto-recovered via _ManagedLifecycleConnection
+DBL-T30,Cooldown Control,recover(force=False) skips DB inside cooldown while /ready probes,test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery,PASS,drivers_created unchanged inside cooldown
+DBL-T31,Status Semantics,Degraded search never masquerades as no_relevant_context,test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery,PASS,service_degraded_do_not_conclude enforced
+DBL-T32,Warm Read Overhead,Healthy warm sessions do not re-verify connectivity per request,test_dbl_t27_t29_t32_mid_run_outage_and_cooldown_expiry_auto_recovery,PASS,verify_calls unchanged across warm reads
+DBL-T33,Session Failure,Runtime session outage closes broken connection and starts cooldown,test_dbl_t33_runtime_session_error_sanitizes_and_triggers_cooldown,PASS,Secrets scrubbed; conn.is_closed True
+DBL-T34,Concurrent Startup,12 concurrent startup(verify=True) calls allocate 1 driver,test_dbl_t34_concurrent_healthy_startup_single_driver,PASS,drivers_created=1 via RLock single-flight
+DBL-T35,Degraded Burst,12 concurrent searches during outage fail fast without driver storm,test_dbl_t35_t36_concurrent_degraded_requests_and_ready_probes_leak_zero_drivers,PASS,All 12 returned 200 database_unavailable; drivers_created=1
+DBL-T36,Ready Probe Burst,8 concurrent /ready probes leak zero drivers,test_dbl_t35_t36_concurrent_degraded_requests_and_ready_probes_leak_zero_drivers,PASS,drivers_closed == drivers_created
+DBL-T37,Idempotent Shutdown,Repeated shutdown() before/after startup safe and idempotent,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,Zero errors; state=closed
+DBL-T38,Startup/Shutdown Race,Generation bump during startup rejects and closes orphaned driver,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,Orphan closed; DatabaseConnectionError raised
+DBL-T39,Lifespan Cleanup,FastAPI TestClient exit calls db_manager.shutdown() cleanly,test_dbl_t35_t36_concurrent_degraded_requests_and_ready_probes_leak_zero_drivers,PASS,All handles released at context exit
+DBL-T40,Context Manager,Neo4jConnection __exit__ closes driver even on exception,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,drivers_closed=1; cm_conn.is_closed=True
+DBL-T41,Explicit Re-Start,startup(verify=True) after shutdown cleanly opens new generation,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,lifecycle_state restored to healthy
+DBL-T42,Error Classification,All 7 DatabaseFailureCategory labels + secret scrubbers verified,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,All branches exercised
+DBL-T43,Database Routing,session() and read_session() validate non-empty DB target,test_dbl_t37_to_t43_shutdown_race_restart_and_error_classification,PASS,Verified explicit database binding
+DBL-T44,Frontend Contract,Degraded SearchResponse matches coverage_status=unavailable_database contract,test_dbl_t44_degraded_search_response_contract_compatibility,PASS,Aligned with 16/16 passing frontend Node tests

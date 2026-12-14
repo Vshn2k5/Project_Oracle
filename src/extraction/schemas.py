@@ -5,9 +5,11 @@ These Pydantic models represent the structured output expected from the LLM.
 They are validated before being converted into the core domain models.
 """
 
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
+
+from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
 
 
 class ExtractedEntitySchema(BaseModel):
@@ -102,4 +104,14 @@ class DocumentExtractionSchema(BaseModel):
     claims: list[ExtractedClaimSchema] = Field(
         default_factory=list,
         description="All verifiable claims asserted in the text.",
+    )
+
+
+if get_args(ExtractedEntitySchema.model_fields["entity_type"].annotation) != ENTITY_TYPES:
+    raise RuntimeError(
+        "ExtractedEntitySchema.entity_type Literal is out of sync with ontology.ENTITY_TYPES."
+    )
+if get_args(ExtractedRelationshipSchema.model_fields["relationship_type"].annotation) != RELATIONSHIP_TYPES:
+    raise RuntimeError(
+        "ExtractedRelationshipSchema.relationship_type Literal is out of sync with ontology.RELATIONSHIP_TYPES."
     )

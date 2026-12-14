@@ -1,0 +1,260 @@
+{
+  "stage": "FINAL_RETRIEVAL_ACCEPTANCE",
+  "generated_at_utc": "2026-12-10T19:20:40.642269+00:00",
+  "before": {
+    "CAV_F01_case1_diff_project_same_doc": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case1b_same_doc_unlinked_budget": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case2_generic_risk_entity_link": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case3_hist_same_doc_fy25": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": []
+    },
+    "CAV_F01_case4_multi_project_multi_period_one_chunk": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C1"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": []
+    },
+    "CAV_F01_case5_legit_linked_cross_doc": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C-1",
+        "C-2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": []
+    },
+    "CAV_F01_case6_revised_superseded": {
+      "coverage_status": "conflicting_evidence",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C-1",
+        "C-2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "Section8_standalone_quarantined_chunk_ids": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C-QUAR"
+      ],
+      "applicable_evidence_ids": [
+        "EV-Q"
+      ],
+      "missing_requirements": []
+    }
+  },
+  "after": {
+    "CAV_F01_case1_diff_project_same_doc": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case1b_same_doc_unlinked_budget": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case2_generic_risk_entity_link": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation"
+      ]
+    },
+    "CAV_F01_case3_hist_same_doc_fy25": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1",
+        "C2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation",
+        "joint_consistency:financial_scope_entity_temporal_binding"
+      ]
+    },
+    "CAV_F01_case4_multi_project_multi_period_one_chunk": {
+      "coverage_status": "partial",
+      "recommended_retrieval_status": "insufficient_evidence",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [
+        "C1"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "financial_scope:approved_allocation",
+        "joint_consistency:financial_scope_entity_temporal_binding"
+      ]
+    },
+    "CAV_F01_case5_legit_linked_cross_doc": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C-1",
+        "C-2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": []
+    },
+    "CAV_F01_case6_revised_superseded": {
+      "coverage_status": "adequate",
+      "recommended_retrieval_status": "success",
+      "conclusion_readiness": "ready_for_synthesis",
+      "applicable_chunk_ids": [
+        "C-1",
+        "C-2"
+      ],
+      "applicable_evidence_ids": [],
+      "missing_requirements": []
+    },
+    "Section8_standalone_quarantined_chunk_ids": {
+      "coverage_status": "no_relevant_candidates",
+      "recommended_retrieval_status": "no_relevant_context",
+      "conclusion_readiness": "insufficient_do_not_conclude",
+      "applicable_chunk_ids": [],
+      "applicable_evidence_ids": [],
+      "missing_requirements": [
+        "topic:what budget allocations were approved for kochi perandoor",
+        "geographic_scope:kochi",
+        "target_entity:perandoor canal",
+        "financial_scope:approved_allocation",
+        "temporal_scope:2025-26"
+      ]
+    }
+  },
+  "benchmarks": {
+    "B1_same_doc_unrelated": {
+      "before": {
+        "median_ms": 0.5607,
+        "mean_ms": 0.6152,
+        "p95_ms": 0.8914
+      },
+      "after": {
+        "median_ms": 0.682,
+        "mean_ms": 0.7481,
+        "p95_ms": 1.1605
+      },
+      "delta_median_ms": 0.1213
+    },
+    "B2_hist_plus_fy25": {
+      "before": {
+        "median_ms": 0.6189,
+        "mean_ms": 0.6702,
+        "p95_ms": 0.9571
+      },
+      "after": {
+        "median_ms": 0.4909,
+        "mean_ms": 0.5231,
+        "p95_ms": 0.7222
+      },
+      "delta_median_ms": -0.128
+    },
+    "B3_multi_clause_single": {
+      "before": {
+        "median_ms": 0.5836,
+        "mean_ms": 0.6359,
+        "p95_ms": 0.8543
+      },
+      "after": {
+        "median_ms": 0.599,
+        "mean_ms": 0.6164,
+        "p95_ms": 0.8281
+      },
+      "delta_median_ms": 0.0154
+    },
+    "B4_linked_cross_doc": {
+      "before": {
+        "median_ms": 0.7322,
+        "mean_ms": 0.8179,
+        "p95_ms": 1.2614
+      },
+      "after": {
+        "median_ms": 1.2138,
+        "mean_ms": 1.1364,
+        "p95_ms": 1.4919
+      },
+      "delta_median_ms": 0.4816
+    }
+  }
+}

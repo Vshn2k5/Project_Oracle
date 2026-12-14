@@ -1,0 +1,33 @@
+ac_id,criterion,status,evidence,notes
+AC-01,Actual current relationship vocabulary established,PASS,CANONICAL_RELATIONSHIP_TYPES (8 domain + 5 provenance) in src/models/knowledge_graph.py and ontology.py; verified by REL22-T01,Verified locally and against live read-only graph
+AC-02,Domain and provenance relationships distinguished,PASS,CANONICAL_DOMAIN_RELATIONSHIP_TYPES vs CANONICAL_PROVENANCE_RELATIONSHIP_TYPES; PROVENANCE_RELATIONSHIP_NOT_DOMAIN check,Provenance links rejected as domain edges
+AC-03,Bounded R2.1 prerequisite concerns resolved or explicitly classified,PASS,P1-P4 fixed & verified via test_rel22_p1..test_rel22_p4,3/3 P1 cases fixed; P3 page=-1->None normalized; P2/P4 verified
+AC-04,Authoritative relationship semantics documented,PASS,RELATIONSHIP_DEFINITIONS and R22_CANONICAL_RELATIONSHIP_CONTRACT.md,Covers all 13 canonical + ALLOCATES legacy alias
+AC-05,Source-target signatures consistently enforced,PASS,RELATIONSHIP_COMPATIBILITY_MATRIX enforced in ontology.py; verified across all pairs in test_rel22_t04,Applies in ExtractionPipeline quality gate
+AC-06,Directionality preserved,PASS,Reversed pairs return REVERSED_RELATIONSHIP_DIRECTION in test_rel22_t04,Prompt signatures preserve directed Src->Tgt
+AC-07,ALLOCATES versus FUNDS discrepancy reconciled,PASS,"LINK_BUDGET_PROJECT, link_budget_to_project, batch_link_relationships write FUNDS; test_rel22_t07",find_relationships retains ALLOCATES read-only
+AC-08,Direct and batch persistence agree where semantics are equivalent,PASS,link_budget_to_project and batch_link_relationships both enforce FUNDS and reject ALLOCATES/self-loops,Verified via recording repository tests
+AC-09,Invalid relationship labels cannot reach dynamic Cypher construction,PASS,resolve_relationship_type + ALL_RELATIONSHIP_TYPES whitelist checked before f-string Cypher in batch_link_relationships and find_relationships,Verified with DROP_ALL and ALLOCATES in test_rel22_t07
+AC-10,Quarantined or unresolved endpoints cannot establish valid relationships,PASS,pipeline.py entity_map gate + repository _validate_id + check_relationship_ontology_compatibility,Verified in test_rel22_p2 and test_rel22_t08
+AC-11,Partial-ingestion semantics are explicit and safe,PASS,ExtractionPipeline sets safe_for_persistence=False when quarantined; ControlledIngestionService withholds partial chunk,Verified in test_rel22_p2
+AC-12,Financial association is distinguished from approval and disbursement,PASS,FUNDS rejects proposed/estimated budgets via UNCONFIRMED_FUNDING_COMMITMENT,Verified in test_rel22_t05 and test_rel22_t14
+AC-13,Policy applicability is distinguished from actual compliance,PASS,APPLIES_TO and REGULATES documented & validated strictly as applicability/governance scope without compliance inference,Applicability engine preserves scope vs compliance separation
+AC-14,Claim-specific evidence polarity is correctly represented or conservatively limited,PASS,SUPPORTED_BY edge supports/polarity persisted & resolved per claim; operational DB migration remains pending,Local & ContextBuilder path fully enforced
+AC-15,Shared evidence associations preserve their distinct claim semantics,PASS,Shared EV supports CL1 and contradicts CL2 without identity quarantine; un-disambiguated shared legacy Boolean downgrades to uncertain,Verified in test_rel22_t10..test_rel22_t12
+AC-16,Exact evidence quotations and provenance are preserved,PASS,_evidence_content_signature retains text/chunk/document/page checks; text alterations still quarantine,Verified in test_rel22_t13 & 82/82 regression tests
+AC-17,Relationship identity and deduplication remain compatible,PASS,"batch_link_relationships dedup key preserves distinct source_chunk_id, financial_period, and SUPPORTED_BY polarity",Verified in test_rel22_t08
+AC-18,Normal and compact prompts agree with the canonical relationship contract,PASS,_format_relationship_signature derives both from RELATIONSHIP_TYPES + MATRIX; ratio 0.3532 < 0.65,Verified in test_rel22_t06
+AC-19,Recovery instructions remain compatible,PASS,build_targeted_recovery_messages includes RELATIONSHIP_TYPES cleanly,Verified in test_rel22_t06
+AC-20,Extraction-cache compatibility reflects relevant contract changes,PASS,"EXTRACTION_RELATIONSHIP_CONTRACT_VERSION, updated PROMPT_FINGERPRINT, stage5.1-pipeline-1.3",Old cache entries miss safely in test_rel22_t06 & test_rel22_t15
+AC-21,Deferred entity categories are not prematurely activated,PASS,DEFERRED_ENTITY_RELATIONSHIP_SPECS isolated outside ENTITY_TYPES/RELATIONSHIP_TYPES/schemas,Verified in test_rel22_t02
+AC-22,Migration requirements are established without execution,PASS,"R22_DEFERRED_ENTITY_AND_MIGRATION_PLAN.md documents ordering, constraints, and backfills",Zero live migrations executed
+AC-23,Existing retrieval and conclusion-readiness contracts remain intact,PASS,ContextBuilder + assess_evidence_coverage preserve readiness rules & conflicting_evidence_polarity,613 offline tests passed
+AC-24,API and applicable frontend behavior remain compatible,PASS,RetrievedChunkDTO/EvidenceDetailResponse tested; frontend 16/16 Node tests & tsc --noEmit passed,frontend/src/types/graph.ts already aligned
+AC-25,Controlled positive and negative scenarios have traceable results,PASS,25 tests in tests/test_r2_2_relationship_contract.py mapped in R22_REGRESSION_AND_TRACEABILITY_REPORT.md,All 44 REL22 scenarios mapped
+AC-26,Previous regression suites pass,PASS,"613/613 offline tests passed (including R2.1 40, ISS-006 20, ISS-015 47)",Zero regressions observed
+AC-27,No unauthorized database mutation occurs,PASS,"Live AuraDB d6cee752 confirmed invariant at 32 nodes, 48 rels, 17 indexes; 13 mutating tests withheld",5/5 read-only integration tests passed
+AC-28,No unauthorized dependency or architecture change occurs,PASS,No packages installed; existing layering and prompt version id preserved,Confirmed clean
+AC-29,Existing developer work and historical artifacts remain protected,PASS,"ORACLE-Dataset, Oracle-Team-Repo, .env, prior R1/R2.1 reports/patches untouched",Pre-R2.2 state preserved via patch
+AC-30,Complete rollback is verified,PASS,rollback_r2_2.patch applied via git apply in isolated copy; 11/11 tracked paths restored bit-for-bit,New test file cleanly deleted on rollback
+AC-31,"Local, live read-only and pending operational capabilities are distinguished",PASS,All reports distinguish local contract enforcement vs live read-only 32/48/17 graph vs pending migration/LLM validation,No overstated live completion
+AC-32,Readiness for R3.1 is explicitly assessed,PASS,Local/fixture R2.2 foundation ready for agent R3.1 work; live operational migration & live LLM eval explicitly pending,Section 21 closure delivered without starting R3.1

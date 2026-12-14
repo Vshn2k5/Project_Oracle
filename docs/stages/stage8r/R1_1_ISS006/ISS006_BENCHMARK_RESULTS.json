@@ -1,0 +1,207 @@
+{
+  "issue_id": "ISS-006",
+  "environment": {
+    "os": "Windows",
+    "python_version": "3.13.14",
+    "python_executable": "D:\\Project_new\\Project\\.venv\\Scripts\\python.exe",
+    "timing_method": "time.perf_counter() over in-memory ContextBuilder.build_context() excluding Neo4j network, embedder, LLM, and app startup",
+    "iterations_per_workload": 50,
+    "p99_reported": null,
+    "p99_note": "Omitted because sample size N=50 yields coarse tail estimation; min/mean/median/p95 reported."
+  },
+  "workloads": {
+    "W1_1claim_1ev": {
+      "description": "1 claim, 1 evidence record (singleton baseline)",
+      "before": {
+        "input_claims": 1,
+        "input_evidence": 1,
+        "distinct_input_evidence": 1,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "serialized_chars": 827,
+        "mean_ms": 0.2912,
+        "median_ms": 0.0867,
+        "p95_ms": 0.2028
+      },
+      "after": {
+        "input_claims": 1,
+        "input_evidence": 1,
+        "distinct_input_evidence": 1,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "deduplicated_evidence": 0,
+        "omitted_evidence": 0,
+        "serialized_chars": 1401,
+        "mean_ms": 0.2025,
+        "median_ms": 0.1215,
+        "p95_ms": 0.1688
+      }
+    },
+    "W2_1claim_10ev": {
+      "description": "1 claim, 10 distinct evidence records",
+      "before": {
+        "input_claims": 1,
+        "input_evidence": 10,
+        "distinct_input_evidence": 10,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "serialized_chars": 827,
+        "mean_ms": 1.2993,
+        "median_ms": 0.0907,
+        "p95_ms": 0.1978
+      },
+      "after": {
+        "input_claims": 1,
+        "input_evidence": 10,
+        "distinct_input_evidence": 10,
+        "retained_claims": 1,
+        "retained_evidence": 10,
+        "deduplicated_evidence": 0,
+        "omitted_evidence": 0,
+        "serialized_chars": 3944,
+        "mean_ms": 1.1808,
+        "median_ms": 0.1536,
+        "p95_ms": 0.2859
+      }
+    },
+    "W3_1claim_100ev": {
+      "description": "1 claim, 100 distinct evidence records (max_evidence=150, max_total_chars=500000)",
+      "before": {
+        "input_claims": 1,
+        "input_evidence": 100,
+        "distinct_input_evidence": 100,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "serialized_chars": 827,
+        "mean_ms": 0.132,
+        "median_ms": 0.1154,
+        "p95_ms": 0.1989
+      },
+      "after": {
+        "input_claims": 1,
+        "input_evidence": 100,
+        "distinct_input_evidence": 100,
+        "retained_claims": 1,
+        "retained_evidence": 100,
+        "deduplicated_evidence": 0,
+        "omitted_evidence": 0,
+        "serialized_chars": 29472,
+        "mean_ms": 0.9434,
+        "median_ms": 0.871,
+        "p95_ms": 1.2929
+      }
+    },
+    "W4_10claims_5ev_each": {
+      "description": "10 claims, 5 distinct evidence records per claim (50 total)",
+      "before": {
+        "input_claims": 10,
+        "input_evidence": 50,
+        "distinct_input_evidence": 50,
+        "retained_claims": 10,
+        "retained_evidence": 10,
+        "serialized_chars": 5142,
+        "mean_ms": 0.2421,
+        "median_ms": 0.2169,
+        "p95_ms": 0.3938
+      },
+      "after": {
+        "input_claims": 10,
+        "input_evidence": 50,
+        "distinct_input_evidence": 50,
+        "retained_claims": 10,
+        "retained_evidence": 50,
+        "deduplicated_evidence": 0,
+        "omitted_evidence": 0,
+        "serialized_chars": 17828,
+        "mean_ms": 0.5794,
+        "median_ms": 0.4882,
+        "p95_ms": 0.8732
+      }
+    },
+    "W5_1claim_10ev_5x_duplicates": {
+      "description": "1 claim, 10 distinct evidence records repeated 5x each (50 input rows)",
+      "before": {
+        "input_claims": 1,
+        "input_evidence": 50,
+        "distinct_input_evidence": 10,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "serialized_chars": 827,
+        "mean_ms": 0.1594,
+        "median_ms": 0.1284,
+        "p95_ms": 0.1999
+      },
+      "after": {
+        "input_claims": 1,
+        "input_evidence": 50,
+        "distinct_input_evidence": 10,
+        "retained_claims": 1,
+        "retained_evidence": 10,
+        "deduplicated_evidence": 40,
+        "omitted_evidence": 0,
+        "serialized_chars": 3945,
+        "mean_ms": 0.2815,
+        "median_ms": 0.2299,
+        "p95_ms": 0.4083
+      }
+    },
+    "W6_3claims_5shared_ev": {
+      "description": "3 claims sharing 5 evidence records (15 input association rows)",
+      "before": {
+        "input_claims": 3,
+        "input_evidence": 15,
+        "distinct_input_evidence": 5,
+        "retained_claims": 3,
+        "retained_evidence": 3,
+        "serialized_chars": 1788,
+        "mean_ms": 0.1902,
+        "median_ms": 0.158,
+        "p95_ms": 0.3473
+      },
+      "after": {
+        "input_claims": 3,
+        "input_evidence": 15,
+        "distinct_input_evidence": 5,
+        "retained_claims": 3,
+        "retained_evidence": 5,
+        "deduplicated_evidence": 10,
+        "omitted_evidence": 0,
+        "serialized_chars": 3414,
+        "mean_ms": 0.2174,
+        "median_ms": 0.1975,
+        "p95_ms": 0.3001
+      }
+    },
+    "W7_budget_truncation_1claim_30ev_cap10": {
+      "description": "1 claim, 30 distinct evidence records under max_evidence=10 cap",
+      "before": {
+        "input_claims": 1,
+        "input_evidence": 30,
+        "distinct_input_evidence": 30,
+        "retained_claims": 1,
+        "retained_evidence": 1,
+        "serialized_chars": 827,
+        "mean_ms": 0.1333,
+        "median_ms": 0.0981,
+        "p95_ms": 0.182
+      },
+      "after": {
+        "input_claims": 1,
+        "input_evidence": 30,
+        "distinct_input_evidence": 30,
+        "retained_claims": 1,
+        "retained_evidence": 10,
+        "deduplicated_evidence": 0,
+        "omitted_evidence": 20,
+        "serialized_chars": 4356,
+        "mean_ms": 0.3835,
+        "median_ms": 0.407,
+        "p95_ms": 0.5185
+      }
+    }
+  },
+  "limitations": [
+    "Measured strictly in-memory to isolate ContextBuilder CPU/serialization cost from AuraDB WAN latency (~433ms mean per Stage 8.3/Audit telemetry).",
+    "Sub-millisecond overhead increase in W3 (0.87ms vs 0.12ms) and larger JSON sizes (29,472 vs 827 chars) reflect retaining 100 valid evidence records instead of discarding 99% of input data."
+  ]
+}

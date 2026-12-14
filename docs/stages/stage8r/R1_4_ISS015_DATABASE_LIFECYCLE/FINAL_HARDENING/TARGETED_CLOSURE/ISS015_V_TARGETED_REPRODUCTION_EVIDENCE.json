@@ -1,0 +1,106 @@
+{
+  "stage": "R1.4-V Targeted Lifecycle Closure",
+  "reproduced_before_fix": {
+    "DBL-VR01": {
+      "connections_created": 2,
+      "state_after_startup_b": "healthy",
+      "state_after_obsolete_probe_a_failure": "degraded",
+      "conn_b_still_active": true,
+      "conn_b_open": true
+    },
+    "DBL-VR02": {
+      "exception_propagated": true,
+      "connection_is_none": true,
+      "lifecycle_state_after_failed_shutdown": "healthy"
+    },
+    "DBL-VR03": {
+      "manager_state": "closed",
+      "manager_connection_is_none": true,
+      "health_returned_ready": true,
+      "probe_closed": true
+    },
+    "INCOMPATIBLE_COALESCING": {
+      "caller_b_requested_db": "db_b",
+      "caller_b_received_db": "db_a",
+      "caller_b_received_vector_index_present": null
+    }
+  },
+  "verified_after_fix": {
+    "DBL-VR01": {
+      "connections_created": 2,
+      "conn_a_closed": true,
+      "state_after_obsolete_probe_a": "healthy",
+      "conn_b_active_and_open": true,
+      "probe_a_returned_ready": false
+    },
+    "DBL-VR02": {
+      "exception_propagated": true,
+      "connection_is_none": true,
+      "proxy_closed": true,
+      "lifecycle_state": "closed",
+      "sanitized_last_error": "Database driver close failed during shutdown: driver close boom"
+    },
+    "DBL-VR03": {
+      "manager_state": "closed",
+      "returned_ready": false,
+      "returned_connected": false,
+      "failure_category": "CONNECTION_CLOSED",
+      "probe_closed": true,
+      "api_ready_status_code": 503
+    },
+    "INCOMPATIBLE_COALESCING": {
+      "separate_probes_executed": 2,
+      "caller_a_received": [
+        "db_a",
+        null
+      ],
+      "caller_b_received": [
+        "db_b",
+        true
+      ]
+    }
+  },
+  "s16_db_phase_reconfirmation_n5": {
+    "n": 5,
+    "min_ms": 4520.95,
+    "median_ms": 4529.83,
+    "mean_ms": 4528.39,
+    "max_ms": 4531.85,
+    "samples_ms": [
+      4530.81,
+      4528.51,
+      4531.85,
+      4520.95,
+      4529.83
+    ]
+  },
+  "auradb_invariance": {
+    "connected": true,
+    "ready": true,
+    "database": "d6cee752",
+    "uri_scheme": "neo4j+s",
+    "vector_index_state": "ONLINE",
+    "fulltext_index_present": true,
+    "nodes": 32,
+    "relationships": 48,
+    "index_count": 17
+  },
+  "rollback": {
+    "patch_file": "rollback_r1_4_v_targeted.patch",
+    "patch_bytes": 38749,
+    "patch_sha256": "258d0f9f518344f209f266b5289e33d2b89fbaa27905826d31ab95095f293d54",
+    "pre_hashes": {
+      "src/knowledge_graph/connection.py": "080105b7f54b40d908603350bdcf0ec73ed00cec8e194f3b3937324a85bd2de3",
+      "tests/test_iss015_v_lifecycle_hardening.py": "ae9b80de7370f8a2ef4f40d42b1555aab619f654a2d5009817d487811f61401b"
+    },
+    "post_hashes": {
+      "src/knowledge_graph/connection.py": "dcbb3988cbe47be139eed198e14862d9dc9a94b669768b395bed9975716fb222",
+      "tests/test_iss015_v_lifecycle_hardening.py": "767619f9da27358fe3c5442f3f8769898d79a53fae92079e6687143c6a8e49bc"
+    },
+    "restored_hashes": {
+      "src/knowledge_graph/connection.py": "080105b7f54b40d908603350bdcf0ec73ed00cec8e194f3b3937324a85bd2de3",
+      "tests/test_iss015_v_lifecycle_hardening.py": "ae9b80de7370f8a2ef4f40d42b1555aab619f654a2d5009817d487811f61401b"
+    },
+    "rollback_verified_byte_exact": true
+  }
+}

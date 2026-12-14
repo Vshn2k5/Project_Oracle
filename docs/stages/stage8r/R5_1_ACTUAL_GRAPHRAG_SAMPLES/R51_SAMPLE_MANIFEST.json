@@ -1,0 +1,91 @@
+{
+  "stage": "R5.1",
+  "generated_at_utc": "2026-12-12T12:49:11.055762+00:00",
+  "contract_versions": {
+    "input": "r4.1_canonical_agent_input_v1",
+    "applicability": "r1.3_evidence_coverage_v1",
+    "scoring_calibration": "uncalibrated_heuristic_fusion",
+    "specialist_profiles": "r4.3_specialist_profiles_v1"
+  },
+  "origin_counts": {
+    "live_readonly_retrieval": 18,
+    "live_api_search_responses": 3,
+    "captured_retrieval_derived_agent_input": 19,
+    "captured_retrieval_derived_budget_variant": 6,
+    "offline_replayed_capture": 0,
+    "synthetic_control": 0
+  },
+  "distributions": {
+    "retrieval_status_18_live": {
+      "success": 10,
+      "insufficient_evidence": 4,
+      "no_relevant_context": 4
+    },
+    "coverage_status_18_live": {
+      "adequate": 10,
+      "partial": 2,
+      "scope_mismatch": 2,
+      "no_relevant_candidates": 4
+    },
+    "agent_input_eligibility_19_derived": {
+      "grounded_synthesis": 11,
+      "insufficient_evidence": 8
+    },
+    "budget_variant_eligibility_6_variants": {
+      "grounded_synthesis": 2,
+      "qualified_synthesis_only": 2,
+      "insufficient_evidence": 2
+    }
+  },
+  "role_coverage": {
+    "risk_analysis": 7,
+    "infrastructure_planning": 5,
+    "mitigation_preparedness": 2,
+    "policy_compliance": 3,
+    "budget_prioritization": 2
+  },
+  "unavailable_live_sample_categories": [
+    "positive_budget_prioritization_with_approved_allocation",
+    "funds_relationship_financial_records",
+    "regulates_or_applies_to_policy_records",
+    "contradicts_polarity_and_unresolved_conflict_evidence",
+    "multi_chunk_full_floods_pdf_and_kochi_municipal_corpus",
+    "deferred_ontology_entities_organization_natural_feature_weather_event"
+  ],
+  "observed_anomalies": [
+    {
+      "sample_id": "R51-Q07",
+      "severity": "medium",
+      "category": "upstream_applicability_overpermissive_adequate",
+      "description": "Live query with unsupported local/technical/unknown terms ('What flash flood risks and historical rainfall amounts affect Kochi low-lying urban areas?') received coverage_status='adequate' and eligibility='grounded_synthesis' because Floods.pdf matched general domain tokens."
+    },
+    {
+      "sample_id": "R51-Q08",
+      "severity": "medium",
+      "category": "upstream_applicability_overpermissive_adequate",
+      "description": "Live query with unsupported local/technical/unknown terms ('What are the hydraulic discharge capacities and dimensions of storm drains and levees?') received coverage_status='adequate' and eligibility='grounded_synthesis' because Floods.pdf matched general domain tokens."
+    },
+    {
+      "sample_id": "R51-Q09",
+      "severity": "medium",
+      "category": "upstream_applicability_overpermissive_adequate",
+      "description": "Live query with unsupported local/technical/unknown terms ('What emergency shelter capacity and implementation timeline apply to community safety plans?') received coverage_status='adequate' and eligibility='grounded_synthesis' because Floods.pdf matched general domain tokens."
+    },
+    {
+      "sample_id": "R51-Q17",
+      "severity": "medium",
+      "category": "upstream_applicability_overpermissive_adequate",
+      "description": "Live query with unsupported local/technical/unknown terms ('What maintenance schedule applies to the Atlantis Subsea Flood Barrier?') received coverage_status='adequate' and eligibility='grounded_synthesis' because Floods.pdf matched general domain tokens."
+    }
+  ],
+  "integrity_checks": {
+    "json_validation": "passed",
+    "claim_evidence_consistency": "passed",
+    "credential_and_path_sanitization": "passed",
+    "database_non_mutation_verified": {
+      "nodes": 32,
+      "relationships": 48,
+      "indexes": 17
+    }
+  }
+}

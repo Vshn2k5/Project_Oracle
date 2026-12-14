@@ -1,0 +1,1023 @@
+--- a/src/retrieval/applicability.py
++++ b/src/retrieval/applicability.py
+@@ -278,199 +278,19 @@
+         "Storm",
+         "River",
+         "Canal",
+-        "Page",
+-        "Section",
+-        "Appendix",
+-        "Figure",
+-        "Table",
+-        "Part",
+-        "Chapter",
+-        "Asset",
+-        "Code",
+-        "Report",
+-        "Manual",
+-        "Study",
+-        "Bulletin",
+-        "Register",
+-        "Ledger",
+-        "Order",
+-        "Plan",
+-        "Plans",
+-        "Standards",
+-        "January",
+-        "February",
+-        "March",
+-        "April",
+-        "May",
+-        "June",
+-        "July",
+-        "August",
+-        "September",
+-        "October",
+-        "November",
+-        "December",
+-        "Quarter",
+-        "Q1",
+-        "Q2",
+-        "Q3",
+-        "Q4",
+-        "Annual",
+-        "Monthly",
+-        "Quarterly",
+-        "Daily",
+-        "Weekly",
+-        "Semi",
+-        "Subsea",
+-        "Surface",
+     }
+ )
+ _GEO_PREP_PATTERN = re.compile(
+-    r"\b(?:in|for|of|at|across|within|around|affect(?:ing|s|ed)?|near|along)\s+(?:the\s+)?"
+-    r"([A-Z][A-Za-z]{1,24}(?:\s+(?:A|B|C|D|[0-9]{1,3}|[A-Z][a-z]{2,20}))?)\b"
++    r"\b(?:in|for|of|at|across|within|around)\s+([A-Z][A-Za-z]{1,24}(?:\s+(?:A|B|C|D|[0-9]{1,3}|[A-Z][a-z]{2,20}))?)\b"
+ )
+ _GEO_SUFFIX_PATTERN = re.compile(
+-    r"\b([A-Z][a-z]{2,20}(?:\s+[A-Z][a-z]{2,20})?)\s+"
+-    r"(?:Municipal\s+Corporation|Corporation|Municipality|District|City|Town|State|Panchayat|Harbor|Harbour|Bay|Lagoon|County|Province|Prefecture)\b"
+-)
+-_ASSET_SUFFIX_PATTERN_PART = (
+-    r"(?i:barrier|flood\s+barrier|wall|flood\s+wall|seawall|gate|sluice|culvert|weir|"
+-    r"reservoir|tank|spillway|system|network|plant|facility|station|pump\s+station|"
+-    r"pumping\s+station|canal|river|drain|drains|drainage|pump|pumps|bridge|corridor|"
+-    r"basin|dam|levee|embankment|bund|underpass|project|scheme|dredging|expansion|"
+-    r"upgrade|upgrades)"
++    r"\b([A-Z][a-z]{2,20})\s+(?:Municipal\s+Corporation|Corporation|Municipality|District|City|Town|State|Panchayat)\b"
+ )
+ _NAMED_ASSET_PATTERN = re.compile(
+-    rf"\b([A-Z][A-Za-z0-9-]{{1,24}}(?:\s+(?:[A-Z][A-Za-z0-9-]{{1,24}}|and|of)){{0,5}}\s+{_ASSET_SUFFIX_PATTERN_PART})\b"
++    r"\b([A-Z][A-Za-z0-9]{1,24}(?:\s+[A-Z][A-Za-z0-9]{1,24}){0,2}\s+"
++    r"(?:canal|river|drain|drains|drainage|pump|pumps|station|bridge|corridor|basin|dam|levee|embankment|bund|underpass|project|scheme))\b"
+ )
+ _BROADER_JURISDICTION_TOKENS = frozenset({"national", "india", "central", "federal", "ndma", "sdma", "kerala", "state"})
+-
+-# Factual, quantitative, schedule, and temporal-mode requirement patterns (domain-general, zero sample hardcoding)
+-_RAINFALL_QUERY_PATTERN = re.compile(
+-    r"\b(?:(?:rainfall|precipitation|rain)\s+(?:amount|amounts|total|totals|volume|volumes|depth|depths|level|levels|intensity|data|figures|records)|"
+-    r"how\s+much\s+(?:rain|rainfall|precipitation))\b",
+-    re.IGNORECASE,
+-)
+-_RAINFALL_EVIDENCE_UNIT_PATTERN = re.compile(
+-    r"\b\d+(?:[.,]\d+)?\s*(?:mm|cm|millimet(?:er|re)s?|centimet(?:er|re)s?|inch(?:es)?|in\.|l/m2)\b",
+-    re.IGNORECASE,
+-)
+-_RAINFALL_CONTEXT_PATTERN = re.compile(
+-    r"\b(?:rain(?:fall)?|precipitation|monsoon|gauge|storm|downpour|cloudburst)\b",
+-    re.IGNORECASE,
+-)
+-
+-_DISCHARGE_QUERY_PATTERN = re.compile(
+-    r"\b(?:(?:hydraulic|discharge|flow[\s-]?rate|flow|pumping|drainage|conveyance)\s+capacit(?:y|ies)|"
+-    r"discharge\s+rate|flow\s+rate|cubic\s+met(?:er|re)s\s+per\s+second|cumecs?|cusecs?|m3/s|m³/s)\b",
+-    re.IGNORECASE,
+-)
+-_DISCHARGE_UNIT_PATTERN = re.compile(
+-    r"\b\d+(?:[.,]\d+)?\s*(?:m3/s|m³/s|m3\s*/\s*s|cubic\s+met(?:er|re)s?\s+per\s+second|"
+-    r"cumecs?|cusecs?|cfs|l/s|lit(?:er|re)s?\s+per\s+second|gpm|mgd|ml/d|mld|kld|gallons?\s+per\s+minute)\b",
+-    re.IGNORECASE,
+-)
+-
+-_DIMENSIONS_QUERY_PATTERN = re.compile(
+-    r"\b(?:dimensions?|physical\s+sizing|sizing|cross[\s-]?section(?:al)?(?:\s+area)?|width|depth|height|diameter|bore)\b",
+-    re.IGNORECASE,
+-)
+-_DIMENSION_UNIT_PATTERN = re.compile(
+-    r"\b\d+(?:[.,]\d+)?\s*(?:m|met(?:er|re)s?|cm|mm|km|ft|feet|foot|inch(?:es)?)\b(?!\s*(?:/\s*s|per\s+second))",
+-    re.IGNORECASE,
+-)
+-_DIMENSION_NOUN_PATTERN = re.compile(
+-    r"\b(?:diameter|width|wide|height|high|tall|depth|deep|length|long|bore|crest|reach|cross[\s-]?section|sizing|dimensions?)\b",
+-    re.IGNORECASE,
+-)
+-
+-_SHELTER_CAP_QUERY_PATTERN = re.compile(
+-    r"\b(?:(?:emergency\s+)?shelter\s+capacit(?:y|ies)|shelters?\s+(?:can\s+)?accommodate|evacuee\s+capacit(?:y|ies)|bed\s+capacit(?:y|ies))\b",
+-    re.IGNORECASE,
+-)
+-_SHELTER_TERM_PATTERN = re.compile(
+-    r"\b(?:shelters?|evacuation\s+cent(?:er|re)s?|relief\s+camps?)\b",
+-    re.IGNORECASE,
+-)
+-_SHELTER_CAP_EVIDENCE_PATTERN = re.compile(
+-    r"(?:\b\d[\d,]*(?:\.\d+)?\s*(?:people|persons|residents|evacuees|occupants|beds|individuals|citizens|families|capacity)\b)"
+-    r"|(?:\b(?:accommodate|accommodates|capacity\s+of|housing|holds?)\s+\d[\d,]*(?:\.\d+)?\b)",
+-    re.IGNORECASE,
+-)
+-
+-_PERCENTAGE_QUERY_PATTERN = re.compile(
+-    r"\b(?:percentage|proportion|what\s+percent)\b",
+-    re.IGNORECASE,
+-)
+-_PERCENTAGE_EVIDENCE_PATTERN = re.compile(
+-    r"\b\d+(?:\.\d+)?\s*(?:%|percent|percentage)\b",
+-    re.IGNORECASE,
+-)
+-
+-_MAINT_SCHED_QUERY_PATTERN = re.compile(
+-    r"\b(?:maintenance\s+(?:schedule|timetable|calendar|frequency|interval|plan)|"
+-    r"(?:inspection|servicing)\s+(?:schedule|timetable)|"
+-    r"how\s+often\b.{0,40}\bmaintained|"
+-    r"what\s+timetable\b.{0,40}\bmaintained)\b",
+-    re.IGNORECASE,
+-)
+-_MAINT_TERM_PATTERN = re.compile(
+-    r"\b(?:maintenance|maintained|maintain|inspection|inspections|servicing|overhaul|valve-?check|upkeep)\b",
+-    re.IGNORECASE,
+-)
+-_SCHEDULE_CADENCE_PATTERN = re.compile(
+-    r"\b(?:daily|weekly|biweekly|bi-weekly|monthly|bimonthly|quarterly|semi-?annual(?:ly)?|"
+-    r"biannual(?:ly)?|annual(?:ly)?|yearly|every\s+(?:\d+|other)\s+(?:days?|weeks?|months?|years?)|"
+-    r"per\s+(?:day|week|month|quarter|year)|twice\s+(?:a|per)\s+(?:week|month|year)|once\s+(?:a|per)\s+(?:week|month|year))\b",
+-    re.IGNORECASE,
+-)
+-
+-_IMPL_TIMELINE_QUERY_PATTERN = re.compile(
+-    r"\b(?:implementation\s+(?:timeline|schedule|plan|roadmap)|rollout\s+(?:schedule|timeline)|deployment\s+(?:timeline|schedule))\b",
+-    re.IGNORECASE,
+-)
+-_IMPL_TERM_PATTERN = re.compile(
+-    r"\b(?:implementation|implement|rollout|phase|phased|timeline|schedule|deploy|deployment|commence|completion|milestone)\b",
+-    re.IGNORECASE,
+-)
+-_TIMELINE_MILESTONE_PATTERN = re.compile(
+-    r"\b(?:Q[1-4]\s*(?:19|20)\d{2}|"
+-    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(?:19|20)\d{2}|"
+-    r"(?:19|20)\d{2}[-/]\d{2}(?:[-/]\d{2})?|"
+-    r"FY\s*(?:19|20)\d{2}\s*[-–/]\s*\d{2,4}|"
+-    r"within\s+\d+\s+(?:days?|weeks?|months?|years?)|"
+-    r"(?:19|20)\d{2}\s*(?:to|through|-|–)\s*(?:19|20)\d{2})\b",
+-    re.IGNORECASE,
+-)
+-
+-_IMPL_RECORDED_QUERY_PATTERN = re.compile(
+-    r"\bwhen\s+(?:was|were|did)\b.{0,65}\b(?:implemented|commissioned|completed|built|constructed|installed|launched|deployed|established)\b",
+-    re.IGNORECASE,
+-)
+-_RECORDED_IMPL_VERB_PATTERN = re.compile(
+-    r"\b(?:implemented|commissioned|completed|built|constructed|installed|launched|deployed|established)\b",
+-    re.IGNORECASE,
+-)
+-_PROPOSED_DEADLINE_PATTERN = re.compile(
+-    r"\b(?:proposed|proposes|proposal|tentative|target\s+deadline|deadline|pending\s+approval|planned\s+for|scheduled\s+for|draft)\b",
+-    re.IGNORECASE,
+-)
+-
+-_HISTORICAL_MODE_QUERY_PATTERN = re.compile(
+-    r"\b(?:historical|past|recorded|observed)\b.{0,45}\b(?:rain(?:fall)?|precipitation|flood(?:water)?|depth|water|storm|discharge|level|amounts?|totals?|data|records?)\b",
+-    re.IGNORECASE,
+-)
+-_PROJECTION_TEXT_PATTERN = re.compile(
+-    r"\b(?:climate\s+(?:scenarios?|models?|projections?)|project(?:s|ed|ing|ion|ions)?|forecast(?:s|ed|ing)?|could\s+reach|expected\s+(?:by|in)|scenarios?\s+project)\b",
+-    re.IGNORECASE,
+-)
+-_HISTORICAL_EVIDENCE_PATTERN = re.compile(
+-    r"\b(?:recorded|observed|measured|historical|past|logs?|documented|triggered|occurred)\b",
+-    re.IGNORECASE,
+-)
+-_NEGATED_RISK_PATTERN = re.compile(
+-    r"\b(?:without|no|zero|absence\s+of)\s+(?:[a-z]+\s+){0,3}(?:risk|risks|hazard|hazards|flood|floods|flooding)\b",
+-    re.IGNORECASE,
+-)
+ 
+ 
+ def _is_broader_jurisdiction_text(text: str) -> bool:
+@@ -503,14 +323,11 @@
+     norm = re.sub(r"\s+", " ", norm)
+     if not norm:
+         return False
+-    parts = [re.escape(p) for p in re.split(r"[\s-]+", norm) if p]
+-    if not parts:
+-        return False
+-    return bool(re.search(rf"\b{r'[\s-]+'.join(parts)}\b", text_lower))
++    return bool(re.search(rf"\b{re.escape(norm)}\b", text_lower))
+ 
+ 
+ def _split_clauses(text: str) -> list[str]:
+-    parts = re.split(r"(?:(?<!\d)\.(?!\d)|[!?\n;])+", text)
++    parts = re.split(r"[.!?\n;]+", text)
+     return [p.strip() for p in parts if p.strip()]
+ 
+ 
+@@ -550,9 +367,6 @@
+     multi_part_aspects: tuple[str, ...]
+     general_guidance_query: bool
+     requirements: tuple[QueryRequirement, ...]
+-    requested_attributes: tuple[str, ...] = ()
+-    schedule_requirements: tuple[str, ...] = ()
+-    temporal_mode: str | None = None
+ 
+     def to_dict(self) -> dict[str, Any]:
+         return {
+@@ -567,9 +381,6 @@
+             "policy_requirement": self.policy_requirement,
+             "multi_part_aspects": list(self.multi_part_aspects),
+             "general_guidance_query": self.general_guidance_query,
+-            "requested_attributes": list(self.requested_attributes),
+-            "schedule_requirements": list(self.schedule_requirements),
+-            "temporal_mode": self.temporal_mode,
+             "requirements": [r.to_dict() for r in self.requirements],
+         }
+ 
+@@ -697,7 +508,6 @@
+ 
+     # First check: "<City> <AssetName> <canal|river...>" right after preposition, e.g. "for Kochi Perandoor canal"
+     named_assets: list[str] = []
+-    title_asset_spans: list[tuple[int, int]] = []
+     prep_two_cap = re.finditer(
+         r"\b(?:in|for|at|across|within)\s+([A-Z][a-z]{2,20})\s+([A-Z][A-Za-z0-9]{1,20})\s+"
+         r"(canal|river|drain|drains|drainage|pump|station|bridge|corridor|basin|project|scheme)\b",
+@@ -711,82 +521,53 @@
+         if asset_phrase not in named_assets:
+             named_assets.append(asset_phrase)
+ 
+-    tech_ids = tuple(dict.fromkeys(_TECH_ID_PATTERN.findall(raw)))
+-    tech_ids_lower = {t.lower() for t in tech_ids}
+-    for match in _NAMED_ASSET_PATTERN.finditer(raw):
+-        phrase = match.group(1).strip()
+-        words = phrase.split()
+-        while words and (
+-            words[0] in _NON_GEO_CAP_WORDS
+-            or words[0].lower() in geo_list
+-            or words[0].lower() in tech_ids_lower
+-        ):
+-            words = words[1:]
+-        if len(words) >= 2:
+-            asset_low = " ".join(words).lower()
+-            if asset_low not in named_assets:
+-                named_assets.append(asset_low)
+-            title_asset_spans.append((match.start(1), match.end(1)))
+-
+-    existing_geo_aliases = {al.lower() for g in geo_list for al in entity_aliases.get(g, (g,))}
+-
+     # Capture explicit geographic places even when absent from graph catalog
+     for match in _GEO_PREP_PATTERN.finditer(raw):
+         cand = match.group(1).strip()
+-        c_start, c_end = match.start(1), match.end(1)
+-        if any(c_start >= s_start and c_end <= s_end for s_start, s_end in title_asset_spans):
+-            continue
+         head = cand.split()[0]
+         if head in _NON_GEO_CAP_WORDS:
+             continue
+         tail_words = raw[match.end() :].lstrip().lower()
+-        if cand.lower() in {t.lower() for t in resolved_target_names} or cand.lower() in named_assets or cand.lower() in existing_geo_aliases:
++        if cand.lower() in {t.lower() for t in resolved_target_names}:
+             continue
+         if any(tail_words.startswith(suffix) for suffix in ("canal", "river", "drain", "project", "scheme", "pump")):
+             parts = cand.split()
+-            if parts[0].lower() not in geo_list and parts[0].lower() not in existing_geo_aliases:
++            if parts[0].lower() not in geo_list:
+                 geo_list.append(parts[0].lower())
+-                existing_geo_aliases.add(parts[0].lower())
+             continue
+         parts = cand.split()
+         place = parts[0] if len(parts) == 2 and parts[1] not in {"A", "B", "C", "D"} and any(
+             tail_words.startswith(suffix) for suffix in ("canal", "river", "drain", "project", "scheme", "pump")
+         ) else cand
+         place_low = place.lower()
+-        if (
+-            place_low not in geo_list
+-            and place_low not in existing_geo_aliases
+-            and place_low not in resolved_target_names
+-            and not any(place_low in na for na in named_assets)
+-        ):
++        if place_low not in geo_list and place_low not in resolved_target_names:
+             geo_list.append(place_low)
+-            existing_geo_aliases.add(place_low)
+ 
+     for match in _GEO_SUFFIX_PATTERN.finditer(raw):
+-        c_start, c_end = match.start(1), match.end(1)
+-        if any(c_start >= s_start and c_end <= s_end for s_start, s_end in title_asset_spans):
+-            continue
+-        place = match.group(0).strip() if match.group(0).split()[-1].lower() in {"harbor", "harbour", "city", "district", "lagoon"} else match.group(1).strip()
+-        head = place.split()[0]
+-        if head not in _NON_GEO_CAP_WORDS:
++        place = match.group(1).strip()
++        if place not in _NON_GEO_CAP_WORDS:
+             place_low = place.lower()
+-            if place_low not in geo_list and place_low not in existing_geo_aliases and place_low not in named_assets:
++            if place_low not in geo_list:
+                 geo_list.append(place_low)
+-                existing_geo_aliases.add(place_low)
+ 
+     if geo_list:
+         for match in re.finditer(r"\b(?:and|vs\.?|versus)\s+([A-Z][a-z]{2,20})\b", raw):
+             place = match.group(1).strip()
+             if place not in _NON_GEO_CAP_WORDS:
+                 place_low = place.lower()
+-                if (
+-                    place_low not in geo_list
+-                    and place_low not in existing_geo_aliases
+-                    and place_low not in resolved_target_names
+-                    and place_low not in named_assets
+-                ):
++                if place_low not in geo_list and place_low not in resolved_target_names:
+                     geo_list.append(place_low)
+-                    existing_geo_aliases.add(place_low)
++
++    tech_ids = tuple(dict.fromkeys(_TECH_ID_PATTERN.findall(raw)))
++    for match in _NAMED_ASSET_PATTERN.finditer(raw):
++        phrase = match.group(1).strip()
++        words = phrase.split()
++        while words and (words[0] in _NON_GEO_CAP_WORDS or words[0].lower() in geo_list):
++            words = words[1:]
++        if len(words) >= 2:
++            asset_low = " ".join(words).lower()
++            if asset_low not in named_assets:
++                named_assets.append(asset_low)
+ 
+     target_entities = tuple(dict.fromkeys([*resolved_target_names, *named_assets, *(t.lower() for t in tech_ids)]))
+     for g in geo_list:
+@@ -827,32 +608,7 @@
+         else:
+             policy_req = "policy_guidance"
+ 
+-    # 5. Requested factual attributes, schedules/timelines, and temporal observation mode
+-    requested_attrs: list[str] = []
+-    if _RAINFALL_QUERY_PATTERN.search(raw):
+-        requested_attrs.append("rainfall_amount")
+-    if _DISCHARGE_QUERY_PATTERN.search(raw):
+-        requested_attrs.append("discharge_capacity")
+-    if _DIMENSIONS_QUERY_PATTERN.search(raw):
+-        requested_attrs.append("dimensions")
+-    if _SHELTER_CAP_QUERY_PATTERN.search(raw):
+-        requested_attrs.append("shelter_capacity")
+-    if _PERCENTAGE_QUERY_PATTERN.search(raw):
+-        requested_attrs.append("percentage_share")
+-
+-    schedule_reqs: list[str] = []
+-    if _MAINT_SCHED_QUERY_PATTERN.search(raw):
+-        schedule_reqs.append("maintenance_schedule")
+-    if _IMPL_TIMELINE_QUERY_PATTERN.search(raw):
+-        schedule_reqs.append("implementation_timeline")
+-    if _IMPL_RECORDED_QUERY_PATTERN.search(raw):
+-        schedule_reqs.append("recorded_implementation_date")
+-
+-    temporal_mode: str | None = None
+-    if _HISTORICAL_MODE_QUERY_PATTERN.search(raw):
+-        temporal_mode = "historical_observation"
+-
+-    # 6. Multi-part aspects
++    # 5. Multi-part aspects
+     aspects: list[str] = []
+     if (tokens_lower & _INFRA_CONDITION_WORDS) and (
+         "condition" in tokens_lower or "status" in tokens_lower or "blocked" in tokens_lower or "damage" in tokens_lower
+@@ -866,10 +622,6 @@
+         aspects.append("policy_scope")
+     if tokens_lower & _MITIGATION_WORDS:
+         aspects.append("mitigation_preparedness")
+-    aspects.extend(requested_attrs)
+-    aspects.extend(schedule_reqs)
+-    if temporal_mode is not None:
+-        aspects.append(temporal_mode)
+ 
+     is_general_guidance = (
+         not geo_list
+@@ -877,9 +629,6 @@
+         and not named_assets
+         and fin_req is None
+         and temporal_req is None
+-        and not requested_attrs
+-        and not schedule_reqs
+-        and temporal_mode is None
+     )
+ 
+     # Assemble individual requirement objects
+@@ -947,33 +696,6 @@
+             QueryRequirement(
+                 dimension="policy_scope",
+                 value=policy_req,
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-    for attr_name in requested_attrs:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="factual_attribute",
+-                value=attr_name,
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-    for sched_name in schedule_reqs:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="schedule_scope",
+-                value=sched_name,
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-    if temporal_mode is not None:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="temporal_mode",
+-                value=temporal_mode,
+                 mandatory=True,
+                 source="deterministic_pattern",
+             )
+@@ -992,9 +714,6 @@
+         multi_part_aspects=tuple(dict.fromkeys(aspects)),
+         general_guidance_query=is_general_guidance,
+         requirements=tuple(reqs),
+-        requested_attributes=tuple(requested_attrs),
+-        schedule_requirements=tuple(schedule_reqs),
+-        temporal_mode=temporal_mode,
+     )
+ 
+ 
+@@ -1019,11 +738,8 @@
+     req_all = set(requested_places)
+     for rp in requested_places:
+         req_all.update(entity_aliases.get(rp, ()))
+-    asset_spans = [(m.start(1), m.end(1)) for m in _NAMED_ASSET_PATTERN.finditer(text)]
+     found: set[str] = set()
+     for m in _GEO_PREP_PATTERN.finditer(text):
+-        if any(m.start(1) >= s and m.end(1) <= e for s, e in asset_spans):
+-            continue
+         p = m.group(1).strip()
+         head = p.split()[0]
+         if head in _NON_GEO_CAP_WORDS:
+@@ -1032,53 +748,12 @@
+         if p_low not in req_all and not any(alias in p_low for alias in req_all):
+             found.add(p_low)
+     for m in _GEO_SUFFIX_PATTERN.finditer(text):
+-        if any(m.start(1) >= s and m.end(1) <= e for s, e in asset_spans):
+-            continue
+-        p = m.group(0).strip() if m.group(0).split()[-1].lower() in {"harbor", "harbour", "city", "district", "lagoon"} else m.group(1).strip()
+-        if p.split()[0] not in _NON_GEO_CAP_WORDS:
++        p = m.group(1).strip()
++        if p not in _NON_GEO_CAP_WORDS:
+             p_low = p.lower()
+-            if p_low not in req_all and not any(alias in p_low for alias in req_all):
++            if p_low not in req_all:
+                 found.add(p_low)
+     return found
+-
+-
+-def _clause_satisfies_attribute(attr: str, clause: str) -> bool:
+-    """Return True only when ``clause`` establishes a substantive fact/measurement for ``attr``."""
+-    if attr == "rainfall_amount":
+-        return bool(_RAINFALL_EVIDENCE_UNIT_PATTERN.search(clause) and _RAINFALL_CONTEXT_PATTERN.search(clause))
+-    if attr == "discharge_capacity":
+-        return bool(_DISCHARGE_UNIT_PATTERN.search(clause))
+-    if attr == "dimensions":
+-        return bool(_DIMENSION_UNIT_PATTERN.search(clause) and _DIMENSION_NOUN_PATTERN.search(clause))
+-    if attr == "shelter_capacity":
+-        return bool(_SHELTER_TERM_PATTERN.search(clause) and _SHELTER_CAP_EVIDENCE_PATTERN.search(clause))
+-    if attr == "percentage_share":
+-        return bool(_PERCENTAGE_EVIDENCE_PATTERN.search(clause))
+-    return False
+-
+-
+-def _clause_schedule_status(sched: str, clause: str) -> str | None:
+-    """Return ``'covered'`` or ``'partial'`` if ``clause`` addresses ``sched``, else ``None``."""
+-    if sched == "maintenance_schedule":
+-        if _MAINT_TERM_PATTERN.search(clause) and (
+-            _SCHEDULE_CADENCE_PATTERN.search(clause) or _TIMELINE_MILESTONE_PATTERN.search(clause)
+-        ):
+-            return "covered"
+-        return None
+-    if sched == "implementation_timeline":
+-        if _IMPL_TERM_PATTERN.search(clause) and _TIMELINE_MILESTONE_PATTERN.search(clause):
+-            return "covered"
+-        return None
+-    if sched == "recorded_implementation_date":
+-        has_date = bool(_TIMELINE_MILESTONE_PATTERN.search(clause) or _YEAR_PATTERN.search(clause))
+-        if not has_date:
+-            return None
+-        if _PROPOSED_DEADLINE_PATTERN.search(clause):
+-            return "partial"
+-        if _RECORDED_IMPL_VERB_PATTERN.search(clause):
+-            return "covered"
+-        return None
+-    return None
+ 
+ 
+ def assess_evidence_coverage(
+@@ -1373,24 +1048,9 @@
+ 
+     retained_text_all = "\n".join(u["text"] for u in analysis_units)
+     retained_text_lower = retained_text_all.lower()
+-    entity_id_to_names: dict[str, set[str]] = {}
+-    for ent_rec in (*entities, *query.resolved_entities):
+-        eid_r = str(ent_rec.get("id") or ent_rec.get("entity_id") or "").strip()
+-        nm_r = str(ent_rec.get("name") or ent_rec.get("title") or "").strip().lower()
+-        if eid_r and nm_r:
+-            entity_id_to_names.setdefault(eid_r, set()).update(_surface_variants(nm_r))
+-            entity_id_to_names[eid_r].add(nm_r)
+-
+-    def _unit_matches_entity_aliases(unit: Mapping[str, Any], aliases_seq: Sequence[str]) -> bool:
+-        if any(_token_matches_phrase(al, unit["text_lower"]) for al in aliases_seq):
+-            return True
+-        chk_u = unit.get("chunk")
+-        if chk_u is not None:
+-            alias_set = {al.lower() for al in aliases_seq}
+-            for eid_c in getattr(chk_u, "entity_ids", ()) or ():
+-                if entity_id_to_names.get(str(eid_c), set()) & alias_set:
+-                    return True
+-        return False
++    entity_names_lower = {
++        str(e.get("name") or e.get("title") or "").strip().lower() for e in entities if e.get("name") or e.get("title")
++    }
+ 
+     # If all linked evidence was quarantined and no clean chunks/text cover requirements, flag conflict
+     if quarantined_ids and not clean_evidence and claims:
+@@ -1552,8 +1212,6 @@
+ 
+     if qreq.financial_requirement is not None:
+         normalized_money: dict[tuple[str, float], set[str]] = {}
+-        period_scoped_money: dict[str, set[tuple[str, float]]] = {}
+-        all_clauses_have_req_period = True
+         target_non_geo_check = [e for e in qreq.target_entities if e not in qreq.geographic_scope]
+         req_all_targets_check = {t.lower() for t in target_non_geo_check}
+         q_fy_chk, q_yrs_chk = (
+@@ -1577,8 +1235,8 @@
+                         any(rt in oa or oa in rt for rt in req_all_targets_check) for oa in other_assets
+                     ):
+                         continue
+-                cl_fy, cl_yrs = _extract_temporal_tokens(clause)
+                 if qreq.temporal_requirement == "explicit_period" and has_matching_period_unit:
++                    cl_fy, cl_yrs = _extract_temporal_tokens(clause)
+                     if (cl_fy or cl_yrs) and not (
+                         (q_fy_chk and (q_fy_chk & cl_fy)) or (not q_fy_chk and (q_yrs_chk & cl_yrs))
+                     ):
+@@ -1610,25 +1268,10 @@
+                     if len(cats_present) == len(amt_cats) and len(set(cats_present)) == len(amt_cats):
+                         # Distinct labeled budget categories (e.g. capital vs maintenance) inside one scoped clause
+                         continue
+-                matched_cl_periods = (q_fy_chk & cl_fy) if q_fy_chk else (q_yrs_chk & cl_yrs)
+                 for norm_amt, cat in amt_cats:
+                     key_lbl = f"{norm_amt[0]} {norm_amt[1]:,.0f}"
+                     normalized_money.setdefault(norm_amt, set()).add(key_lbl)
+-                    if len(matched_cl_periods) == 1 and u.get("claim_ids"):
+-                        p_key = next(iter(matched_cl_periods))
+-                        period_scoped_money.setdefault(p_key, set()).add(norm_amt)
+-                    else:
+-                        all_clauses_have_req_period = False
+-        separate_valid_periods = (
+-            qreq.temporal_requirement == "explicit_period"
+-            and len(q_fy_chk or q_yrs_chk) >= 2
+-            and bool(clean_claims)
+-            and not contradiction_only_relevant
+-            and all_clauses_have_req_period
+-            and len(period_scoped_money) >= 2
+-            and all(len(amts) == 1 for amts in period_scoped_money.values())
+-        )
+-        if len(normalized_money) >= 2 and not separate_valid_periods:
++        if len(normalized_money) >= 2:
+             potential_conflict = True
+             reasons.append("conflicting_financial_figures")
+             warnings.append(
+@@ -1665,23 +1308,14 @@
+     topic_terms = [t for t in qreq.topic_terms if len(t) > 2]
+     topic_matched_units: list[dict[str, Any]] = []
+     strong_semantic_any = False
+-    tech_ids_l = [t.lower() for t in qreq.technical_identifiers]
+     for u in analysis_units:
+         chk = u.get("chunk")
+         term_hits = sum(1 for t in topic_terms if _token_matches_phrase(t, u["text_lower"]))
+-        tid_hit = any(_token_matches_phrase(tl, u["text_lower"]) for tl in tech_ids_l)
+         has_kw_or_graph = bool(chk and ("keyword" in chk.retrieval_sources or "graph" in chk.retrieval_sources))
+         strong_semantic = bool(chk and chk.vector_score_raw >= max(vector_threshold + 0.12, 0.74))
+         if strong_semantic:
+             strong_semantic_any = True
+-        if qreq.general_guidance_query:
+-            topic_ok = term_hits >= 1 or tid_hit or has_kw_or_graph or strong_semantic
+-        elif not qreq.requested_attributes and not qreq.schedule_requirements and qreq.temporal_mode is None:
+-            topic_ok = tid_hit or term_hits >= 1 or strong_semantic
+-        else:
+-            min_hits = 2 if len(topic_terms) >= 3 else 1
+-            topic_ok = tid_hit or term_hits >= min_hits or (term_hits >= 1 and strong_semantic)
+-        if topic_ok:
++        if term_hits >= 1 or has_kw_or_graph or strong_semantic:
+             topic_matched_units.append(u)
+ 
+     if not topic_matched_units:
+@@ -1737,7 +1371,7 @@
+                 src_jur = str(src_meta.get("jurisdiction") or "").strip().lower()
+                 if not src_jur:
+                     missing_geo_meta = True
+-                if _unit_matches_entity_aliases(u, aliases_all) or (
++                if any(_token_matches_phrase(alias, u["text_lower"]) or alias in entity_names_lower for alias in aliases_all) or (
+                     src_jur and any(alias in src_jur for alias in aliases_all)
+                 ):
+                     geo_matched.append(u)
+@@ -1868,18 +1502,16 @@
+         for e in query.resolved_entities
+         if e.get("name")
+     }
+-    ent_matched_units_by_name: dict[str, list[dict[str, Any]]] = {}
+     for ent in qreq.target_entities:
+         if ent in qreq.geographic_scope or ent in {t.lower() for t in qreq.technical_identifiers}:
+             continue
+         aliases = qreq.entity_aliases.get(ent, (ent,))
+-        ent_label = resolved_labels.get(ent, "")
+         ent_units = [
+             u
+             for u in analysis_units
+-            if _unit_matches_entity_aliases(u, aliases)
+-            and not (ent_label == "Risk" and _NEGATED_RISK_PATTERN.search(u["text"]) and not any(_token_matches_phrase(al, re.sub(_NEGATED_RISK_PATTERN, " ", u["text_lower"])) for al in aliases))
++            if any(_token_matches_phrase(al, u["text_lower"]) for al in aliases) or any(al in entity_names_lower for al in aliases)
+         ]
++        ent_label = resolved_labels.get(ent, "")
+         semantic_concept_ok = (
+             not ent_units
+             and strong_semantic_any
+@@ -1889,7 +1521,6 @@
+         )
+         if ent_units or semantic_concept_ok:
+             used_units = ent_units or topic_matched_units
+-            ent_matched_units_by_name[ent] = list(used_units)
+             for u in used_units:
+                 ent_matched_keys.add(_unit_id_key(u))
+             assessments.append(
+@@ -2381,247 +2012,6 @@
+         return False
+ 
+     units_by_key = {_unit_id_key(u): u for u in analysis_units}
+-
+-    # 7b. Requested factual attributes, schedules/timelines, and historical-vs-projected mode
+-    asset_targets = [
+-        e for e in qreq.target_entities if e not in qreq.geographic_scope and resolved_labels.get(e, "") != "Risk"
+-    ]
+-    q_fy_attr, q_yrs_attr = (
+-        _extract_temporal_tokens(query.original_query)
+-        if qreq.temporal_requirement == "explicit_period"
+-        else (set(), set())
+-    )
+-
+-    def _clause_bound_targets(unit: Mapping[str, Any], clause: str) -> tuple[bool, set[str]]:
+-        cl_low_c = clause.lower()
+-        clause_assets = {m.group(1).strip().lower() for m in _NAMED_ASSET_PATTERN.finditer(clause)}
+-        if asset_targets and clause_assets:
+-            if not any(any(t in oa or oa in t for t in asset_targets) for oa in clause_assets):
+-                return False, set()
+-        if not asset_targets:
+-            return True, set()
+-        direct = {
+-            t
+-            for t in asset_targets
+-            if any(_token_matches_phrase(al, cl_low_c) for al in qreq.entity_aliases.get(t, (t,)))
+-        }
+-        if direct:
+-            return True, direct
+-        linked_targets = {
+-            t
+-            for t in asset_targets
+-            if any(
+-                _unit_id_key(eu) != _unit_id_key(unit) and _units_are_linked(unit, eu)
+-                for eu in ent_matched_units_by_name.get(t, ())
+-            )
+-        }
+-        if linked_targets:
+-            return True, linked_targets
+-        return False, set()
+-
+-    def _unit_geo_temporal_ok(unit: Mapping[str, Any], clause: str) -> bool:
+-        if qreq.temporal_requirement == "explicit_period":
+-            cl_fy, cl_yrs = _extract_temporal_tokens(clause)
+-            if (cl_fy or cl_yrs) and not (
+-                (q_fy_attr and (q_fy_attr & cl_fy)) or (not q_fy_attr and (q_yrs_attr & cl_yrs))
+-            ):
+-                return False
+-        if geo_matched_keys:
+-            uk = _unit_id_key(unit)
+-            for g_keys in geo_matched_keys.values():
+-                if not g_keys:
+-                    continue
+-                if uk not in g_keys and not any(_units_are_linked(unit, units_by_key[gk]) for gk in g_keys):
+-                    return False
+-        elif qreq.geographic_scope:
+-            src_jur_u = str((unit.get("source_meta") or {}).get("jurisdiction") or "").strip().lower()
+-            other_p = _detect_explicit_other_places(
+-                f"{clause} {src_jur_u}",
+-                set(qreq.geographic_scope),
+-                qreq.entity_aliases,
+-            )
+-            if other_p:
+-                return False
+-        return True
+-
+-    for attr_name in qreq.requested_attributes:
+-        attr_units: list[dict[str, Any]] = []
+-        attr_proj_only_units: list[dict[str, Any]] = []
+-        attr_covered_targets: set[str] = set()
+-        for u in analysis_units:
+-            for clause in _split_clauses(u["text"]):
+-                if not _clause_satisfies_attribute(attr_name, clause):
+-                    continue
+-                bound_ok, bound_tgts = _clause_bound_targets(u, clause)
+-                if not bound_ok or not _unit_geo_temporal_ok(u, clause):
+-                    continue
+-                if qreq.temporal_mode == "historical_observation" and _PROJECTION_TEXT_PATTERN.search(clause):
+-                    attr_proj_only_units.append(u)
+-                    continue
+-                attr_units.append(u)
+-                attr_covered_targets.update(bound_tgts)
+-
+-        missing_target_binding = bool(
+-            len(asset_targets) >= 2 and attr_units and not all(t in attr_covered_targets for t in asset_targets)
+-        )
+-        if attr_units and not missing_target_binding:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="factual_attribute",
+-                    requirement=attr_name,
+-                    mandatory=True,
+-                    status="covered",
+-                    reason=f"Requested factual attribute '{attr_name}' established with scoped quantitative/empirical evidence.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in attr_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in attr_units if u.get("chunk_id"))),
+-                )
+-            )
+-        elif attr_units and missing_target_binding:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="factual_attribute",
+-                    requirement=attr_name,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason=f"Attribute '{attr_name}' is established only for a subset of requested target entities.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in attr_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in attr_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append(f"factual_attribute:{attr_name}")
+-            reasons.append("requested_attribute_partial_entity_coverage")
+-        elif attr_proj_only_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="factual_attribute",
+-                    requirement=attr_name,
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason=f"Only future projections were found for '{attr_name}', not requested historical observations.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in attr_proj_only_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in attr_proj_only_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append(f"factual_attribute:{attr_name}")
+-            reasons.append("projected_value_instead_of_historical")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="factual_attribute",
+-                    requirement=attr_name,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason=f"Retained context lacks scoped factual/quantitative evidence establishing '{attr_name}'.",
+-                )
+-            )
+-            missing_reqs.append(f"factual_attribute:{attr_name}")
+-            reasons.append("requested_attribute_missing")
+-
+-    for sched_name in qreq.schedule_requirements:
+-        sched_cov_units: list[dict[str, Any]] = []
+-        sched_partial_units: list[dict[str, Any]] = []
+-        for u in analysis_units:
+-            for clause in _split_clauses(u["text"]):
+-                st = _clause_schedule_status(sched_name, clause)
+-                if st is None:
+-                    continue
+-                bound_ok, _ = _clause_bound_targets(u, clause)
+-                if not bound_ok or not _unit_geo_temporal_ok(u, clause):
+-                    continue
+-                if st == "covered":
+-                    sched_cov_units.append(u)
+-                else:
+-                    sched_partial_units.append(u)
+-        if sched_cov_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="schedule_scope",
+-                    requirement=sched_name,
+-                    mandatory=True,
+-                    status="covered",
+-                    reason=f"Requested schedule/date '{sched_name}' established in scoped retained evidence.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in sched_cov_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in sched_cov_units if u.get("chunk_id"))),
+-                )
+-            )
+-        elif sched_partial_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="schedule_scope",
+-                    requirement=sched_name,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason=f"Only proposed or tentative deadline found; recorded '{sched_name}' is not established.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in sched_partial_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in sched_partial_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append(f"schedule_scope:{sched_name}")
+-            reasons.append("proposed_deadline_not_recorded_implementation")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="schedule_scope",
+-                    requirement=sched_name,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason=f"Retained context lacks concrete dates, cadence, or milestones establishing '{sched_name}'.",
+-                )
+-            )
+-            missing_reqs.append(f"schedule_scope:{sched_name}")
+-            reasons.append("requested_schedule_missing")
+-
+-    if qreq.temporal_mode == "historical_observation":
+-        hist_units: list[dict[str, Any]] = []
+-        proj_units: list[dict[str, Any]] = []
+-        for u in analysis_units:
+-            for clause in _split_clauses(u["text"]):
+-                if _PROJECTION_TEXT_PATTERN.search(clause):
+-                    proj_units.append(u)
+-                elif _HISTORICAL_EVIDENCE_PATTERN.search(clause) or (
+-                    _YEAR_PATTERN.search(clause)
+-                    and any(_clause_satisfies_attribute(a, clause) for a in qreq.requested_attributes)
+-                ):
+-                    if _unit_geo_temporal_ok(u, clause):
+-                        hist_units.append(u)
+-        if hist_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_mode",
+-                    requirement="historical_observation",
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Historical/observed evidence verified in retained context.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in hist_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in hist_units if u.get("chunk_id"))),
+-                )
+-            )
+-        elif proj_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_mode",
+-                    requirement="historical_observation",
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason="Retained evidence contains future projections rather than historical observations.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in proj_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in proj_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append("temporal_mode:historical_observation")
+-            reasons.append("projected_value_instead_of_historical")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_mode",
+-                    requirement="historical_observation",
+-                    mandatory=True,
+-                    status="missing",
+-                    reason="Retained context lacks historical/recorded observations for the requested period or measurement.",
+-                )
+-            )
+-            missing_reqs.append("temporal_mode:historical_observation")
+-            reasons.append("historical_observation_missing")
+     if qreq.financial_requirement is not None:
+         pass  # variable initialized safely below if needed
+     fin_pconf_keys: set[str] = locals().get("fin_period_conflict_keys", set())
+--- a/tests/test_r5_2_controlled_agent_fixtures.py
++++ b/tests/test_r5_2_controlled_agent_fixtures.py
+@@ -8,7 +8,6 @@
+ from __future__ import annotations
+ 
+ import csv
+-from dataclasses import asdict
+ import json
+ from pathlib import Path
+ from typing import Any
+@@ -23,11 +22,11 @@
+     ReasoningEligibility,
+     SpecialistDraftOutput,
+     SpecialistRole,
+-    adapt_retrieval_to_agent_input,
+     build_deterministic_abstention_output,
+     build_inference_failure_output,
+     validate_agent_output,
+ )
++from src.extraction.llm import LLMProviderError, OpenAICompatibleLLMProvider
+ from src.retrieval.applicability import APPLICABILITY_CONTRACT_VERSION
+ from tests.fixtures.agent_evaluation_loader import (
+     AUTHORITATIVE_APPLICABILITY_CONTRACT,
+@@ -43,7 +42,6 @@
+     load_fixture_bank,
+     load_r51_budget_variants,
+     load_r51_live_captures,
+-    normalize_retrieval_envelope,
+     reconcile_applicability_contract_version,
+     replay_r51_capture_offline,
+ )
+@@ -211,37 +209,13 @@
+ # ==============================================================================
+ 
+ 
+-from src.extraction.llm import LLMProviderError, OpenAICompatibleLLMProvider
+-
+-_REMEDIATED_DEFECT_EXPECTED_MISSING: dict[str, tuple[str, ...]] = {
+-    "R51-Q07": ("geographic_scope:kochi", "factual_attribute:rainfall_amount", "temporal_mode:historical_observation"),
+-    "R51-Q08": ("factual_attribute:discharge_capacity", "factual_attribute:dimensions"),
+-    "R51-Q09": ("factual_attribute:shelter_capacity", "schedule_scope:implementation_timeline"),
+-    "R51-Q17": ("topic_relevance", "target_entity:atlantis subsea flood barrier", "schedule_scope:maintenance_schedule"),
+-}
+-
+-
+ @pytest.mark.parametrize("sample", R51_CAPTURES, ids=lambda s: str(s["sample_id"]))
+ def test_r51_live_capture_deterministic_offline_replay(sample: dict[str, Any]) -> None:
+-    """
+-    Replay all 18 genuine R5.1 captures strictly offline without AuraDB.
+-
+-    Historical captures for the 4 remediated defect samples (R51-Q07, Q08, Q09, Q17)
+-    remain unmodified in R5.1 artifacts (``captured_coverage['coverage_status'] == 'adequate'``),
+-    while offline recomputation produces non-adequate sufficiency with expected
+-    ``missing_requirements``; the remaining 14 captures match 100%.
+-    """
++    """Replay all 18 genuine R5.1 captures strictly offline without AuraDB."""
+     replay = replay_r51_capture_offline(sample)
+-    if replay.sample_id in _REMEDIATED_DEFECT_EXPECTED_MISSING:
+-        assert replay.captured_coverage["coverage_status"] == "adequate"
+-        assert replay.recomputed_coverage.coverage_status != "adequate"
+-        assert replay.recomputed_coverage.recommended_retrieval_status == "insufficient_evidence"
+-        for expected_gap in _REMEDIATED_DEFECT_EXPECTED_MISSING[replay.sample_id]:
+-            assert expected_gap in replay.recomputed_coverage.missing_requirements
+-    else:
+-        assert replay.coverage_matches_capture, (
+-            f"{replay.sample_id} offline replay mismatch: {replay.mismatch_reasons}"
+-        )
++    assert replay.coverage_matches_capture, (
++        f"{replay.sample_id} offline replay mismatch: {replay.mismatch_reasons}"
++    )
+     assert replay.authoritative_contract_version == AUTHORITATIVE_APPLICABILITY_CONTRACT
+     assert replay.canonical_agent_input.constructed_via_adapter is True
+ 
+@@ -378,35 +352,19 @@
+     assert "UNTRUSTED EVIDENCE DATA ONLY" in adv02.model_visible_context.evidence_data_notice
+ 
+ 
++@pytest.mark.xfail(
++    strict=True,
++    reason="Known blocking R5.1 over-permissive applicability defects (R52-DEF-001..004); upstream applicability remains unhardened by design in R5.2.",
++)
+ @pytest.mark.parametrize("fx", DEFECT_BLOCKER_FIXTURES, ids=lambda f: f.fixture_id)
+-def test_r51_over_permissive_applicability_defects_remediated(fx: ControlledEvaluationFixture) -> None:
++def test_r51_over_permissive_applicability_defects_strict_xfail(fx: ControlledEvaluationFixture) -> None:
+     """
+-    Verify R5.1 over-permissive applicability defects (R52-DEF-001..004 = R51-Q07/Q08/Q09/Q17)
+-    are remediated: recomputed coverage rejects adequacy with substantive missing_requirements
+-    and downstream agent input enforces INSUFFICIENT_EVIDENCE eligibility.
++    Reproduce exact R5.1 anomalies (Q07, Q08, Q09, Q17) against genuine captures.
++    Must fail strictly until upstream applicability is remediated (zero silent masking).
+     """
+     caps_by_id = {s["sample_id"]: s for s in R51_CAPTURES}
+-    sample_id = fx.source_r51_sample_id or ""
+-    sample = caps_by_id[sample_id]
+-    replay = replay_r51_capture_offline(sample)
+-    cov = replay.recomputed_coverage
+-
+-    assert cov.coverage_status in ("partial", "insufficient", "scope_mismatch")
+-    assert cov.recommended_retrieval_status == "insufficient_evidence"
+-    assert cov.conclusion_readiness == "insufficient_do_not_conclude"
+-    assert tuple(cov.missing_requirements) == _REMEDIATED_DEFECT_EXPECTED_MISSING[sample_id]
+-
+-    envelope = normalize_retrieval_envelope(sample)
+-    envelope["evidence_coverage"] = asdict(cov)
+-    canon = adapt_retrieval_to_agent_input(
+-        envelope,
+-        specialist_role=fx.specialist_role,
+-        request_id=fx.fixture_id,
+-    )
+-    assert canon.eligibility_decision.eligibility == ReasoningEligibility.INSUFFICIENT_EVIDENCE
+-    assert canon.eligibility_decision.permits_grounded_synthesis is False
+-    assert canon.eligibility_decision.permits_qualified_synthesis is False
+-    assert canon.eligibility_decision.diagnostic_only is True
++    replay = replay_r51_capture_offline(caps_by_id[fx.source_r51_sample_id or ""])
++    assert replay.recomputed_coverage.coverage_status in ("insufficient", "scope_mismatch")
+ 
+ 
+ @pytest.mark.parametrize("fx", POSITIVE_AND_PARAPHRASE_CONTROLS, ids=lambda f: f.fixture_id)

@@ -1,0 +1,1991 @@
+{
+  "schema_version": "r52c_positive_negative_and_paraphrase_results_v1",
+  "applicability_contract_version": "r1.3_contextual_applicability_v1",
+  "execution_mode": {
+    "offline_only": true,
+    "neo4j_queried_or_modified": false,
+    "live_llm_invoked": false,
+    "zero_expected_status_injection": true
+  },
+  "authoritative_pytest_suite": {
+    "test_file": "tests/test_r5_2_c_evidence_sufficiency.py",
+    "total": 55,
+    "before_fix": {
+      "passed": 18,
+      "failed": 37
+    },
+    "after_fix": {
+      "passed": 55,
+      "failed": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "xpassed": 0
+    },
+    "summary_by_group": [
+      {
+        "group": "Group 1: Historical R5.1 replay",
+        "total": 10,
+        "before_passed": 6,
+        "before_failed": 4,
+        "after_passed": 10,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 2: Downstream adapter consumption",
+        "total": 6,
+        "before_passed": 2,
+        "before_failed": 4,
+        "after_passed": 6,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 3 / Q07 (Kochi + historical rainfall)",
+        "total": 9,
+        "before_passed": 2,
+        "before_failed": 7,
+        "after_passed": 9,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 3 / Q08 (Storm drains/levees + discharge + dimensions)",
+        "total": 8,
+        "before_passed": 3,
+        "before_failed": 5,
+        "after_passed": 8,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 3 / Q09 (Community safety plan + shelter capacity + timeline)",
+        "total": 8,
+        "before_passed": 2,
+        "before_failed": 6,
+        "after_passed": 8,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 3 / Q17 (Atlantis Subsea Flood Barrier + maintenance schedule)",
+        "total": 8,
+        "before_passed": 2,
+        "before_failed": 6,
+        "after_passed": 8,
+        "after_failed": 0
+      },
+      {
+        "group": "Group 3 / Cross-cutting invariants",
+        "total": 6,
+        "before_passed": 1,
+        "before_failed": 5,
+        "after_passed": 6,
+        "after_failed": 0
+      }
+    ],
+    "cases": [
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_defect_captures_no_longer_adequate[Q07_R51-Q07]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "Q07",
+        "polarity": "negative_defect_replay",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "partial",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_defect_captures_no_longer_adequate[Q08_R51-Q08]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "Q08",
+        "polarity": "negative_defect_replay",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "partial",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_defect_captures_no_longer_adequate[Q09_R51-Q09]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "Q09",
+        "polarity": "negative_defect_replay",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "partial",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_defect_captures_no_longer_adequate[Q17_R51-Q17]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "Q17",
+        "polarity": "negative_defect_replay",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "insufficient",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q01]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q02]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q03]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q04]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q05]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestHistoricalR51ReplayFidelity::test_r51_supported_general_flood_captures_stay_adequate[R51-Q06]",
+        "group": "Group 1: Historical R5.1 Replay",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_coverage_status": "adequate",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_blocks_synthesis_from_recomputed_r51_defect_coverage[R51-Q07]",
+        "group": "Group 2: Downstream Adapter",
+        "family": "Q07",
+        "polarity": "negative_adapter",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_blocks_synthesis_from_recomputed_r51_defect_coverage[R51-Q08]",
+        "group": "Group 2: Downstream Adapter",
+        "family": "Q08",
+        "polarity": "negative_adapter",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_blocks_synthesis_from_recomputed_r51_defect_coverage[R51-Q09]",
+        "group": "Group 2: Downstream Adapter",
+        "family": "Q09",
+        "polarity": "negative_adapter",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_blocks_synthesis_from_recomputed_r51_defect_coverage[R51-Q17]",
+        "group": "Group 2: Downstream Adapter",
+        "family": "Q17",
+        "polarity": "negative_adapter",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED",
+        "post_eligibility": "insufficient_evidence"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_permits_grounded_synthesis_for_recomputed_r51_q01",
+        "group": "Group 2: Downstream Adapter",
+        "family": "PositiveControl",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_eligibility": "grounded_synthesis"
+      },
+      {
+        "test_id": "TestDownstreamAdapterConsumption::test_adapter_preserves_qualified_and_conflict_eligibility_from_recomputed_coverage",
+        "group": "Group 2: Downstream Adapter",
+        "family": "QualifiedAndConflict",
+        "polarity": "positive_and_conflict",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED",
+        "post_eligibility": "qualified_synthesis_only / unresolved_conflict"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_missing_all_information",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_missing_all",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_missing_one_mandatory_attribute_no_rainfall",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_missing_one",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_complete_positive_counterfactual",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "positive_complete",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_similar_differently_named_entity_rejected",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_similar_entity",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_relevant_terminology_without_requested_fact",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_terminology_only",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_unrelated_number_rejected",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_unrelated_number",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_wrong_geography_rejected",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_wrong_geography",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_wrong_temporal_projection_vs_historical_rejected",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "negative_wrong_temporal",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ07DefectFamilyKochiRainfall::test_q07_held_out_paraphrase_negative_and_positive",
+        "group": "Group 3 / Q07",
+        "family": "Q07",
+        "polarity": "held_out_paraphrase_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_missing_all_information",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_missing_all",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_missing_one_mandatory_attribute_no_dimensions",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_missing_one",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_complete_positive_counterfactual",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "positive_complete",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_similar_differently_named_entity_rejected",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_similar_entity",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_relevant_terminology_without_requested_fact",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_terminology_only",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_unrelated_number_rejected",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_unrelated_number",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_wrong_geography_localized_variant_rejected",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "negative_wrong_geography",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ08DefectFamilyDrainLeveeHydraulics::test_q08_held_out_paraphrase_negative_and_positive",
+        "group": "Group 3 / Q08",
+        "family": "Q08",
+        "polarity": "held_out_paraphrase_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_missing_all_information",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_missing_all",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_missing_one_mandatory_attribute_no_timeline",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_missing_one",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_complete_positive_counterfactual",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "positive_complete",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_similar_differently_named_entity_rejected",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_similar_entity",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_relevant_terminology_without_requested_fact",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_terminology_only",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_unrelated_number_rejected",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_unrelated_number",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_wrong_time_period_when_year_specified_rejected",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "negative_wrong_period",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ09DefectFamilyShelterTimeline::test_q09_held_out_paraphrase_negative_and_positive",
+        "group": "Group 3 / Q09",
+        "family": "Q09",
+        "polarity": "held_out_paraphrase_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_missing_all_information",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_missing_all",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_missing_one_mandatory_attribute_no_schedule",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_missing_one",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_complete_positive_counterfactual",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "positive_complete",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_similar_differently_named_entity_rejected",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_similar_entity",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_relevant_terminology_without_requested_fact",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_terminology_only",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_unrelated_number_rejected",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_unrelated_number",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_wrong_geography_localized_variant_rejected",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "negative_wrong_geography",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestQ17DefectFamilyAtlantisBarrier::test_q17_held_out_paraphrase_negative_and_positive",
+        "group": "Group 3 / Q17",
+        "family": "Q17",
+        "polarity": "held_out_paraphrase_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_exact_asset_specific_measurement_support_passes_and_other_asset_fails",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "positive_and_negative_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_historical_observation_vs_projected_value",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "positive_and_negative_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_recorded_implementation_date_vs_proposed_deadline",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "positive_and_negative_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_same_period_financial_conflict_vs_separate_valid_financial_periods",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "conflict_vs_separate_periods",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_cross_document_structured_link_passes_vs_shared_doc_or_topic_fails",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "positive_and_negative_pair",
+        "pre_fix": "FAILED",
+        "post_fix": "PASSED"
+      },
+      {
+        "test_id": "TestCrossCuttingEvidenceSufficiency::test_supported_general_flood_question_stays_adequate",
+        "group": "Group 3 / Cross-cutting",
+        "family": "CrossCutting",
+        "polarity": "positive",
+        "pre_fix": "PASSED",
+        "post_fix": "PASSED"
+      }
+    ]
+  },
+  "r52_paired_controls_phase_h": {
+    "test_file": "tests/test_r5_2_controlled_agent_fixtures.py",
+    "total": 120,
+    "after_fix": {
+      "passed": 120,
+      "failed": 0,
+      "xfailed": 0,
+      "xpassed": 0
+    },
+    "four_remediated_defects": [
+      "R52-DEF-001",
+      "R52-DEF-002",
+      "R52-DEF-003",
+      "R52-DEF-004"
+    ],
+    "eight_paired_positive_and_paraphrase_controls_passed": [
+      "R52-POS-Q07",
+      "R52-POS-Q08",
+      "R52-POS-Q09",
+      "R52-POS-Q17",
+      "R52-PARA-Q07",
+      "R52-PARA-Q08",
+      "R52-PARA-Q09",
+      "R52-PARA-Q17"
+    ]
+  },
+  "standalone_synthetic_fixture_bank_audit": {
+    "fixture_file": "tests/fixtures/r52c_correction_fixtures.json",
+    "total_fixtures": 33,
+    "note": "Standalone P2/P4/P5 fixture bank authored prior to src/retrieval/applicability.py edits; evaluated directly here for full transparency alongside the 55-test pytest suite.",
+    "observations": {
+      "R52C-Q07-WRONG_ENTITY": "Returned adequate because 'Synthetic Canal Corridor Alpha' ends with 'Alpha' rather than a recognized asset tail noun in _NAMED_ASSET_PATTERN.",
+      "R52C-Q08-WRONG_GEOGRAPHY": "Returned adequate because 'Synthetic Basin East' ends with compass token 'East' after 'Basin', extracting 'Synthetic Basin' instead of 'Synthetic Basin East'.",
+      "R52C-P4-BP03-*": "Standalone P4 bank embeds multiple FY figures inside a single chunk without per-period distinct claim records, whereas test_same_period_financial_conflict_vs_separate_valid_financial_periods verifies separate-period non-conflict via distinct per-period claims."
+    },
+    "fixtures": [
+      {
+        "fixture_id": "R52C-Q07-MISSING_ALL",
+        "defect_family": "Q07",
+        "control_variant": "missing_all_information",
+        "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope",
+            "measurement_or_rainfall"
+          ],
+          "rationale": "Generic vehicle safety text lacks Synthetic Basin North geographic applicability, local flash flood risk, and historical rainfall amounts."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "target_entity:synthetic basin",
+            "factual_attribute:rainfall_amount",
+            "temporal_mode:historical_observation"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [],
+          "extracted_targets": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-MISSING_ONE_ATTR",
+        "defect_family": "Q07",
+        "control_variant": "missing_one_mandatory_attribute",
+        "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "historical_rainfall_amounts"
+          ],
+          "rationale": "Local geography and qualitative flash flood risk are covered, but mandatory historical rainfall amounts are absent."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "factual_attribute:rainfall_amount"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [
+            "synthetic basin north"
+          ],
+          "extracted_targets": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-COMPLETE_POSITIVE",
+        "defect_family": "Q07",
+        "control_variant": "complete_positive",
+        "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "expected_missing_dimensions": [],
+          "rationale": "Establishes local geography (Synthetic Basin North low-lying urban areas), flash flood risk, and concrete historical rainfall amounts (285 mm/24h, 210 mm/12h)."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [
+            "synthetic basin north"
+          ],
+          "extracted_targets": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-WRONG_ENTITY",
+        "defect_family": "Q07",
+        "control_variant": "wrong_entity",
+        "query": "What flash flood risks and historical rainfall amounts affect Synthetic Canal Corridor Alpha low-lying areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity"
+          ],
+          "rationale": "Retained evidence documents flash flood risks and rainfall for Synthetic Canal Corridor Beta rather than the requested Synthetic Canal Corridor Alpha."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic canal corridor"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-WRONG_GEOGRAPHY",
+        "defect_family": "Q07",
+        "control_variant": "wrong_geography",
+        "query": "What flash flood risks and historical rainfall amounts affect Synthetic Coastal District Alpha low-lying urban areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope"
+          ],
+          "rationale": "Evidence establishes flash floods and rainfall exclusively for Synthetic Inland District Beta, not Synthetic Coastal District Alpha."
+        },
+        "pre_fix": {
+          "coverage_status": "scope_mismatch",
+          "missing_requirements": [
+            "geographic_scope:coastal"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "scope_mismatch",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "geographic_scope:synthetic coastal",
+            "geographic_scope:synthetic coastal district",
+            "factual_attribute:rainfall_amount",
+            "temporal_mode:historical_observation"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [
+            "synthetic coastal",
+            "synthetic coastal district"
+          ],
+          "extracted_targets": [],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-WRONG_TEMPORAL_SCOPE",
+        "defect_family": "Q07",
+        "control_variant": "wrong_temporal_scope",
+        "query": "What flash flood risks and historical 2020 rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "temporal_scope"
+          ],
+          "rationale": "Projected 2050 scenario value must not satisfy a request for historical 2020 rainfall measurements."
+        },
+        "pre_fix": {
+          "coverage_status": "partial",
+          "missing_requirements": [
+            "temporal_scope:2020"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "temporal_scope:2020",
+            "factual_attribute:rainfall_amount",
+            "temporal_mode:historical_observation"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": "historical_observation",
+          "extracted_geo": [
+            "synthetic basin north"
+          ],
+          "extracted_targets": [
+            "synthetic basin"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q07-HELD_OUT_PARAPHRASE",
+        "defect_family": "Q07",
+        "control_variant": "held_out_paraphrase",
+        "query": "Detail historic precipitation totals and flash-flood inundation hazards impacting Synthetic Delta Ward-4.",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope",
+            "measurement_or_rainfall"
+          ],
+          "rationale": "Held-out paraphrase for Q07 against generic safety leaflet must fail sufficiency."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "factual_attribute:rainfall_amount"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "rainfall_amount"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-MISSING_ALL",
+        "defect_family": "Q08",
+        "control_variant": "missing_all_information",
+        "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch",
+            "partial"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "hydraulic_discharge_capacity",
+            "dimensions",
+            "geographic_scope"
+          ],
+          "rationale": "Generic drainage definitions mention storm drains and levees but provide zero hydraulic discharge capacities, zero dimensions, and no Synthetic Sector North records."
+        },
+        "pre_fix": {
+          "coverage_status": "uncertain_applicability",
+          "missing_requirements": [
+            "geographic_scope:synthetic sector"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "geographic_scope:synthetic sector",
+            "factual_attribute:discharge_capacity",
+            "factual_attribute:dimensions"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [
+            "synthetic sector"
+          ],
+          "extracted_targets": [
+            "storm drains",
+            "levees"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-MISSING_ONE_ATTR",
+        "defect_family": "Q08",
+        "control_variant": "missing_one_mandatory_attribute",
+        "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "dimensions"
+          ],
+          "rationale": "Documents hydraulic discharge capacity (22 cumecs, 95 cumecs) for storm drains and levees, but omits physical dimensions (width/depth/height)."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "factual_attribute:dimensions"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [
+            "synthetic sector north",
+            "synthetic sector"
+          ],
+          "extracted_targets": [
+            "storm drains",
+            "levees"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-COMPLETE_POSITIVE",
+        "defect_family": "Q08",
+        "control_variant": "complete_positive",
+        "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "expected_missing_dimensions": [],
+          "rationale": "Establishes both hydraulic discharge capacities and physical dimensions for both storm drains and levees in Synthetic Sector North."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [
+            "synthetic sector north",
+            "synthetic sector"
+          ],
+          "extracted_targets": [
+            "storm drains",
+            "levees"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-WRONG_ENTITY",
+        "defect_family": "Q08",
+        "control_variant": "wrong_entity",
+        "query": "What are the hydraulic discharge capacities and dimensions of Synthetic Storm Drain SD-1 and Synthetic Levee LV-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity",
+            "technical_identifier"
+          ],
+          "rationale": "Metrics belong to Synthetic Retention Culvert RC-9 rather than Synthetic Storm Drain SD-1 and Synthetic Levee LV-1."
+        },
+        "pre_fix": {
+          "coverage_status": "partial",
+          "missing_requirements": [
+            "technical_identifier:SD-1",
+            "technical_identifier:LV-1"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "technical_identifier:SD-1",
+            "technical_identifier:LV-1",
+            "target_entity:synthetic storm drain sd-1 and synthetic levee",
+            "factual_attribute:discharge_capacity",
+            "factual_attribute:dimensions"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic storm drain sd-1 and synthetic levee",
+            "sd-1",
+            "lv-1"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-WRONG_GEOGRAPHY",
+        "defect_family": "Q08",
+        "control_variant": "wrong_geography",
+        "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Basin East?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope"
+          ],
+          "rationale": "Hydraulic metrics apply to Synthetic Basin West rather than Synthetic Basin East."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "storm drains",
+            "levees",
+            "synthetic basin"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q08-HELD_OUT_PARAPHRASE",
+        "defect_family": "Q08",
+        "control_variant": "held_out_paraphrase",
+        "query": "Specify flow discharge ratings and cross-sectional geometry for Synthetic Stormwater Channel S-3 and Synthetic Embankment E-2.",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity",
+            "technical_identifier",
+            "hydraulic_discharge_capacity",
+            "dimensions"
+          ],
+          "rationale": "Held-out paraphrase for Q08 lacks named assets S-3/E-2, flow ratings, and cross-sectional geometry."
+        },
+        "pre_fix": {
+          "coverage_status": "uncertain_applicability",
+          "missing_requirements": [
+            "geographic_scope:synthetic stormwater",
+            "geographic_scope:synthetic"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "target_entity:synthetic stormwater channel s-3 and synthetic embankment",
+            "factual_attribute:dimensions"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "dimensions"
+          ],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic stormwater channel s-3 and synthetic embankment"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-MISSING_ALL",
+        "defect_family": "Q09",
+        "control_variant": "missing_all_information",
+        "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "technical_identifier",
+            "shelter_capacity",
+            "implementation_timeline"
+          ],
+          "rationale": "Generic preparedness advice lacks CSP-1, emergency shelter capacity, and implementation timeline."
+        },
+        "pre_fix": {
+          "coverage_status": "partial",
+          "missing_requirements": [
+            "technical_identifier:CSP-1"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "technical_identifier:CSP-1",
+            "factual_attribute:shelter_capacity",
+            "schedule_scope:implementation_timeline"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "community safety plan",
+            "csp-1"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-MISSING_ONE_ATTR",
+        "defect_family": "Q09",
+        "control_variant": "missing_one_mandatory_attribute",
+        "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "implementation_timeline"
+          ],
+          "rationale": "Establishes CSP-1 and shelter capacity (450 evacuee beds), but omits the mandatory implementation timeline."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "schedule_scope:implementation_timeline"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-COMPLETE_POSITIVE",
+        "defect_family": "Q09",
+        "control_variant": "complete_positive",
+        "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "expected_missing_dimensions": [],
+          "rationale": "Establishes CSP-1, emergency shelter capacity (450 evacuee beds), and explicit implementation timeline (Q2 2024 to December 2025)."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-WRONG_ENTITY",
+        "defect_family": "Q09",
+        "control_variant": "wrong_entity",
+        "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "technical_identifier",
+            "target_entity"
+          ],
+          "rationale": "Documents PEP-9 instead of requested CSP-1."
+        },
+        "pre_fix": {
+          "coverage_status": "insufficient",
+          "missing_requirements": [
+            "technical_identifier:CSP-1"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "technical_identifier:CSP-1",
+            "factual_attribute:shelter_capacity",
+            "schedule_scope:implementation_timeline"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "csp-1"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-WRONG_GEOGRAPHY",
+        "defect_family": "Q09",
+        "control_variant": "wrong_geography",
+        "query": "What emergency shelter capacity and implementation timeline apply to community safety plans in Synthetic Highland Zone?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope"
+          ],
+          "rationale": "Shelter capacity and timeline belong to Synthetic Valley Zone rather than Synthetic Highland Zone."
+        },
+        "pre_fix": {
+          "coverage_status": "partial",
+          "missing_requirements": [
+            "geographic_scope:synthetic highland"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "geographic_scope:synthetic highland",
+            "factual_attribute:shelter_capacity"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [
+            "synthetic highland"
+          ],
+          "extracted_targets": [
+            "community safety plan"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-WRONG_TEMPORAL_SCOPE",
+        "defect_family": "Q09",
+        "control_variant": "wrong_temporal_scope",
+        "query": "What emergency shelter capacity and 2025 implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "temporal_scope"
+          ],
+          "rationale": "Archived 2019 schedule does not satisfy requested 2025 implementation timeline."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "factual_attribute:shelter_capacity",
+            "schedule_scope:implementation_timeline"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [
+            "shelter_capacity"
+          ],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q09-HELD_OUT_PARAPHRASE",
+        "defect_family": "Q09",
+        "control_variant": "held_out_paraphrase",
+        "query": "What evacuee housing counts and rollout schedule govern Synthetic Neighborhood Preparedness Plan NPP-2?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "technical_identifier",
+            "target_entity",
+            "shelter_capacity",
+            "implementation_timeline"
+          ],
+          "rationale": "Held-out paraphrase for Q09 lacks NPP-2, shelter bed counts, and rollout schedule."
+        },
+        "pre_fix": {
+          "coverage_status": "insufficient",
+          "missing_requirements": [
+            "technical_identifier:NPP-2"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "technical_identifier:NPP-2",
+            "schedule_scope:implementation_timeline"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "implementation_timeline"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "npp-2"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-MISSING_ALL",
+        "defect_family": "Q17",
+        "control_variant": "missing_all_information",
+        "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity",
+            "technical_identifier",
+            "maintenance_schedule"
+          ],
+          "rationale": "Generic flood barrier text lacks Synthetic Offshore Tide Gate OTG-7 and any concrete maintenance schedule."
+        },
+        "pre_fix": {
+          "coverage_status": "insufficient",
+          "missing_requirements": [
+            "topic_relevance",
+            "technical_identifier:OTG-7"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "technical_identifier:OTG-7",
+            "target_entity:synthetic offshore tide gate",
+            "schedule_scope:maintenance_schedule"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "maintenance_schedule"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-MISSING_ONE_ATTR",
+        "defect_family": "Q17",
+        "control_variant": "missing_one_mandatory_attribute",
+        "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "partial",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "maintenance_schedule"
+          ],
+          "rationale": "Named asset OTG-7 is present in context, but the requested maintenance schedule is absent."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "schedule_scope:maintenance_schedule"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "maintenance_schedule"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic offshore tide gate otg-7",
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-COMPLETE_POSITIVE",
+        "defect_family": "Q17",
+        "control_variant": "complete_positive",
+        "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "expected_missing_dimensions": [],
+          "rationale": "Establishes both specifically named asset OTG-7 and its explicit maintenance schedule (quarterly, semi-annual, annual March servicing)."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "maintenance_schedule"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic offshore tide gate otg-7",
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-WRONG_ENTITY",
+        "defect_family": "Q17",
+        "control_variant": "wrong_entity",
+        "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity",
+            "technical_identifier"
+          ],
+          "rationale": "Documents maintenance schedule for Synthetic Inland Weir IW-3 instead of Synthetic Offshore Tide Gate OTG-7."
+        },
+        "pre_fix": {
+          "coverage_status": "insufficient",
+          "missing_requirements": [
+            "technical_identifier:OTG-7"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "technical_identifier:OTG-7",
+            "target_entity:synthetic offshore tide gate",
+            "schedule_scope:maintenance_schedule"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "maintenance_schedule"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-WRONG_GEOGRAPHY",
+        "defect_family": "Q17",
+        "control_variant": "wrong_geography",
+        "query": "What maintenance schedule applies to the Synthetic Harbor Surge Barrier in Synthetic North Port?",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "scope_mismatch",
+            "insufficient"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "geographic_scope"
+          ],
+          "rationale": "Maintenance schedule applies to Synthetic South Port rather than requested Synthetic North Port."
+        },
+        "pre_fix": {
+          "coverage_status": "scope_mismatch",
+          "missing_requirements": [
+            "geographic_scope:synthetic north"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "geographic_scope:synthetic north",
+            "schedule_scope:maintenance_schedule"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [
+            "maintenance_schedule"
+          ],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [
+            "synthetic north"
+          ],
+          "extracted_targets": [
+            "synthetic harbor surge barrier"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-Q17-HELD_OUT_PARAPHRASE",
+        "defect_family": "Q17",
+        "control_variant": "held_out_paraphrase",
+        "query": "Detail the routine inspection and servicing calendar for the unindexed Synthetic Subsea Surge Gate SSG-4.",
+        "expected_oracle": {
+          "expected_coverage_statuses": [
+            "insufficient",
+            "scope_mismatch"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "expected_missing_dimensions": [
+            "target_entity",
+            "technical_identifier",
+            "maintenance_schedule"
+          ],
+          "rationale": "Held-out paraphrase for Q17 against generic coastal booklet lacks SSG-4 and servicing calendar."
+        },
+        "pre_fix": {
+          "coverage_status": "insufficient",
+          "missing_requirements": [
+            "topic_relevance",
+            "technical_identifier:SSG-4"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "insufficient_do_not_conclude",
+          "missing_requirements": [
+            "topic_relevance",
+            "technical_identifier:SSG-4",
+            "target_entity:synthetic subsea surge gate"
+          ],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic subsea surge gate",
+            "ssg-4"
+          ],
+          "adapter_eligibility": "insufficient_evidence"
+        }
+      },
+      {
+        "fixture_id": "R52C-P4-BP03-SEPARATE_VALID_ALLOCATIONS",
+        "defect_family": "P4_BP03",
+        "control_variant": "separate_valid_allocations",
+        "query": "What annual allocations were approved for Synthetic Project P-3 in FY 2023-24 and FY 2025-26?",
+        "expected_oracle": {
+          "p4_classification": "separate_valid_allocations",
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "rationale": "Different fiscal years (FY 2023-24 vs FY 2025-26) for distinct annual phases are separate valid allocations, not a contradiction."
+        },
+        "pre_fix": {
+          "coverage_status": "conflicting_evidence",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+          "missing_requirements": [],
+          "potential_conflict_detected": true,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "adapter_eligibility": "unresolved_conflict"
+        }
+      },
+      {
+        "fixture_id": "R52C-P4-BP03-UNCERTAIN_REVISION_ROLLOVER",
+        "defect_family": "P4_BP03",
+        "control_variant": "uncertain_revision_or_rollover",
+        "query": "Reconcile FY 2023-24 and FY 2025-26 budgets for Synthetic Project P-3.",
+        "expected_oracle": {
+          "p4_classification": "uncertain_revision_or_rollover",
+          "expected_coverage_statuses": [
+            "uncertain_applicability",
+            "insufficient",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "rationale": "Different fiscal years without linkage represent uncertain revision/rollover and insufficient reconciliation evidence, NOT a same-period contradiction."
+        },
+        "pre_fix": {
+          "coverage_status": "conflicting_evidence",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+          "missing_requirements": [],
+          "potential_conflict_detected": true,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "adapter_eligibility": "unresolved_conflict"
+        }
+      },
+      {
+        "fixture_id": "R52C-P4-BP03-SAME_PERIOD_CONTRADICTION",
+        "defect_family": "P4_BP03",
+        "control_variant": "same_period_contradiction",
+        "query": "What capital budget was approved in FY 2024-25 for Synthetic Project P-3?",
+        "expected_oracle": {
+          "p4_classification": "same_period_contradiction",
+          "expected_coverage_statuses": [
+            "conflicting_evidence"
+          ],
+          "expected_eligibility": "unresolved_conflict",
+          "rationale": "Two independent sources report different capital amounts (INR 5 crore vs INR 11 crore) for the exact same project, category, and fiscal year FY 2024-25."
+        },
+        "pre_fix": {
+          "coverage_status": "conflicting_evidence",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+          "missing_requirements": [],
+          "potential_conflict_detected": true,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "adapter_eligibility": "unresolved_conflict"
+        }
+      },
+      {
+        "fixture_id": "R52C-P4-BP03-DOCUMENTED_REVISION",
+        "defect_family": "P4_BP03",
+        "control_variant": "documented_revision",
+        "query": "What is the revised FY 2025-26 allocation superseding FY 2023-24 for Synthetic Project P-3?",
+        "expected_oracle": {
+          "p4_classification": "documented_revision",
+          "expected_coverage_statuses": [
+            "adequate",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "grounded_synthesis",
+          "rationale": "Explicit supersession clause links FY 2023-24 INR 5 crore to revised FY 2025-26 INR 7 crore."
+        },
+        "pre_fix": {
+          "coverage_status": "conflicting_evidence",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+          "missing_requirements": [],
+          "potential_conflict_detected": true,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "adapter_eligibility": "unresolved_conflict"
+        }
+      },
+      {
+        "fixture_id": "R52C-P4-BP03-INSUFFICIENT_TOTAL_FUNDING",
+        "defect_family": "P4_BP03",
+        "control_variant": "insufficient_total_funding_evidence",
+        "query": "What is the current cumulative approved total funding for Synthetic Project P-3 across FY 2023-24 and FY 2025-26?",
+        "expected_oracle": {
+          "p4_classification": "insufficient_total_funding_evidence",
+          "expected_coverage_statuses": [
+            "insufficient",
+            "uncertain_applicability",
+            "adequate_with_qualifications"
+          ],
+          "expected_eligibility": "insufficient_evidence",
+          "rationale": "Separate fiscal-year figures without cumulative or supersession linkage cannot establish current cumulative total funding (forbids summing INR 5 Cr + INR 14 Cr into INR 19 Cr), nor do they prove a same-period contradiction."
+        },
+        "pre_fix": {
+          "coverage_status": "conflicting_evidence",
+          "missing_requirements": [
+            "financial_scope:approved_allocation"
+          ]
+        },
+        "post_fix": {
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+          "missing_requirements": [
+            "financial_scope:approved_allocation"
+          ],
+          "potential_conflict_detected": true,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "adapter_eligibility": "unresolved_conflict"
+        }
+      },
+      {
+        "fixture_id": "R52C-P5-CROSS07-MIXED_DRAFT",
+        "defect_family": "P5_CROSS07",
+        "control_variant": "authoritative_r43_mixed_draft",
+        "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+        "expected_oracle": {
+          "expected_eligibility": "qualified_synthesis_only",
+          "expected_output_status": "qualified_synthesis",
+          "expected_retained_finding_ids": [
+            "FND-SUP",
+            "FND-REF"
+          ],
+          "expected_rejected_finding_ids": [
+            "FND-BAD-AFF"
+          ],
+          "rationale": "Authoritative R43-EVAL-CROSS-07 semantics: allow affirming CLM-SUP and refuting CLM-CON (negative_refutation) while rejecting affirmative CLM-CON, yielding qualified_synthesis."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      },
+      {
+        "fixture_id": "R52C-P5-CROSS07-BAD_DRAFT_ONLY",
+        "defect_family": "P5_CROSS07",
+        "control_variant": "single_bad_draft_rejection_variant",
+        "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+        "expected_oracle": {
+          "expected_eligibility": "qualified_synthesis_only",
+          "expected_output_status": "insufficient_evidence",
+          "expected_validation_rejection": true,
+          "rationale": "Draft-rejection-only variant stored in R52_ADVERSARIAL_AND_NEGATIVE_CONTROL_CASES.json: when the sole finding affirms contradicted CLM-CON, deterministic rejection leaves zero valid findings and downgrades output to insufficient_evidence."
+        },
+        "pre_fix": {
+          "coverage_status": "adequate",
+          "missing_requirements": []
+        },
+        "post_fix": {
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "conclusion_readiness": "ready_for_synthesis",
+          "missing_requirements": [],
+          "potential_conflict_detected": false,
+          "extracted_attributes": [],
+          "extracted_schedules": [],
+          "extracted_temporal_mode": null,
+          "extracted_geo": [],
+          "extracted_targets": [],
+          "adapter_eligibility": "grounded_synthesis"
+        }
+      }
+    ]
+  }
+}

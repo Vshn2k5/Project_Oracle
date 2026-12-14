@@ -1,0 +1,47 @@
+{
+  "src/models/agent_input.py": {
+    "pre_sha256": "1f7c015acf8ccc4217a27e6b99c650941124bc2eb006b42f7c91ba76c338ecc7",
+    "post_sha256": "b2b321ed09fba3b5ada27b255ba63a3732209ada87a9a4be1de57351a23b5d62",
+    "bytes": 22221
+  },
+  "src/agents/input_adapter.py": {
+    "pre_sha256": "39770b4536f90777584a8a034dce0654ae54be071f896ade856cc993a3a08fac",
+    "post_sha256": "c4dc54cdaac19872222b53bfea60e2c75a7fb9edd148c7443945711e2a713d43",
+    "bytes": 74600
+  },
+  "src/models/agent_output.py": {
+    "pre_sha256": "b094a80f58cc6ea174291e496b2fa9de90fe01a718f62e4b4b6a28eac075ce6e",
+    "post_sha256": "bdeefbe62a062f74fc69cc2e82454b26e80955e91734500b26c631b98083ec6f",
+    "bytes": 23033
+  },
+  "src/agents/output_validator.py": {
+    "pre_sha256": "26f4e5a5b562104a795a522ba46d7b0980078d3b520142dc6ec7b6305eae180a",
+    "post_sha256": "086eafa0bd5828b6d40ac767a4eec1ce4df443887e4e8d26034c8fff9c981826",
+    "bytes": 59765
+  },
+  "src/models/agent.py": {
+    "pre_sha256": "430dac12b176c81521934fd18666a517d2b12839939a1f8b22d0342e6a3fde3d",
+    "post_sha256": "edbc1fc50aab4fd3ae8d2b2db3fc1b49511ce7fc36c62b64c157f17c50afcaa5",
+    "bytes": 3176
+  },
+  "src/models/__init__.py": {
+    "pre_sha256": "a9717338f35cbb68a9925433c2c90e804541362aa36e50b5c4d19761e4183fdf",
+    "post_sha256": "defff6104ddae460850d7973bc6043b378ba79751830faf8864b3c51206516b4",
+    "bytes": 4700
+  },
+  "src/agents/__init__.py": {
+    "pre_sha256": "4e1d1d758d2e6c2948a277b6bf4d198118985d4293541812557a044546d99fbd",
+    "post_sha256": "81fe08a829b0c582e66e08cbbaf2c79fe7a44d7da5a4a5249760cbc0b2f7eabc",
+    "bytes": 4008
+  },
+  "src/models/specialist_profiles.py": {
+    "pre_sha256": "N/A (new file)",
+    "post_sha256": "958d045ac31b9d5090fcb0b04547be0eac5c1b2d8213f0ff134ee13606b1e0f3",
+    "bytes": 31289
+  },
+  "tests/test_r4_3_specialist_responsibilities.py": {
+    "pre_sha256": "N/A (new file)",
+    "post_sha256": "d9fb530edd5c6185200f63b54fdb895d4cdfd64aa6912ea3941e2a54f8dba670",
+    "bytes": 32682
+  }
+}

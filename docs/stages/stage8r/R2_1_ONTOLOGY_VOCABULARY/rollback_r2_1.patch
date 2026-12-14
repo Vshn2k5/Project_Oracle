@@ -1,0 +1,2170 @@
+diff --git a/frontend/src/services/api/adapters.ts b/frontend/src/services/api/adapters.ts
+index 1f65d82..6f5309e 100644
+--- a/frontend/src/services/api/adapters.ts
++++ b/frontend/src/services/api/adapters.ts
+@@ -7,14 +7,13 @@ import type {
+   DocumentTraceResponse,
+   OracleDocument,
+ } from '../../types/documents';
+-import {
+-  GRAPH_ENTITY_TYPES,
+-  type GraphEntity,
+-  type GraphEntityDetails,
+-  type GraphOverview,
+-  type GraphRelationship,
+-  type GraphSearchResult,
+-  type GraphSummary,
++import type {
++  GraphEntity,
++  GraphEntityDetails,
++  GraphOverview,
++  GraphRelationship,
++  GraphSearchResult,
++  GraphSummary,
+ } from '../../types/graph';
+ import type {
+   BackendDashboardSummaryResponse,
+@@ -31,7 +30,19 @@ import type {
+ } from '../../types/oracleApi';
+ import type { OracleSystemStatus, ServiceHealth } from '../../types/settings';
+ 
+-const PREFERRED_LABELS: readonly string[] = GRAPH_ENTITY_TYPES;
++const PREFERRED_LABELS = [
++  'Zone',
++  'Risk',
++  'Infrastructure',
++  'Mitigation',
++  'Budget',
++  'Policy',
++  'Project',
++  'Document',
++  'Chunk',
++  'Claim',
++  'Evidence',
++];
+ 
+ function pickPrimaryLabel(labels?: string[]): string {
+   if (!Array.isArray(labels) || labels.length === 0) return 'Unknown';
+diff --git a/frontend/src/types/documents.ts b/frontend/src/types/documents.ts
+index 8e2a527..344590c 100644
+--- a/frontend/src/types/documents.ts
++++ b/frontend/src/types/documents.ts
+@@ -1,8 +1,4 @@
+-import type { GraphDomainEntityType } from './graph';
+-
+ export type DocumentCategory = 'Risk' | 'Infrastructure' | 'Budget' | 'Policy' | 'Mitigation' | 'Other';
+-export type LegacyPreviewEntityCategory = 'Location' | 'Agency' | 'Metric';
+-export type DocumentEntityCategory = GraphDomainEntityType | LegacyPreviewEntityCategory;
+ export type DocumentStatus = 'uploaded' | 'processing' | 'partially_processed' | 'indexed' | 'verified' | 'failed';
+ export type ExtractionMethod = 'pdf_text' | 'ocr' | 'other';
+ export type ProcessingStageStatus = 'completed' | 'current' | 'pending' | 'failed' | 'skipped';
+@@ -120,7 +116,7 @@ export interface DocumentEntity {
+   type: string;
+   pages: number[];
+   confidence?: number;
+-  category?: DocumentEntityCategory;
++  category?: 'Location' | 'Infrastructure' | 'Risk' | 'Policy' | 'Agency' | 'Budget' | 'Metric';
+ }
+ 
+ export interface DocumentRelationship {
+diff --git a/src/extraction/llm.py b/src/extraction/llm.py
+index 6ea498a..a839f1c 100644
+--- a/src/extraction/llm.py
++++ b/src/extraction/llm.py
+@@ -22,7 +22,6 @@ import urllib.request
+ from pydantic import BaseModel, ValidationError
+ 
+ from src.config.settings import Settings
+-from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -1062,8 +1061,8 @@ class GoogleGenAIProvider(LLMProvider):
+             "1. Use ONLY the provided text. Do not invent information.\n"
+             "2. If an entity/relationship/claim is not present, return empty lists.\n"
+             "3. Extract exact quotes for evidence_quote fields.\n"
+-            f"4. Allowed Entity Types: {', '.join(ENTITY_TYPES)}.\n"
+-            f"5. Allowed Relationship Types: {', '.join(RELATIONSHIP_TYPES)}.\n"
++            "4. Allowed Entity Types: Zone, Risk, Infrastructure, Mitigation, Budget, Policy, Project.\n"
++            "5. Allowed Relationship Types: HAS_RISK, AFFECTS, REQUIRES, FUNDS, LOCATED_IN, ADDRESSES, REGULATES, APPLIES_TO.\n"
+             "6. Claims must be standalone sentences asserting a fact found in the text.\n"
+             f"--- TEXT START ---\n{text}\n--- TEXT END ---\n"
+         )
+diff --git a/src/extraction/ontology.py b/src/extraction/ontology.py
+index cb364bf..735065c 100644
+--- a/src/extraction/ontology.py
++++ b/src/extraction/ontology.py
+@@ -17,26 +17,22 @@ from __future__ import annotations
+ from dataclasses import dataclass, field
+ from enum import Enum
+ import re
+-from typing import Any, Final
++from typing import Final
+ import unicodedata
+ 
+-from src.models.knowledge_graph import (
+-    CANONICAL_DOMAIN_ENTITY_TYPES,
+-    CANONICAL_NODE_LABELS,
+-    CANONICAL_PROVENANCE_NODE_TYPES,
+-)
+-
+ # ---------------------------------------------------------------------------
+ # Authoritative Entity & Relationship Ontology Definitions
+ # ---------------------------------------------------------------------------
+ 
+-VOCABULARY_CONTRACT_VERSION: Final[str] = "r2.1_canonical_entity_vocabulary_v1"
+-
+-ENTITY_TYPES: Final[tuple[str, ...]] = CANONICAL_DOMAIN_ENTITY_TYPES
+-
+-PROVENANCE_ENTITY_TYPES: Final[tuple[str, ...]] = CANONICAL_PROVENANCE_NODE_TYPES
+-
+-ALL_NODE_LABELS: Final[tuple[str, ...]] = CANONICAL_NODE_LABELS
++ENTITY_TYPES: Final[tuple[str, ...]] = (
++    "Zone",
++    "Risk",
++    "Infrastructure",
++    "Mitigation",
++    "Budget",
++    "Policy",
++    "Project",
++)
+ 
+ RELATIONSHIP_TYPES: Final[tuple[str, ...]] = (
+     "HAS_RISK",
+@@ -98,269 +94,14 @@ RELATIONSHIP_COMPATIBILITY_MATRIX: Final[dict[str, frozenset[tuple[str, str]]]]
+ 
+ # Documented ontology coverage gaps (for transparency; do not expand Neo4j schema here)
+ KNOWN_ONTOLOGY_COVERAGE_GAPS: Final[tuple[str, ...]] = (
+-    "Organization / Agency (deferred operational activation; do not coerce into Policy/Infrastructure/Zone)",
+-    "NaturalFeature / HydrologicFeature (deferred operational activation; do not coerce into Infrastructure)",
+-    "WeatherEvent / HydrologicEpisode (deferred operational activation; do not conflate dated episodes with general Risk)",
+-    "Causal / Contributing relationships (e.g., CAUSES, CONTRIBUTES_TO, INCREASES_RISK_OF — R2.2)",
+-    "Estimated / Proposed Budget link distinct from approved FUNDS / ALLOCATES commitment (R2.2)",
++    "Organization / Agency (e.g., municipal engineering department, FEMA, NOAA)",
++    "NaturalFeature / HydrologicFeature (e.g., rivers, small streams, canyons, soil, ground)",
++    "WeatherEvent / HydrologicProcess / HazardFactor (e.g., rain, heavy rainfall, runoff, snowmelt)",
++    "Causal / Contributing relationships (e.g., CAUSES, CONTRIBUTES_TO, INCREASES_RISK_OF)",
++    "Estimated / Proposed Budget link distinct from approved FUNDS / ALLOCATES commitment",
+ )
+ 
+ 
+-@dataclass(frozen=True, slots=True)
+-class DeferredEntityTypeSpec:
+-    """Formal specification for an entity category deferred pending R2.2 relationships and DB migration."""
+-
+-    canonical_name: str
+-    operational_status: str
+-    description: str
+-    subtypes_or_roles: tuple[str, ...]
+-    aliases: tuple[str, ...]
+-    required_properties: tuple[str, ...]
+-    optional_properties: tuple[str, ...]
+-    identity_rules: str
+-    r2_2_relationship_dependencies: tuple[str, ...]
+-    migration_prerequisites: tuple[str, ...]
+-
+-
+-DEFERRED_ENTITY_TYPES: Final[dict[str, DeferredEntityTypeSpec]] = {
+-    "Organization": DeferredEntityTypeSpec(
+-        canonical_name="Organization",
+-        operational_status="pending_relationship_and_schema_activation",
+-        description=(
+-            "Formal institutional body, government agency, statutory authority, municipal corporation, "
+-            "or department that owns infrastructure, approves projects, allocates funds, issues policies, "
+-            "or coordinates disaster preparedness."
+-        ),
+-        subtypes_or_roles=("agency", "authority", "department", "municipal_corporation", "ministry", "board"),
+-        aliases=("organization", "agency", "authority", "institution", "department", "municipal_body"),
+-        required_properties=("id", "name", "organization_role"),
+-        optional_properties=("jurisdiction", "description", "source_chunk_id"),
+-        identity_rules=(
+-            "Normalized official organization name + jurisdiction_scope where applicable; must remain strictly "
+-            "distinct from spatial Zone names (e.g., Kochi Municipal Corporation != Kochi Zone) and from issued Policies."
+-        ),
+-        r2_2_relationship_dependencies=(
+-            "OWNS(Organization->Infrastructure)",
+-            "ISSUES(Organization->Policy)",
+-            "APPROVES(Organization->Project|Budget)",
+-            "ALLOCATES(Organization|Budget->Project|Mitigation)",
+-            "IMPLEMENTS(Organization->Mitigation|Project)",
+-            "COORDINATES(Organization->Zone|Mitigation)",
+-        ),
+-        migration_prerequisites=(
+-            "Add Neo4j uniqueness constraint organization_id_unique ON (n:Organization) REQUIRE n.id IS UNIQUE",
+-            "Reprocess historical records or migrate any agencies erroneously stored under Policy/Infrastructure",
+-            "Update ExtractionSchema, Repository BATCH_MERGE_ENTITY_QUERIES, and GraphReadService allowlists after R2.2",
+-        ),
+-    ),
+-    "NaturalFeature": DeferredEntityTypeSpec(
+-        canonical_name="NaturalFeature",
+-        operational_status="pending_relationship_and_schema_activation",
+-        description=(
+-            "Natural hydrological, topographic, or ecological feature such as a river, stream, lake, "
+-            "backwater, wetland, estuary, floodplain, watershed, or natural terrain feature."
+-        ),
+-        subtypes_or_roles=("river", "stream", "lake", "wetland", "backwater", "estuary", "natural_drainage", "watershed"),
+-        aliases=("naturalfeature", "natural_feature", "hydrologicfeature", "hydrologic_feature"),
+-        required_properties=("id", "name", "feature_type"),
+-        optional_properties=("jurisdiction", "description", "source_chunk_id"),
+-        identity_rules=(
+-            "Normalized name + basin/jurisdiction scope; distinct from engineered Infrastructure assets "
+-            "(e.g., Chilavannoor Lake must not silently merge into Chilavannoor Canal)."
+-        ),
+-        r2_2_relationship_dependencies=(
+-            "FLOWS_THROUGH(NaturalFeature->Zone)",
+-            "CONTRIBUTES_TO(NaturalFeature->Risk)",
+-            "AFFECTED_BY(NaturalFeature->Risk|WeatherEvent)",
+-            "CONNECTED_TO(Infrastructure->NaturalFeature)",
+-        ),
+-        migration_prerequisites=(
+-            "Add Neo4j uniqueness constraint naturalfeature_id_unique ON (n:NaturalFeature) REQUIRE n.id IS UNIQUE",
+-            "Add canonical disambiguation policy for modified/hybrid canals vs natural rivers/lakes",
+-            "Update ExtractionSchema, Repository BATCH_MERGE_ENTITY_QUERIES, and GraphReadService allowlists after R2.2",
+-        ),
+-    ),
+-    "WeatherEvent": DeferredEntityTypeSpec(
+-        canonical_name="WeatherEvent",
+-        operational_status="pending_relationship_and_schema_activation",
+-        description=(
+-            "Specific time-bounded observed meteorological or hydrological episode (e.g., dated cyclone, "
+-            "cloudburst, monsoon deluge, or historical flood event), distinct from standing Risk categories."
+-        ),
+-        subtypes_or_roles=("rainfall_episode", "cyclone", "cloudburst", "storm_surge_event", "historical_flood_event"),
+-        aliases=("weatherevent", "weather_event", "meteorological_event", "hydrologic_event"),
+-        required_properties=("id", "name", "event_type"),
+-        optional_properties=("event_date", "season_or_year", "severity", "jurisdiction", "source_chunk_id"),
+-        identity_rules=(
+-            "Normalized event name + temporal identifier (date/year) + geographic scope; general or projected "
+-            "future hazards stay Risk rather than WeatherEvent."
+-        ),
+-        r2_2_relationship_dependencies=(
+-            "OCCURRED_IN(WeatherEvent->Zone)",
+-            "TRIGGERED(WeatherEvent->Risk)",
+-            "IMPACTED(WeatherEvent->Infrastructure)",
+-        ),
+-        migration_prerequisites=(
+-            "Add Neo4j uniqueness constraint weatherevent_id_unique ON (n:WeatherEvent) REQUIRE n.id IS UNIQUE",
+-            "Define temporal property normalization before activating extraction persistence",
+-            "Update ExtractionSchema, Repository BATCH_MERGE_ENTITY_QUERIES, and GraphReadService allowlists after R2.2",
+-        ),
+-    ),
+-}
+-
+-ENTITY_TYPE_DEFINITIONS: Final[dict[str, dict[str, Any]]] = {
+-    "Zone": {
+-        "description": "Named geographic or administrative spatial area, ward, district, city, coastal belt, or flood-prone corridor.",
+-        "required_properties": ("id", "name", "entity_type"),
+-        "optional_properties": ("description", "source_chunk_id"),
+-        "identity_rule": "Lowercase normalized name; scoped by jurisdiction when local (e.g., Ward 12).",
+-        "agent_limitation": "Presence of a Zone node does not establish flood exposure or vulnerability without grounded Claims and Evidence.",
+-    },
+-    "Risk": {
+-        "description": "General flood or inundation hazard type, failure mode, or projected/hypothetical flood risk category.",
+-        "required_properties": ("id", "name", "type", "entity_type"),
+-        "optional_properties": ("severity", "description", "source_chunk_id"),
+-        "identity_rule": "Lowercase normalized hazard category; excludes dated observed WeatherEvent occurrences.",
+-        "agent_limitation": "A Risk category is not proof of an observed historical event or quantified probability without sourced Claims.",
+-    },
+-    "Infrastructure": {
+-        "description": "Built civil, stormwater, drainage, pumping, transport, or critical structural asset.",
+-        "required_properties": ("id", "name", "type", "entity_type"),
+-        "optional_properties": ("description", "source_chunk_id"),
+-        "identity_rule": "Canonical built-asset name scoped by jurisdiction; excludes natural rivers/lakes/wetlands and organizations.",
+-        "agent_limitation": "Existence of an Infrastructure node does not imply operational readiness, damage, or ownership without supporting Evidence.",
+-    },
+-    "Mitigation": {
+-        "description": "Specific flood-reduction, preparedness, retrofitting, or drainage improvement measure.",
+-        "required_properties": ("id", "name", "type", "entity_type"),
+-        "optional_properties": ("description", "source_chunk_id"),
+-        "identity_rule": "Lowercase normalized measure name (with verified regional aliases when jurisdiction matches).",
+-        "agent_limitation": "A Mitigation node does not establish funding approval, implementation completion, or effectiveness.",
+-    },
+-    "Budget": {
+-        "description": "Explicit financial amount, fund, grant, or fiscal outlay associated with flood preparedness or works.",
+-        "required_properties": ("id", "name", "entity_type"),
+-        "optional_properties": ("amount", "currency", "fiscal_year", "description", "source_chunk_id"),
+-        "identity_rule": "Normalized budget label scoped by jurisdiction; distinct from estimated vs approved status carried in Claims.",
+-        "agent_limitation": "Presence of a Budget node does NOT imply sanctioned funding approval or disbursement unless supported by grounded Claims.",
+-    },
+-    "Policy": {
+-        "description": "Statutory act, rule, zoning regulation, building code, guideline, plan, or formal policy instrument (not the issuing agency).",
+-        "required_properties": ("id", "name", "title", "policy_type", "entity_type"),
+-        "optional_properties": ("description", "source_chunk_id"),
+-        "identity_rule": "Normalized instrument title/name; never merges issuing Organizations (KSDMA/NDMA/DDMA) as Policy aliases.",
+-        "agent_limitation": "A Policy node does not prove regulatory compliance or current enforceability without temporal/jurisdiction Evidence.",
+-    },
+-    "Project": {
+-        "description": "Named or proposed engineering, drainage rehabilitation, or capital works project.",
+-        "required_properties": ("id", "name", "entity_type"),
+-        "optional_properties": ("status", "description", "source_chunk_id"),
+-        "identity_rule": "Canonical project name scoped by jurisdiction.",
+-        "agent_limitation": "A Project node does not prove approval, funding commitment, or completion.",
+-    },
+-}
+-
+-# Explicit unambiguous semantic aliases to canonical active domain types.
+-# Never aliases Organization, Agency, NaturalFeature, WeatherEvent, Location, Metric, or Provenance types.
+-ENTITY_TYPE_ALIASES: Final[dict[str, str]] = {
+-    "zone": "Zone",
+-    "risk": "Risk",
+-    "hazard": "Risk",
+-    "flood_risk": "Risk",
+-    "infrastructure": "Infrastructure",
+-    "asset": "Infrastructure",
+-    "mitigation": "Mitigation",
+-    "intervention": "Mitigation",
+-    "budget": "Budget",
+-    "funding": "Budget",
+-    "policy": "Policy",
+-    "regulation": "Policy",
+-    "project": "Project",
+-}
+-
+-_ALLOWED_TYPE_CHARS_RE = re.compile(r"^[A-Za-z][A-Za-z_\s-]{0,63}$")
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class EntityTypeResolution:
+-    """Result of resolving a candidate entity-type string against the R2.1 vocabulary contract."""
+-
+-    raw_input: Any
+-    status: str  # canonical | alias_resolved | provenance_not_domain | deferred_not_active | unsupported | malformed
+-    canonical_type: str | None
+-    category_kind: str  # domain | provenance | deferred | unknown | malformed
+-    reason: str
+-
+-
+-def resolve_entity_type(raw_type: Any) -> EntityTypeResolution:
+-    """Resolve an entity-type input conservatively without silent coercion across semantic boundaries."""
+-    if not isinstance(raw_type, str):
+-        return EntityTypeResolution(
+-            raw_input=raw_type,
+-            status="malformed",
+-            canonical_type=None,
+-            category_kind="malformed",
+-            reason=f"Entity type must be a string, got {type(raw_type).__name__}.",
+-        )
+-    if not raw_type.strip() or raw_type != raw_type.strip() or not _ALLOWED_TYPE_CHARS_RE.match(raw_type):
+-        return EntityTypeResolution(
+-            raw_input=raw_type,
+-            status="malformed",
+-            canonical_type=None,
+-            category_kind="malformed",
+-            reason=f"Entity type {raw_type!r} is empty, has surrounding whitespace, or contains malformed characters.",
+-        )
+-
+-    if raw_type in ENTITY_TYPES:
+-        return EntityTypeResolution(
+-            raw_input=raw_type,
+-            status="canonical",
+-            canonical_type=raw_type,
+-            category_kind="domain",
+-            reason="Exact match in active canonical domain vocabulary.",
+-        )
+-
+-    norm_key = re.sub(r"[\s-]+", "_", raw_type.lower())
+-    provenance_map = {p.lower(): p for p in PROVENANCE_ENTITY_TYPES}
+-    if norm_key in provenance_map:
+-        prov_name = provenance_map[norm_key]
+-        return EntityTypeResolution(
+-            raw_input=raw_type,
+-            status="provenance_not_domain",
+-            canonical_type=None,
+-            category_kind="provenance",
+-            reason=f"{prov_name!r} is a provenance node type and must not be used as a domain entity type.",
+-        )
+-
+-    for def_name, spec in DEFERRED_ENTITY_TYPES.items():
+-        if norm_key == def_name.lower() or norm_key in spec.aliases:
+-            return EntityTypeResolution(
+-                raw_input=raw_type,
+-                status="deferred_not_active",
+-                canonical_type=None,
+-                category_kind="deferred",
+-                reason=f"{raw_type!r} maps to deferred entity type {def_name!r} (pending R2.2 relationships and DB migration).",
+-            )
+-
+-    if norm_key in ENTITY_TYPE_ALIASES:
+-        target = ENTITY_TYPE_ALIASES[norm_key]
+-        return EntityTypeResolution(
+-            raw_input=raw_type,
+-            status="alias_resolved",
+-            canonical_type=target,
+-            category_kind="domain",
+-            reason=f"Normalized domain alias {raw_type!r} -> {target!r}.",
+-        )
+-
+-    return EntityTypeResolution(
+-        raw_input=raw_type,
+-        status="unsupported",
+-        canonical_type=None,
+-        category_kind="unknown",
+-        reason=f"{raw_type!r} is not recognized in active canonical domain vocabulary {ENTITY_TYPES}.",
+-    )
+-
+-
+ # ---------------------------------------------------------------------------
+ # Evidence Quotation Matching (Conservative, Traceable, Zero Fabrication)
+ # ---------------------------------------------------------------------------
+@@ -512,132 +253,31 @@ def match_evidence_quote(raw_quote: str, source_text: str) -> EvidenceMatchResul
+ 
+ _ORGANIZATION_PATTERN = re.compile(
+     r"\b("
+-    r"department|ministry|agency|authority|municipality|municipal\s+corporation|corporation|"
++    r"department|ministry|agency|authority|municipality|municipal\s+corporation|"
+     r"council|board|administration|bureau|committee|commission|organization|institute|"
+-    r"collectorate|directorate|ksdma|ndma|ddma|imd|cwc|"
+     r"noaa|fema|national\s+weather\s+service|weather\s+service|government"
+     r")\b",
+     re.IGNORECASE,
+ )
+ 
+-# Policy, plan, project, mitigation, or budget instrument heads that legitimately belong to
+-# Policy/Mitigation/Project/Budget even when named alongside an institutional modifier
+-# (e.g. "Municipal Floodplain Zoning Policy", "KSDMA Flood Action Plan").
+-_DOMAIN_INSTRUMENT_HEAD_PATTERN = re.compile(
+-    r"\b("
+-    r"policy|policies|plan|plans|act|code|codes|rule|rules|regulation|regulations|"
+-    r"ordinance|bylaw|bylaws|guideline|guidelines|standard|standards|framework|"
+-    r"manual|directive|notification|scheme|program|programme|project|projects|"
+-    r"retrofit|retrofits|measure|measures|strategy|grant|grants|fund|funds|budget|allocation"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_NATURAL_FEATURE_PATTERN = re.compile(
+-    r"\b("
+-    r"river|rivers|stream|streams|creek|creeks|arroyo|canyon|canyons|"
+-    r"lake|lakes|wetland|wetlands|backwater|backwaters|estuary|estuaries|lagoon|lagoon?s|"
+-    r"pond|ponds|marsh|marshes|mangrove|mangroves|watershed|watersheds|floodplain|floodplains|"
+-    r"soil|soils|ground|mountain|mountains|hill|hills|valley|valleys|coastline|shoreline|"
+-    r"natural\s+watercourse|natural\s+drainage"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_WATERBODY_NATURAL_STRICT_PATTERN = re.compile(
+-    r"\b("
+-    r"river|rivers|stream|streams|creek|creeks|arroyo|canyon|canyons|"
+-    r"lake|lakes|wetland|wetlands|backwater|backwaters|estuary|estuaries|lagoon|lagoons|"
+-    r"pond|ponds|marsh|marshes|mangrove|mangroves"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_WATERCOURSE_CANAL_PATTERN = re.compile(
+-    r"\b(canal|canals|channel|channels|thodu)\b",
+-    re.IGNORECASE,
+-)
+-
+-_ENGINEERED_WATERCOURSE_CUES = re.compile(
+-    r"\b("
+-    r"stormwater\s+canal|drainage\s+canal|navigation\s+canal|irrigation\s+canal|"
+-    r"lined\s+canal|concrete\s+canal|man[\s-]made|engineered|constructed|excavated|"
+-    r"retaining\s+wall|bund|sluice|culvert|outfall|desilt\w*|pumping|rehabilitat\w*|widening"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_NATURAL_WATERCOURSE_CUES = re.compile(
+-    r"\b("
+-    r"natural\s+watercourse|natural\s+stream|natural\s+channel|naturally\s+formed|"
+-    r"natural\s+river|unlined\s+natural\s+stream|natural\s+creek"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_WEATHER_PHENOMENON_PATTERN = re.compile(
+-    r"\b("
+-    r"rain|rainfall|heavy\s+rainfall|downpour|cloudburst|precipitation|"
+-    r"storm|thunderstorm|thunderstorms|thundercloud|thunderclouds|monsoon|"
+-    r"cyclone|typhoon|hurricane|heatwave|snowmelt|runoff|rainwater|"
+-    r"ice\s+jam|ice\s+jams|water|high\s+water"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_HAZARD_TYPE_PATTERN = re.compile(
+-    r"\b(flood|floods|flooding|flash\s+flood\w*|surge|failure|failures|risk|hazard|inundat\w*)\b",
+-    re.IGNORECASE,
+-)
+-
+-_NAMED_MET_EVENT_PATTERN = re.compile(
+-    r"\b(cyclone|typhoon|hurricane|depression)\s+[a-z0-9][a-z0-9-]*\b",
+-    re.IGNORECASE,
+-)
+-
+-_DATED_OR_MONTH_EVENT_PATTERN = re.compile(
+-    r"("
+-    r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+-    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(?:19|20)\d{2}\b"
+-    r"|\b\d{1,2}\s+(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+-    r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(?:19|20)\d{2}\b"
+-    r")",
+-    re.IGNORECASE,
+-)
+-
+-_EPISODE_KEYWORD_PATTERN = re.compile(
+-    r"\b(event|episode|occurrence|incident|spell|deluge|cloudburst|downpour)\b",
+-    re.IGNORECASE,
+-)
+-
+-_YEAR_LITERAL_PATTERN = re.compile(r"\b(?:19|20)\d{2}\b")
+-
+-_HYPOTHETICAL_OR_PROJECTED_PATTERN = re.compile(
+-    r"\b(projected|hypothetical|scenario|modelled|modeled|expected|future|potential|return\s+period|\d+-year|risk|hazard)\b",
+-    re.IGNORECASE,
+-)
+-
+ _NATURAL_OR_WEATHER_PATTERN = re.compile(
+     r"\b("
+-    r"rain|rainfall|heavy\s+rainfall|downpour|cloudburst|precipitation|storm|thunderstorm|thunderstorms|monsoon|"
+-    r"cyclone|typhoon|hurricane|heatwave|runoff|rainwater|snowmelt|ice\s+jam|ice\s+jams|"
++    r"rain|rainfall|heavy\s+rainfall|storm|thunderstorm|thunderstorms|monsoon|"
++    r"runoff|rainwater|snowmelt|ice\s+jam|ice\s+jams|"
+     r"flash\s+flood|flash\s+floods|flash\s+flooding|flood|floods|flooding|"
+     r"river|rivers|stream|streams|creek|creeks|arroyo|canyon|canyons|"
+-    r"lake|lakes|wetland|wetlands|backwater|backwaters|estuary|estuaries|lagoon|lagoons|pond|ponds|marsh|marshes|"
+     r"soil|soils|ground|mountain|mountains|hill|hills|valley|valleys|water|high\s+water"
+     r")\b",
+     re.IGNORECASE,
+ )
+ 
+-# Note: standalone 'canal'/'channel' are handled via assess_watercourse_classification()
+-# so natural or ambiguous watercourses are not unconditionally exempted.
+ _INFRASTRUCTURE_EXEMPT_PATTERN = re.compile(
+     r"\b("
+     r"drain|drains|drainage|sewer|sewers|culvert|culverts|levee|levees|dam|dams|"
+     r"embankment|embankments|bridge|bridges|road|roads|highway|highways|"
+     r"building|buildings|driveway|driveways|parking|garage|garages|underpass|underpasses|"
+-    r"basement|basements|pump|pumps|station|reservoir|pipe|pipes|"
+-    r"retaining\s+wall|floodwall|barrier|substation|hospital|school|power\s+plant|seawall|sea-wall|sluice|outfall"
++    r"basement|basements|pump|pumps|station|canal|channel|reservoir|pipe|pipes|"
++    r"retaining\s+wall|floodwall|barrier|substation|hospital|school|power\s+plant"
+     r")\b",
+     re.IGNORECASE,
+ )
+@@ -825,189 +465,7 @@ def assess_source_relevance(source_text: str) -> SourceRelevanceAssessment:
+     )
+ 
+ 
+-@dataclass(frozen=True, slots=True)
+-class WatercourseClassification:
+-    """Source-evidence-aware classification for rivers, lakes, canals, and ambiguous watercourses."""
+-
+-    name: str
+-    classification: str  # engineered_infrastructure | natural_watercourse | ambiguous_watercourse | non_watercourse
+-    compatible_with_infrastructure: bool
+-    requires_review: bool
+-    reason: str
+-
+-
+-def assess_watercourse_classification(
+-    name: str,
+-    *,
+-    source_text: str | None = None,
+-) -> WatercourseClassification:
+-    """
+-    Distinguish natural waterbodies from engineered drainage canals without blindly
+-    forcing ambiguous canals into either category.
+-    """
+-    cleaned = (name or "").strip()
+-    if not cleaned:
+-        return WatercourseClassification(
+-            name=cleaned,
+-            classification="non_watercourse",
+-            compatible_with_infrastructure=False,
+-            requires_review=False,
+-            reason="Empty name.",
+-        )
+-
+-    # Explicit built structures adjacent to waterbodies (e.g., "riverside drainage culverts") stay Infrastructure
+-    if _INFRASTRUCTURE_EXEMPT_PATTERN.search(cleaned):
+-        return WatercourseClassification(
+-            name=cleaned,
+-            classification="engineered_infrastructure",
+-            compatible_with_infrastructure=True,
+-            requires_review=False,
+-            reason="Name denotes an explicit engineered structural asset.",
+-        )
+-
+-    # Strictly natural hydrological features (lakes, rivers, wetlands, streams, lagoons, backwaters)
+-    if _WATERBODY_NATURAL_STRICT_PATTERN.search(cleaned):
+-        return WatercourseClassification(
+-            name=cleaned,
+-            classification="natural_watercourse",
+-            compatible_with_infrastructure=False,
+-            requires_review=False,
+-            reason=f"{cleaned!r} denotes a natural waterbody/feature outside built Infrastructure.",
+-        )
+-
+-    if _WATERCOURSE_CANAL_PATTERN.search(cleaned):
+-        context = f"{cleaned} {source_text or ''}"
+-        has_eng = bool(_ENGINEERED_WATERCOURSE_CUES.search(context))
+-        has_nat = bool(_NATURAL_WATERCOURSE_CUES.search(context))
+-        if has_nat and not has_eng:
+-            return WatercourseClassification(
+-                name=cleaned,
+-                classification="natural_watercourse",
+-                compatible_with_infrastructure=False,
+-                requires_review=False,
+-                reason=f"Source context characterizes {cleaned!r} as a natural watercourse rather than engineered Infrastructure.",
+-            )
+-        if has_eng and not has_nat:
+-            return WatercourseClassification(
+-                name=cleaned,
+-                classification="engineered_infrastructure",
+-                compatible_with_infrastructure=True,
+-                requires_review=False,
+-                reason=f"Context provides engineered drainage/canal construction or maintenance evidence for {cleaned!r}.",
+-            )
+-        return WatercourseClassification(
+-            name=cleaned,
+-            classification="ambiguous_watercourse",
+-            compatible_with_infrastructure=True,
+-            requires_review=True,
+-            reason=(
+-                f"Watercourse {cleaned!r} cannot be definitively separated into engineered asset vs "
+-                "natural watercourse from available evidence; preserve uncertainty and flag for review."
+-            ),
+-        )
+-
+-    return WatercourseClassification(
+-        name=cleaned,
+-        classification="non_watercourse",
+-        compatible_with_infrastructure=True,
+-        requires_review=False,
+-        reason="Not a watercourse term.",
+-    )
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class HazardEventClassification:
+-    """Distinguish general/hypothetical flood Risks from specific time-bounded WeatherEvents."""
+-
+-    name: str
+-    classification: str  # general_or_hypothetical_hazard | observed_weather_event | non_event_or_meteorological
+-    compatible_with_risk: bool
+-    reason: str
+-
+-
+-def classify_hazard_vs_event(
+-    name: str,
+-    *,
+-    source_text: str | None = None,
+-) -> HazardEventClassification:
+-    """
+-    Separate standing/hypothetical flood Risk types (e.g. 'flash floods', '100-year flood hazard',
+-    'projected 2050 sea-level flood risk') from specific observed meteorological/historical events
+-    (e.g. 'Cyclone Ockhi 2017', 'August 2018 Kerala extreme rainfall event').
+-    """
+-    cleaned = (name or "").strip()
+-    if not cleaned:
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="non_event_or_meteorological",
+-            compatible_with_risk=False,
+-            reason="Empty name.",
+-        )
+-
+-    has_named_cyclone = bool(_NAMED_MET_EVENT_PATTERN.search(cleaned))
+-    has_dated_month = bool(_DATED_OR_MONTH_EVENT_PATTERN.search(cleaned))
+-    has_episode_word = bool(_EPISODE_KEYWORD_PATTERN.search(cleaned))
+-    has_year = bool(_YEAR_LITERAL_PATTERN.search(cleaned))
+-    has_weather_term = bool(_WEATHER_PHENOMENON_PATTERN.search(cleaned))
+-    has_hazard_word = bool(_HAZARD_TYPE_PATTERN.search(cleaned))
+-    is_projected_or_risk_framed = bool(
+-        re.search(
+-            r"\b(projected|hypothetical|scenario|modelled|modeled|expected|future|return\s+period|\d+-year)\b",
+-            cleaned,
+-            re.IGNORECASE,
+-        )
+-    ) or (
+-        cleaned.lower().endswith((" risk", " hazard"))
+-        and not has_dated_month
+-        and not has_named_cyclone
+-    )
+-
+-    if has_named_cyclone or (has_dated_month and not is_projected_or_risk_framed):
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="observed_weather_event",
+-            compatible_with_risk=False,
+-            reason=f"{cleaned!r} denotes a specific named or dated WeatherEvent episode rather than a general Risk category.",
+-        )
+-
+-    if (has_episode_word and (has_weather_term or has_year or "flood" in cleaned.lower())) and not is_projected_or_risk_framed:
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="observed_weather_event",
+-            compatible_with_risk=False,
+-            reason=f"{cleaned!r} denotes a specific episodic WeatherEvent rather than a standing Risk hazard type.",
+-        )
+-
+-    if has_year and has_weather_term and not is_projected_or_risk_framed:
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="observed_weather_event",
+-            compatible_with_risk=False,
+-            reason=f"{cleaned!r} binds a year to a weather phenomenon and represents an observed WeatherEvent rather than Risk.",
+-        )
+-
+-    if has_weather_term and not has_hazard_word:
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="non_event_or_meteorological",
+-            compatible_with_risk=True,
+-            reason="Meteorological factor without flood-risk framing; verify context carefully.",
+-        )
+-
+-    return HazardEventClassification(
+-        name=cleaned,
+-        classification="general_or_hypothetical_hazard",
+-        compatible_with_risk=True,
+-        reason="General or projected hazard/risk category compatible with Risk.",
+-    )
+-
+-
+-def check_entity_ontology_compatibility(
+-    name: str,
+-    entity_type: str,
+-    *,
+-    source_text: str | None = None,
+-) -> list[str]:
++def check_entity_ontology_compatibility(name: str, entity_type: str) -> list[str]:
+     """
+     Run deterministic symbolic checks on a single extracted entity's label.
+ 
+@@ -1018,75 +476,29 @@ def check_entity_ontology_compatibility(
+     if not cleaned:
+         return ["EMPTY_ENTITY_NAME: Entity name is empty."]
+ 
+-    type_res = resolve_entity_type(entity_type)
+-    if type_res.status == "malformed":
+-        return [f"MALFORMED_ENTITY_TYPE: {type_res.reason}"]
+-    if type_res.status == "provenance_not_domain":
+-        return [f"PROVENANCE_TYPE_NOT_DOMAIN: {type_res.reason}"]
+-    if type_res.status == "deferred_not_active":
+-        return [f"DEFERRED_ENTITY_TYPE_NOT_ACTIVE: {type_res.reason}"]
+-    if type_res.status != "canonical":
+-        # Non-canonical case/alias variants (e.g., 'zone', 'Agency') must not slip past strict schema validation
+-        return [f"UNSUPPORTED_ENTITY_TYPE: {entity_type!r} is not in canonical {ENTITY_TYPES}. ({type_res.reason})"]
+-
+-    has_built_head = bool(_INFRASTRUCTURE_EXEMPT_PATTERN.search(cleaned))
+-    has_instrument_head = bool(_DOMAIN_INSTRUMENT_HEAD_PATTERN.search(cleaned))
+-
+-    # 1. Organization / agency forced into ANY active domain category (without an instrument/asset head)
+-    if _ORGANIZATION_PATTERN.search(cleaned):
+-        allow_as_built = entity_type == "Infrastructure" and has_built_head
+-        allow_as_instrument = entity_type in ("Policy", "Mitigation", "Project", "Budget") and has_instrument_head
+-        if not allow_as_built and not allow_as_instrument:
++    if entity_type not in ENTITY_TYPES:
++        return [f"UNSUPPORTED_ENTITY_TYPE: {entity_type!r} is not in {ENTITY_TYPES}."]
++
++    # 1. Organization / agency forced into physical/spatial/risk categories
++    if _ORGANIZATION_PATTERN.search(cleaned) and not _INFRASTRUCTURE_EXEMPT_PATTERN.search(cleaned):
++        if entity_type in ("Infrastructure", "Zone", "Risk", "Budget"):
+             violations.append(
+                 f"OUT_OF_ONTOLOGY_ORGANIZATION: {cleaned!r} denotes an organization/agency "
+-                f"(deferred outside active 7-type ontology) and must not be classified as {entity_type!r}."
++                f"(outside current 7-type ontology) and must not be classified as {entity_type!r}."
+             )
+ 
+-    # 2. Natural features, hydrological bodies, weather phenomena, or dated weather events
+-    wc = assess_watercourse_classification(cleaned, source_text=source_text)
++    # 2. Natural features, weather, or flood hazards forced into Infrastructure
+     if entity_type == "Infrastructure":
+         if _LOCATION_AS_INFRA_PATTERN.match(cleaned):
+             violations.append(
+                 f"MISCLASSIFIED_LOCATION_AS_INFRASTRUCTURE: {cleaned!r} is a geographic "
+                 "location/zone, not physical Infrastructure."
+             )
+-        elif wc.classification == "natural_watercourse":
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_NATURAL_FEATURE: {wc.reason}"
+-            )
+-        elif (
+-            (_NATURAL_FEATURE_PATTERN.search(cleaned) or _WEATHER_PHENOMENON_PATTERN.search(cleaned) or _HAZARD_TYPE_PATTERN.search(cleaned))
+-            and not has_built_head
+-            and not _WATERCOURSE_CANAL_PATTERN.search(cleaned)
+-        ):
++        elif _NATURAL_OR_WEATHER_PATTERN.search(cleaned) and not _INFRASTRUCTURE_EXEMPT_PATTERN.search(cleaned):
+             violations.append(
+                 f"OUT_OF_ONTOLOGY_NATURAL_OR_HAZARD_AS_INFRASTRUCTURE: {cleaned!r} is a "
+                 "weather/hydrologic/natural/hazard concept, not built Infrastructure."
+             )
+-    elif entity_type in ("Mitigation", "Project", "Budget", "Policy"):
+-        if wc.classification == "natural_watercourse" and not has_instrument_head:
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_NATURAL_FEATURE: {cleaned!r} denotes a natural hydrological feature, not {entity_type!r}."
+-            )
+-        elif _WEATHER_PHENOMENON_PATTERN.search(cleaned) and not has_built_head and not has_instrument_head and not _HAZARD_TYPE_PATTERN.search(cleaned):
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_WEATHER_EVENT: {cleaned!r} denotes a meteorological phenomenon rather than {entity_type!r}."
+-            )
+-    elif entity_type == "Zone":
+-        if wc.classification == "natural_watercourse" and not re.search(r"\b(basin|zone|belt|area|ward|district|region|corridor)\b", cleaned, re.IGNORECASE):
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_NATURAL_FEATURE: {cleaned!r} denotes a natural waterbody/feature rather than an administrative spatial Zone."
+-            )
+-        elif _WEATHER_PHENOMENON_PATTERN.search(cleaned) and not re.search(r"\b(zone|belt|area|region|district)\b", cleaned, re.IGNORECASE):
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_WEATHER_EVENT: {cleaned!r} denotes a meteorological phenomenon rather than a Zone."
+-            )
+-    elif entity_type == "Risk":
+-        ev_cls = classify_hazard_vs_event(cleaned, source_text=source_text)
+-        if not ev_cls.compatible_with_risk:
+-            violations.append(
+-                f"OUT_OF_ONTOLOGY_WEATHER_EVENT: {ev_cls.reason}"
+-            )
+ 
+     # 3. Currency/financial amount misclassified outside Budget
+     if _CURRENCY_AMOUNT_PATTERN.search(cleaned) and entity_type != "Budget":
+diff --git a/src/extraction/pipeline.py b/src/extraction/pipeline.py
+index 9730f46..c45c4d3 100644
+--- a/src/extraction/pipeline.py
++++ b/src/extraction/pipeline.py
+@@ -35,7 +35,6 @@ from src.extraction.ontology import (
+     QuarantinedRecord,
+     SourceRelevanceAssessment,
+     assess_source_relevance,
+-    assess_watercourse_classification,
+     check_entity_ontology_compatibility,
+     check_relationship_evidence_alignment,
+     check_relationship_ontology_compatibility,
+@@ -737,11 +736,7 @@ class ExtractionPipeline:
+ 
+         for raw_ent in raw_extraction.entities:
+             ent_reasons = (
+-                check_entity_ontology_compatibility(
+-                    raw_ent.name,
+-                    raw_ent.entity_type,
+-                    source_text=chunk.text,
+-                )
++                check_entity_ontology_compatibility(raw_ent.name, raw_ent.entity_type)
+                 if self.enforce_quality_gate
+                 else ([] if raw_ent.name.strip() else ["EMPTY_ENTITY_NAME"])
+             )
+@@ -788,10 +783,6 @@ class ExtractionPipeline:
+                 )
+                 canonical_name = normalized_name
+             if normalized_name not in entity_map:
+-                if self.enforce_quality_gate and raw_ent.entity_type == "Infrastructure":
+-                    wc = assess_watercourse_classification(raw_ent.name, source_text=chunk.text)
+-                    if wc.classification == "ambiguous_watercourse" and wc.requires_review:
+-                        warnings.append(f"AMBIGUOUS_WATERCOURSE_CLASSIFICATION: {wc.reason}")
+                 entity_map[normalized_name] = entity_id
+                 entity_type_map[normalized_name] = raw_ent.entity_type
+                 description = raw_ent.properties.get("description", "")
+diff --git a/src/extraction/prompts.py b/src/extraction/prompts.py
+index 8878e6b..6da39ca 100644
+--- a/src/extraction/prompts.py
++++ b/src/extraction/prompts.py
+@@ -17,67 +17,38 @@ from __future__ import annotations
+ 
+ from typing import Any, Sequence
+ 
+-from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
+-
+ PROMPT_VERSION = "oracle-flood-extraction-v3.1"
+ 
+-_NORMAL_ENTITY_GLOSSARY: dict[str, str] = {
+-    "Zone": "Zone (ward, city, town, densely populated or flood-prone area; NOT municipal corporations/agencies)",
+-    "Risk": "Risk (standing/projected flood hazard: monsoon flooding, flash floods, dam failures; NOT dated WeatherEvent episodes)",
+-    "Infrastructure": "Infrastructure (built assets: drains, storm drains, roads, highways, buildings, driveways, parking lots, underpasses, basements, levees, dams, engineered canals)",
+-    "Mitigation": "Mitigation (flood-reduction measure)",
+-    "Budget": "Budget (explicit monetary amount+currency)",
+-    "Policy": "Policy (statutory act/regulation/zoning/building rule/plan; NOT the issuing authority)",
+-    "Project": "Project (named/proposed engineering project)",
+-}
+-_NORMAL_ENTITIES_LINE = "; ".join(_NORMAL_ENTITY_GLOSSARY[t] for t in ENTITY_TYPES)
+-_COMPACT_ENTITIES_LINE = "|".join(
+-    "Infrastructure(built assets: drains,roads,buildings,levees,dams)"
+-    if t == "Infrastructure"
+-    else ("Budget(currency+amount)" if t == "Budget" else t)
+-    for t in ENTITY_TYPES
+-)
+-_RELATIONSHIP_SIGNATURE_MAP: dict[str, str] = {
+-    "HAS_RISK": "HAS_RISK(Zone->Risk)",
+-    "AFFECTS": "AFFECTS(Risk->Infrastructure)",
+-    "REQUIRES": "REQUIRES(Infrastructure|Policy->Mitigation)",
+-    "FUNDS": "FUNDS(Budget->Mitigation|Project ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source)",
+-    "LOCATED_IN": "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone)",
+-    "ADDRESSES": "ADDRESSES(Project|Mitigation->Risk)",
+-    "REGULATES": "REGULATES(Policy->Infrastructure|Zone)",
+-    "APPLIES_TO": "APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation)",
+-}
+-_NORMAL_RELS_LINE = "; ".join(_RELATIONSHIP_SIGNATURE_MAP[r] for r in RELATIONSHIP_TYPES)
+-_COMPACT_RELS_LINE = (
+-    "HAS_RISK(Zone->Risk), AFFECTS(Risk->Infrastructure), "
+-    "REQUIRES(Infrastructure|Policy->Mitigation), FUNDS(approved Budget->Mitigation|Project; NEVER estimated/proposed), "
+-    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone), ADDRESSES(Project|Mitigation->Risk), "
+-    "REGULATES(Policy->Infrastructure|Zone), APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation)"
+-)
+-
+ _FLOOD_SYSTEM_PROMPT_NORMAL = (
+     "Extract urban flood knowledge-graph facts as compact single-line JSON (no indentation) matching the schema.\n"
+-    f"ENTITIES (extract BOTH named and general flood-domain concepts fitting the {len(ENTITY_TYPES)} active types [{', '.join(ENTITY_TYPES)}]; "
+-    "omit ONLY out-of-ontology/deferred items—never force agencies/departments into Policy/Infrastructure, "
+-    "natural waterbodies like rivers/lakes/wetlands into Infrastructure, dated weather episodes/rain/runoff into Risk/Infrastructure, "
+-    "or countries into Infrastructure; never skip valid entities in the same passage):\n"
+-    f"{_NORMAL_ENTITIES_LINE}.\n"
++    "ENTITIES (extract BOTH named and general flood-domain concepts fitting the 7 types; omit ONLY non-ontology items "
++    "like agencies/departments, rain/weather/runoff, rivers/streams/soil/ground, or countries—never skip valid entities in the same passage):\n"
++    "Zone (ward, city, town, densely populated or flood-prone area); Risk (flood/failure hazard: monsoon flooding, flash floods, dam failures); "
++    "Infrastructure (built assets: drains, storm drains, roads, highways, buildings, driveways, parking lots, underpasses, basements, levees, dams); "
++    "Mitigation (flood-reduction measure); Budget (explicit monetary amount+currency); "
++    "Policy (regulation/zoning/building rule); Project (named/proposed engineering project).\n"
+     "RELATIONSHIPS (strict Src->Tgt; evidence_quote MUST mention both endpoints and directly support the relation; return [] if unsupported):\n"
+-    f"{_NORMAL_RELS_LINE}.\n"
++    "HAS_RISK(Zone->Risk); AFFECTS(Risk->Infrastructure); REQUIRES(Infrastructure|Policy->Mitigation); "
++    "FUNDS(Budget->Mitigation|Project ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source); "
++    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone); ADDRESSES(Project|Mitigation->Risk); "
++    "REGULATES(Policy->Infrastructure|Zone); APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation).\n"
+     "CLAIMS (extract independently meaningful factual assertions—especially numerical stats, dates, proposed/estimated budgets, "
+     "and causal or vulnerability facts not captured by a single edge; do NOT duplicate every relationship; return [] only if none exist): "
+     "each claim needs standalone claim_text, subject_entity matching an extracted entity, and verbatim evidence_quote.\n"
+     "CONTRAST: VALID Ward 12 HAS_RISK monsoon flooding | INVALID rain FUNDS flash flood; Ward 12 LOCATED_IN monsoon flooding; "
+-    "KSDMA as Policy; Vembanad Lake as Infrastructure; estimated budget FUNDS proposed project (capture estimated budget as Budget + Claim instead).\n"
++    "estimated budget FUNDS proposed project (capture estimated budget as Budget + Claim instead).\n"
+     "RULES: Use ONLY stated facts; preserve exact numbers/currency/qualifiers (proposed/estimated/approved); "
+     "copy evidence_quote verbatim (spaces for line breaks); keep properties {} unless essential."
+ )
+ 
+ _FLOOD_SYSTEM_PROMPT_COMPACT = (
+     "Output compact single-line JSON matching schema.\n"
+-    "Entities (named or general; omit organizations, natural waterbodies, dated weather/rain/runoff, countries): "
+-    f"{_COMPACT_ENTITIES_LINE}.\n"
+-    f"Rels (quote must mention both endpoints; [] if unsupported): {_COMPACT_RELS_LINE}.\n"
++    "Entities (named or general; omit only agencies, weather/rain/runoff, rivers/streams/ground, countries): "
++    "Zone|Risk|Infrastructure(built assets: drains,roads,buildings,levees,dams)|Mitigation|Budget(currency+amount)|Policy|Project.\n"
++    "Rels (quote must mention both endpoints; [] if unsupported): HAS_RISK(Zone->Risk), AFFECTS(Risk->Infrastructure), "
++    "REQUIRES(Infrastructure|Policy->Mitigation), FUNDS(approved Budget->Mitigation|Project; NEVER estimated/proposed), "
++    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone), ADDRESSES(Project|Mitigation->Risk), "
++    "REGULATES(Policy->Infrastructure|Zone), APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation).\n"
+     "Claims: standalone factual/numerical/budget/risk claims with subject_entity in entities and verbatim evidence_quote ([] only if none).\n"
+     "Stated facts only; exact numbers/qualifiers; {} properties."
+ )
+@@ -137,11 +108,11 @@ def build_targeted_recovery_messages(
+     elif recovery_kind == "entities_and_claims":
+         system_msg = (
+             "The text below discusses urban flood preparedness, risks, or infrastructure. "
+-            f"Extract ALL concrete ontology-valid entities (both named and general: {', '.join(ENTITY_TYPES)}), "
+-            "any directly supported relationships (quote must mention both endpoints), "
++            "Extract ALL concrete ontology-valid entities (both named and general: Zone, Risk, Infrastructure, "
++            "Mitigation, Budget, Policy, Project), any directly supported relationships (quote must mention both endpoints), "
+             "and standalone factual claims (with exact numbers/qualifiers and verbatim evidence_quote) as compact single-line JSON.\n"
+-            "Omit ONLY out-of-ontology/deferred items (agencies/organizations, natural lakes/rivers/wetlands, dated weather episodes/rain/runoff, countries); "
+-            "do NOT skip valid built assets, flood risks, or flood-prone areas. Return empty lists only if none truly appear."
++            "Omit ONLY non-ontology items (agencies, rain/runoff, rivers/streams/ground, countries); do NOT skip valid built assets, "
++            "flood risks, or flood-prone areas. Return empty lists only if none truly appear."
+         )
+         user_msg = f"Extract entities, supported relationships, and factual claims from:\n{text}"
+     else:
+diff --git a/src/extraction/schemas.py b/src/extraction/schemas.py
+index 018a23b..cc012c8 100644
+--- a/src/extraction/schemas.py
++++ b/src/extraction/schemas.py
+@@ -5,12 +5,10 @@ These Pydantic models represent the structured output expected from the LLM.
+ They are validated before being converted into the core domain models.
+ """
+ 
+-from typing import Literal, get_args
++from typing import Literal
+ 
+ from pydantic import BaseModel, Field
+ 
+-from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
+-
+ 
+ class ExtractedEntitySchema(BaseModel):
+     """An entity extracted from text."""
+@@ -105,13 +103,3 @@ class DocumentExtractionSchema(BaseModel):
+         default_factory=list,
+         description="All verifiable claims asserted in the text.",
+     )
+-
+-
+-if get_args(ExtractedEntitySchema.model_fields["entity_type"].annotation) != ENTITY_TYPES:
+-    raise RuntimeError(
+-        "ExtractedEntitySchema.entity_type Literal is out of sync with ontology.ENTITY_TYPES."
+-    )
+-if get_args(ExtractedRelationshipSchema.model_fields["relationship_type"].annotation) != RELATIONSHIP_TYPES:
+-    raise RuntimeError(
+-        "ExtractedRelationshipSchema.relationship_type Literal is out of sync with ontology.RELATIONSHIP_TYPES."
+-    )
+diff --git a/src/ingestion/controlled.py b/src/ingestion/controlled.py
+index 47eb7ad..8ed9ac2 100644
+--- a/src/ingestion/controlled.py
++++ b/src/ingestion/controlled.py
+@@ -18,7 +18,7 @@ from typing import Any, Sequence
+ 
+ from src.embeddings.embedder import EmbeddingError, EmbeddingModel
+ from src.extraction.fixture_provider import FixtureReplayEntry, FixtureReplayLLMProvider
+-from src.extraction.ontology import ALL_NODE_LABELS, ENTITY_TYPES, QualityGateStatus
++from src.extraction.ontology import QualityGateStatus
+ from src.extraction.pipeline import ExtractionPipeline
+ from src.knowledge_graph.connection import DatabaseHealthStatus, Neo4jConnection
+ from src.knowledge_graph.repository import KnowledgeGraphRepository
+@@ -651,17 +651,13 @@ class GraphReadService:
+     def get_graph_snapshot(self, *, limit: int = 200) -> dict[str, Any]:
+         if limit <= 0:
+             raise ValueError("limit must be positive.")
+-        all_labels_n = " OR ".join(f"n:{lbl}" for lbl in ALL_NODE_LABELS)
+-        domain_labels_n = " OR ".join(f"n:{lbl}" for lbl in ENTITY_TYPES)
+-        all_labels_a = " OR ".join(f"a:{lbl}" for lbl in ALL_NODE_LABELS)
+-        all_labels_b = " OR ".join(f"b:{lbl}" for lbl in ALL_NODE_LABELS)
+-        node_cypher = f"""
++        node_cypher = """
+         MATCH (n)
+-        WHERE {all_labels_n}
+-        RETURN n.id AS id, labels(n) AS labels, n {{.*}} AS properties
++        WHERE n:Zone OR n:Risk OR n:Infrastructure OR n:Mitigation OR n:Budget OR n:Policy OR n:Project OR n:Document OR n:Chunk OR n:Claim OR n:Evidence
++        RETURN n.id AS id, labels(n) AS labels, n {.*} AS properties
+         ORDER BY
+             CASE
+-                WHEN {domain_labels_n} THEN 0
++                WHEN n:Zone OR n:Risk OR n:Infrastructure OR n:Mitigation OR n:Budget OR n:Policy OR n:Project THEN 0
+                 WHEN n:Document THEN 1
+                 WHEN n:Claim THEN 2
+                 WHEN n:Evidence THEN 3
+@@ -670,11 +666,11 @@ class GraphReadService:
+             n.id
+         LIMIT $limit
+         """
+-        edge_cypher = f"""
++        edge_cypher = """
+         MATCH (a)-[r]->(b)
+-        WHERE ({all_labels_a})
+-          AND ({all_labels_b})
+-        RETURN a.id AS source_id, type(r) AS relationship_type, b.id AS target_id, r {{.*}} AS properties
++        WHERE (a:Zone OR a:Risk OR a:Infrastructure OR a:Mitigation OR a:Budget OR a:Policy OR a:Project OR a:Document OR a:Chunk OR a:Claim OR a:Evidence)
++          AND (b:Zone OR b:Risk OR b:Infrastructure OR b:Mitigation OR b:Budget OR b:Policy OR b:Project OR b:Document OR b:Chunk OR b:Claim OR b:Evidence)
++        RETURN a.id AS source_id, type(r) AS relationship_type, b.id AS target_id, r {.*} AS properties
+         LIMIT $limit
+         """
+         with self._connection.read_session() as session:
+@@ -718,41 +714,37 @@ class GraphReadService:
+ 
+     def get_graph_summary(self) -> dict[str, Any]:
+         """Return exact full-database node, label, and relationship counts (unbounded)."""
+-        domain_labels_e = " OR ".join(f"e:{lbl}" for lbl in ENTITY_TYPES)
+-        domain_labels_a = " OR ".join(f"a:{lbl}" for lbl in ENTITY_TYPES)
+-        domain_labels_b = " OR ".join(f"b:{lbl}" for lbl in ENTITY_TYPES)
+-        domain_list_literal = "[" + ", ".join(repr(lbl) for lbl in ENTITY_TYPES) + "]"
+-        cypher = f"""
+-        CALL () {{
++        cypher = """
++        CALL () {
+             MATCH (d:Document) RETURN count(d) AS documents
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (c:Chunk) RETURN count(c) AS chunks
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (cl:Claim) RETURN count(cl) AS claims
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (ev:Evidence) RETURN count(ev) AS evidence
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (e)
+-            WHERE {domain_labels_e}
+-            UNWIND [lbl IN labels(e) WHERE lbl IN {domain_list_literal}] AS dom_label
++            WHERE e:Zone OR e:Risk OR e:Infrastructure OR e:Mitigation OR e:Budget OR e:Policy OR e:Project
++            UNWIND [lbl IN labels(e) WHERE lbl IN ['Zone', 'Risk', 'Infrastructure', 'Mitigation', 'Budget', 'Policy', 'Project']] AS dom_label
+             RETURN count(DISTINCT e) AS domain_entities, collect(DISTINCT dom_label) AS dom_labels
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (a)-[r]->(b)
+-            WHERE ({domain_labels_a})
+-              AND ({domain_labels_b})
++            WHERE (a:Zone OR a:Risk OR a:Infrastructure OR a:Mitigation OR a:Budget OR a:Policy OR a:Project)
++              AND (b:Zone OR b:Risk OR b:Infrastructure OR b:Mitigation OR b:Budget OR b:Policy OR b:Project)
+             RETURN count(r) AS domain_relationships, collect(DISTINCT type(r)) AS dom_rel_types
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH (n) RETURN count(n) AS total_nodes
+-        }}
+-        CALL () {{
++        }
++        CALL () {
+             MATCH ()-[r]->() RETURN count(r) AS total_relationships, collect(DISTINCT type(r)) AS all_rel_types
+-        }}
++        }
+         RETURN
+             documents,
+             chunks,
+@@ -823,11 +815,9 @@ class GraphReadService:
+         cleaned = (query or "").strip()
+         if not cleaned or limit <= 0:
+             return []
+-        all_labels_n = " OR ".join(f"n:{lbl}" for lbl in ALL_NODE_LABELS)
+-        all_labels_set = set(ALL_NODE_LABELS)
+-        cypher = f"""
++        cypher = """
+         MATCH (n)
+-        WHERE ({all_labels_n})
++        WHERE (n:Zone OR n:Risk OR n:Infrastructure OR n:Mitigation OR n:Budget OR n:Policy OR n:Project OR n:Document OR n:Chunk OR n:Claim OR n:Evidence)
+           AND (
+               toLower(COALESCE(n.name, '')) CONTAINS toLower($q)
+               OR toLower(COALESCE(n.title, '')) CONTAINS toLower($q)
+@@ -855,7 +845,7 @@ class GraphReadService:
+         for row in rows:
+             lbls = [str(lbl) for lbl in (row.get("labels") or [])]
+             node_type = next(
+-                (lbl for lbl in lbls if lbl in all_labels_set),
++                (lbl for lbl in lbls if lbl in {"Zone", "Risk", "Infrastructure", "Mitigation", "Budget", "Policy", "Project", "Document", "Chunk", "Claim", "Evidence"}),
+                 lbls[0] if lbls else "Unknown",
+             )
+             results.append(
+diff --git a/src/knowledge_graph/canonical.py b/src/knowledge_graph/canonical.py
+index 0dd8325..4c9dfc2 100644
+--- a/src/knowledge_graph/canonical.py
++++ b/src/knowledge_graph/canonical.py
+@@ -20,8 +20,6 @@ import hashlib
+ import re
+ from typing import Any, Mapping
+ 
+-from src.extraction.ontology import ENTITY_TYPES, resolve_entity_type
+-
+ _GENERIC_CONCEPT_NAMES: frozenset[str] = frozenset(
+     {
+         "canal",
+@@ -61,8 +59,6 @@ _GENERIC_CONCEPT_NAMES: frozenset[str] = frozenset(
+ )
+ 
+ # Verified canonical alias rules: ((label, alias_surface), (canonical_name, required_jurisdiction_scope))
+-# R2.1: Removed cross-category conflations that mapped organizations (KSDMA, NDMA, Ernakulam DDMA)
+-# under 'Policy' and mapped natural 'Chilavannoor Lake' into built 'Chilavannoor Canal'.
+ _VERIFIED_CANONICAL_ALIASES: dict[tuple[str, str], tuple[str, str]] = {
+     ("Infrastructure", "thevara perandoor canal"): ("perandoor canal", "ernakulam"),
+     ("Infrastructure", "thevara-perandoor canal"): ("perandoor canal", "ernakulam"),
+@@ -73,9 +69,15 @@ _VERIFIED_CANONICAL_ALIASES: dict[tuple[str, str], tuple[str, str]] = {
+     ("Infrastructure", "mullassery thodu"): ("mullassery canal", "ernakulam"),
+     ("Infrastructure", "mullassery canal"): ("mullassery canal", "ernakulam"),
+     ("Infrastructure", "chilavannoor canal"): ("chilavannoor canal", "ernakulam"),
++    ("Infrastructure", "chilavannoor lake"): ("chilavannoor canal", "ernakulam"),
++    ("Policy", "ksdma"): ("kerala state disaster management authority", "kerala"),
++    ("Policy", "kerala state disaster management authority"): ("kerala state disaster management authority", "kerala"),
++    ("Policy", "ndma"): ("national disaster management authority", "india"),
++    ("Policy", "national disaster management authority"): ("national disaster management authority", "india"),
+     ("Policy", "dm act 2005"): ("disaster management act 2005", "india"),
+     ("Policy", "disaster management act, 2005"): ("disaster management act 2005", "india"),
+     ("Policy", "disaster management act 2005"): ("disaster management act 2005", "india"),
++    ("Policy", "ernakulam ddma"): ("ernakulam district disaster management authority", "ernakulam"),
+     ("Project", "iurwts"): ("integrated urban regeneration and water transport system", "kochi"),
+     ("Project", "integrated urban regeneration and water transport system"): (
+         "integrated urban regeneration and water transport system",
+@@ -84,20 +86,14 @@ _VERIFIED_CANONICAL_ALIASES: dict[tuple[str, str], tuple[str, str]] = {
+     ("Mitigation", "operation breakthrough"): ("operation breakthrough", "kochi"),
+ }
+ 
+-# Coarse jurisdiction hierarchy for safe alias scope checking.
+-# Institutional bodies (e.g. 'Kochi Municipal Corporation') are NOT equated to geographic zones.
++# Coarse jurisdiction hierarchy for safe alias scope checking
+ _JURISDICTION_SYNONYMS: dict[str, tuple[str, ...]] = {
+-    "kochi": ("kochi", "cochin", "ernakulam", "kerala"),
++    "kochi": ("kochi", "cochin", "kochi municipal corporation", "ernakulam", "kerala"),
+     "ernakulam": ("ernakulam", "kochi", "cochin", "aluva", "kerala"),
+     "kerala": ("kerala", "ernakulam", "kochi", "cochin", "trivandrum", "thiruvananthapuram"),
+     "india": ("india", "national", "kerala", "ernakulam", "kochi"),
+ }
+ 
+-_INSTITUTIONAL_JURISDICTION_RE = re.compile(
+-    r"\b(municipal\s+corporation|corporation|municipality|authority|department|ministry|ddma|ksdma|ndma|board|commission)\b",
+-    re.IGNORECASE,
+-)
+-
+ _LOCAL_SCOPED_LABELS: frozenset[str] = frozenset({"Zone", "Infrastructure", "Project", "Budget"})
+ 
+ _NEGATION_RE = re.compile(
+@@ -126,8 +122,6 @@ def _normalize_jurisdiction(jurisdiction: str | None) -> str | None:
+     val = re.sub(r"\s+", " ", jurisdiction.lower().strip())
+     if not val or val in ("unknown", "unspecified", "none"):
+         return None
+-    if _INSTITUTIONAL_JURISDICTION_RE.search(val):
+-        return val
+     for canon, variants in _JURISDICTION_SYNONYMS.items():
+         if any(v in val for v in variants):
+             if canon == "india" and ("kerala" in val or "ernakulam" in val or "kochi" in val):
+@@ -196,11 +190,6 @@ class CanonicalEntityResolver:
+         admin_identifier: str | None = None,
+         conflicting_jurisdiction: str | None = None,
+     ) -> CanonicalEntityDecision:
+-        label_check = resolve_entity_type(label)
+-        if label_check.status != "canonical":
+-            raise ValueError(
+-                f"INVALID_CANONICAL_ENTITY_LABEL ({label_check.status}): {label_check.reason}"
+-            )
+         norm = normalize_entity_name(raw_name)
+         norm_jur = _normalize_jurisdiction(jurisdiction)
+         clean_admin = re.sub(r"\s+", " ", (admin_identifier or "").strip().lower()) or None
+diff --git a/src/knowledge_graph/capacity.py b/src/knowledge_graph/capacity.py
+index 087bc97..25450c2 100644
+--- a/src/knowledge_graph/capacity.py
++++ b/src/knowledge_graph/capacity.py
+@@ -24,11 +24,8 @@ import threading
+ from typing import Any, Iterator, Mapping, Sequence
+ 
+ from src.config.settings import Settings
+-from src.extraction.ontology import ENTITY_TYPES
+ from src.knowledge_graph.connection import Neo4jConnection
+ 
+-_DOMAIN_LABELS_PREDICATE = " OR ".join(f"e:{lbl}" for lbl in ENTITY_TYPES)
+-
+ logger = logging.getLogger(__name__)
+ 
+ _PROCESS_WRITE_LOCK = threading.RLock()
+@@ -181,14 +178,13 @@ class AuraDBCapacityGuard:
+             MATCH (cl:Claim)
+             RETURN sum(coalesce(size(cl.statement), 0)) AS cl_chars
+         }
+-        CALL () {{
++        CALL () {
+             MATCH (e)
+-            WHERE {_DOMAIN_LABELS_PREDICATE}
++            WHERE e:Zone OR e:Risk OR e:Infrastructure OR e:Mitigation OR e:Budget OR e:Policy OR e:Project
+             RETURN sum(coalesce(size(e.name), 0) + coalesce(size(e.description), 0)) AS ent_chars
+-        }}
++        }
+         RETURN total_nodes, total_rels, chunk_count, chunk_chars, emb_floats, ev_chars, cl_chars, ent_chars
+         """
+-        counts_cypher = counts_cypher.strip()
+         labels_cypher = """
+         CALL db.labels() YIELD label
+         CALL (label) {
+diff --git a/src/knowledge_graph/repository.py b/src/knowledge_graph/repository.py
+index d7e6523..4c41939 100644
+--- a/src/knowledge_graph/repository.py
++++ b/src/knowledge_graph/repository.py
+@@ -14,7 +14,6 @@ from neo4j import Transaction
+ from neo4j.exceptions import Neo4jError
+ 
+ from src.config.settings import Settings
+-from src.extraction.ontology import ALL_NODE_LABELS
+ from src.knowledge_graph.connection import (
+     Neo4jConnection,
+     create_neo4j_connection,
+@@ -1426,7 +1425,10 @@ class KnowledgeGraphRepository:
+ 
+         # Label is injected into the query template because Neo4j does not
+         # support parameterized labels.  We whitelist to prevent injection.
+-        allowed_labels = set(ALL_NODE_LABELS)
++        allowed_labels = {
++            "Document", "Chunk", "Zone", "Risk", "Infrastructure",
++            "Mitigation", "Budget", "Policy", "Claim", "Evidence", "Project",
++        }
+         if label not in allowed_labels:
+             raise ValueError(
+                 f"Label '{label}' is not a recognized node type."
+diff --git a/src/models/knowledge_graph.py b/src/models/knowledge_graph.py
+index 636c819..331ddb9 100644
+--- a/src/models/knowledge_graph.py
++++ b/src/models/knowledge_graph.py
+@@ -8,36 +8,6 @@ the knowledge-graph layer.
+ """
+ 
+ from dataclasses import dataclass
+-import re
+-from typing import Final
+-
+-# Authoritative R2.1 zero-dependency vocabulary definitions.
+-# Operational Neo4j schema/constraints support ONLY these 7 domain labels and
+-# 4 provenance labels. Candidate extensions (Organization, NaturalFeature,
+-# WeatherEvent) remain deferred in src/extraction/ontology.py until R2.2
+-# relationship contracts and authorized Neo4j schema migrations complete.
+-CANONICAL_DOMAIN_ENTITY_TYPES: Final[tuple[str, ...]] = (
+-    "Zone",
+-    "Risk",
+-    "Infrastructure",
+-    "Mitigation",
+-    "Budget",
+-    "Policy",
+-    "Project",
+-)
+-
+-CANONICAL_PROVENANCE_NODE_TYPES: Final[tuple[str, ...]] = (
+-    "Document",
+-    "Chunk",
+-    "Claim",
+-    "Evidence",
+-)
+-
+-CANONICAL_NODE_LABELS: Final[tuple[str, ...]] = (
+-    CANONICAL_DOMAIN_ENTITY_TYPES + CANONICAL_PROVENANCE_NODE_TYPES
+-)
+-
+-_ALLOWED_LABEL_CHARS_RE = re.compile(r"^[A-Za-z][A-Za-z_\s-]{0,63}$")
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -47,7 +17,7 @@ class Entity:
+ 
+     Attributes:
+         entity_id: Stable identifier for this entity.
+-        label: Canonical Neo4j domain node label (one of ``CANONICAL_DOMAIN_ENTITY_TYPES``).
++        label: Neo4j node label (e.g. ``Zone``, ``Risk``, ``Infrastructure``).
+         name: Human-readable name of the entity.
+         entity_type: Subtype within the label (e.g. ``urban_flood`` for Risk).
+         description: Free-text description extracted from the source.
+@@ -61,25 +31,6 @@ class Entity:
+     description: str
+     source_chunk_id: str
+ 
+-    def __post_init__(self) -> None:
+-        if not isinstance(self.label, str) or not self.label.strip():
+-            raise ValueError(
+-                f"MALFORMED_ENTITY_LABEL: Entity label must be a non-empty string, got {self.label!r}."
+-            )
+-        if self.label != self.label.strip() or not _ALLOWED_LABEL_CHARS_RE.match(self.label):
+-            raise ValueError(
+-                f"MALFORMED_ENTITY_LABEL: Entity label {self.label!r} contains surrounding whitespace or malformed characters; "
+-                f"expected canonical domain label in {CANONICAL_DOMAIN_ENTITY_TYPES}."
+-            )
+-        if self.label in CANONICAL_PROVENANCE_NODE_TYPES:
+-            raise ValueError(
+-                f"PROVENANCE_TYPE_NOT_DOMAIN: Provenance node type {self.label!r} cannot be instantiated as a domain Entity."
+-            )
+-        if self.label not in CANONICAL_DOMAIN_ENTITY_TYPES:
+-            raise ValueError(
+-                f"UNSUPPORTED_ENTITY_LABEL: Entity label {self.label!r} is not in active canonical domain vocabulary {CANONICAL_DOMAIN_ENTITY_TYPES}."
+-            )
+-
+ 
+ @dataclass(frozen=True, slots=True)
+ class ExtractedRelationship:
+diff --git a/src/retrieval/entity_resolver.py b/src/retrieval/entity_resolver.py
+index 9d34fa8..a402c30 100644
+--- a/src/retrieval/entity_resolver.py
++++ b/src/retrieval/entity_resolver.py
+@@ -18,16 +18,15 @@ from typing import TYPE_CHECKING, Any
+ 
+ if TYPE_CHECKING:
+     from src.knowledge_graph.connection import DatabaseLifecycleManager, Neo4jConnection
+-from src.extraction.ontology import ENTITY_TYPES
+ from src.knowledge_graph.connection import _sanitize_error_text
+ 
+ from ._thread_state import ThreadLocalField
+ 
+ logger = logging.getLogger(__name__)
+ 
+-_DOMAIN_LABELS = frozenset(ENTITY_TYPES)
+-_DOMAIN_LABELS_PREDICATE = " OR ".join(f"e:{lbl}" for lbl in ENTITY_TYPES)
+-_DOMAIN_LABELS_CYPHER_LIST = "[" + ", ".join(repr(lbl) for lbl in ENTITY_TYPES) + "]"
++_DOMAIN_LABELS = frozenset(
++    {"Zone", "Risk", "Infrastructure", "Mitigation", "Budget", "Policy", "Project"}
++)
+ 
+ 
+ def normalize_entity_surface(text: str) -> str:
+@@ -101,13 +100,13 @@ class EntityResolver:
+     Thread-safe cache with explicit ``invalidate()`` support for ingestion workflows.
+     """
+ 
+-    CATALOG_CYPHER = f"""
++    CATALOG_CYPHER = """
+     MATCH (e)
+-    WHERE {_DOMAIN_LABELS_PREDICATE}
++    WHERE e:Zone OR e:Risk OR e:Infrastructure OR e:Mitigation OR e:Budget OR e:Policy OR e:Project
+     OPTIONAL MATCH (c:Chunk)-[:MENTIONS]->(e)
+     RETURN
+         e.id AS id,
+-        [lbl IN labels(e) WHERE lbl IN {_DOMAIN_LABELS_CYPHER_LIST}] AS labels,
++        [lbl IN labels(e) WHERE lbl IN ['Zone', 'Risk', 'Infrastructure', 'Mitigation', 'Budget', 'Policy', 'Project']] AS labels,
+         COALESCE(e.name, e.title, e.id) AS name,
+         count(DISTINCT c) AS mention_count
+     """
+diff --git a/src/retrieval/graph_retriever.py b/src/retrieval/graph_retriever.py
+index cc3534c..7f55974 100644
+--- a/src/retrieval/graph_retriever.py
++++ b/src/retrieval/graph_retriever.py
+@@ -11,7 +11,6 @@ import logging
+ import math
+ from typing import Any
+ 
+-from src.extraction.ontology import ENTITY_TYPES
+ from src.knowledge_graph.connection import Neo4jConnection
+ from src.models.retrieval import QueryAnalysis
+ 
+@@ -19,8 +18,6 @@ from ._thread_state import ThreadLocalField
+ 
+ logger = logging.getLogger(__name__)
+ 
+-_DOMAIN_LABELS_PREDICATE = " OR ".join(f"e:{lbl}" for lbl in ENTITY_TYPES)
+-
+ 
+ class GraphRetriever:
+     """Retrieves and scores chunks using bounded graph traversal from query entities."""
+@@ -78,7 +75,7 @@ class GraphRetriever:
+         cypher = f"""
+         UNWIND $entity_names AS entity_name
+         MATCH (e)
+-        WHERE ({_DOMAIN_LABELS_PREDICATE})
++        WHERE (e:Zone OR e:Risk OR e:Infrastructure OR e:Mitigation OR e:Budget OR e:Policy OR e:Project)
+           AND toLower(COALESCE(e.name, e.title, e.id)) = toLower(entity_name)
+         WITH collect(DISTINCT e)[0..$max_nodes] AS seed_entities
+ 
+diff --git a/tests/test_r2_1_ontology_vocabulary.py b/tests/test_r2_1_ontology_vocabulary.py
+deleted file mode 100644
+index 0c54834..0000000
+--- a/tests/test_r2_1_ontology_vocabulary.py
++++ /dev/null
+@@ -1,745 +0,0 @@
+-"""
+-Controlled Regression and Integration Tests for Project Oracle Rectification R2.1:
+-Ontology Vocabulary Audit, Synchronization, and Controlled Entity-Type Enhancement.
+-
+-Maps explicitly to scenarios ONT-T01 through ONT-T34 (with ONT-T29..T34 referencing
+-the existing regression suites, database invariance, and verified rollback checks).
+-"""
+-
+-from __future__ import annotations
+-
+-from contextlib import contextmanager
+-from pathlib import Path
+-import re
+-from typing import Any, get_args
+-
+-from fastapi.testclient import TestClient
+-from pydantic import ValidationError
+-import pytest
+-
+-from src.api.dependencies import get_graph_read_service
+-from src.api.main import app
+-from src.config.settings import Settings
+-from src.extraction.llm import LLMProvider
+-from src.extraction.ontology import (
+-    ALL_NODE_LABELS,
+-    DEFERRED_ENTITY_TYPES,
+-    ENTITY_TYPE_ALIASES,
+-    ENTITY_TYPE_DEFINITIONS,
+-    ENTITY_TYPES,
+-    PROVENANCE_ENTITY_TYPES,
+-    RELATIONSHIP_COMPATIBILITY_MATRIX,
+-    RELATIONSHIP_TYPES,
+-    VOCABULARY_CONTRACT_VERSION,
+-    assess_watercourse_classification,
+-    check_entity_ontology_compatibility,
+-    check_relationship_ontology_compatibility,
+-    classify_hazard_vs_event,
+-    resolve_entity_type,
+-)
+-from src.extraction.pipeline import ExtractionPipeline
+-from src.extraction.prompts import (
+-    PROMPT_VERSION,
+-    build_flood_extraction_messages,
+-    build_targeted_recovery_messages,
+-    inspect_prompt_construction,
+-)
+-from src.extraction.schemas import (
+-    DocumentExtractionSchema,
+-    ExtractedClaimSchema,
+-    ExtractedEntitySchema,
+-    ExtractedRelationshipSchema,
+-)
+-from src.ingestion.controlled import GraphReadService
+-from src.knowledge_graph.canonical import CanonicalEntityResolver
+-from src.knowledge_graph.repository import (
+-    BATCH_MERGE_ENTITY_QUERIES,
+-    KnowledgeGraphRepository,
+-)
+-from src.knowledge_graph.schema import SCHEMA_STATEMENTS
+-from src.models.document import DocumentChunk
+-from src.models.knowledge_graph import (
+-    CANONICAL_DOMAIN_ENTITY_TYPES,
+-    CANONICAL_NODE_LABELS,
+-    CANONICAL_PROVENANCE_NODE_TYPES,
+-    Entity,
+-)
+-from src.models.retrieval import QueryAnalysis, RetrievedChunk
+-from src.retrieval.applicability import assess_evidence_coverage
+-from src.retrieval.context_builder import ContextBuilder
+-from src.retrieval.entity_resolver import (
+-    EntityCatalogEntry,
+-    EntityResolver,
+-    _DOMAIN_LABELS,
+-)
+-from src.retrieval.graph_retriever import GraphRetriever
+-
+-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+-
+-
+-class _StubLLMProvider(LLMProvider):
+-    def __init__(self, payload: DocumentExtractionSchema) -> None:
+-        self._payload = payload
+-
+-    def extract_structured_data(self, text: str, schema: Any) -> DocumentExtractionSchema:
+-        return self._payload
+-
+-
+-class _RecordingMockConnection:
+-    """In-memory mock Neo4j connection for offline repository/retrieval/API tests."""
+-
+-    def __init__(self, *, graph_rows: list[dict[str, Any]] | None = None, context_row: dict[str, Any] | None = None) -> None:
+-        self.calls: list[tuple[str, dict[str, Any]]] = []
+-        self.graph_rows = graph_rows or []
+-        self.context_row = context_row
+-
+-    @contextmanager
+-    def session(self):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, parameters: dict[str, Any] | None = None, **kwargs: Any):
+-                params = dict(parameters or {})
+-                params.update(kwargs)
+-                conn.calls.append((cypher, params))
+-
+-                class _Res:
+-                    def single(self):
+-                        return {"node_id": params.get("id", "N-1")}
+-
+-                    def __iter__(self):
+-                        return iter([{"node_id": "N-1", "relationship_type": "REL"}])
+-
+-                return _Res()
+-
+-        class _Sess:
+-            def execute_write(self, fn, *args, **kwargs):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-            def execute_read(self, fn, *args, **kwargs):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-        yield _Sess()
+-
+-    @contextmanager
+-    def read_session(self):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, parameters: dict[str, Any] | None = None, **kwargs: Any):
+-                params = dict(parameters or {})
+-                params.update(kwargs)
+-                conn.calls.append((cypher, params))
+-
+-                class _Res:
+-                    def __init__(self, rows: list[dict[str, Any]]) -> None:
+-                        self._rows = rows
+-
+-                    def data(self):
+-                        return list(self._rows)
+-
+-                    def single(self):
+-                        return self._rows[0] if self._rows else None
+-
+-                    def __iter__(self):
+-                        return iter(self._rows)
+-
+-                if "collect(DISTINCT entity) AS entities" in cypher:
+-                    return _Res([conn.context_row] if conn.context_row else [])
+-                if "specificity_score" in cypher:
+-                    return _Res(conn.graph_rows)
+-                if "OPTIONAL MATCH (c:Chunk)-[:MENTIONS]->(e)" in cypher:
+-                    return _Res(
+-                        [{"id": "ENT-ZONE-1", "labels": ["Zone"], "name": "Ward 12", "mention_count": 1}]
+-                    )
+-                return _Res([])
+-
+-        class _Sess:
+-            def execute_read(self, fn, *args, **kwargs):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-        yield _Sess()
+-
+-
+-# ---------------------------------------------------------------------------
+-# Vocabulary & Validation (ONT-T01 .. ONT-T08)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestVocabularyAndValidation:
+-    def test_ont_t01_canonical_domain_entity_types_accepted_consistently(self) -> None:
+-        assert VOCABULARY_CONTRACT_VERSION == "r2.1_canonical_entity_vocabulary_v1"
+-        assert ENTITY_TYPES == ("Zone", "Risk", "Infrastructure", "Mitigation", "Budget", "Policy", "Project")
+-        assert ENTITY_TYPES == CANONICAL_DOMAIN_ENTITY_TYPES
+-
+-        valid_samples = {
+-            "Zone": "Ward 12",
+-            "Risk": "monsoon flooding",
+-            "Infrastructure": "stormwater pump station",
+-            "Mitigation": "permeable pavement retrofits",
+-            "Budget": "INR 25 lakh",
+-            "Policy": "Urban Flood Building Code",
+-            "Project": "drainage rehabilitation project",
+-        }
+-        resolver = CanonicalEntityResolver()
+-        for label, sample_name in valid_samples.items():
+-            assert label in ENTITY_TYPE_DEFINITIONS
+-            assert check_entity_ontology_compatibility(sample_name, label) == []
+-            res = resolve_entity_type(label)
+-            assert res.status == "canonical"
+-            assert res.canonical_type == label
+-            ent = Entity(
+-                entity_id=f"ENT-{label}",
+-                label=label,
+-                name=sample_name,
+-                entity_type="test",
+-                description="test",
+-                source_chunk_id="C1",
+-            )
+-            assert ent.label == label
+-            schema_ent = ExtractedEntitySchema(
+-                name=sample_name, entity_type=label, properties={}, confidence=0.8  # type: ignore[arg-type]
+-            )
+-            assert schema_ent.entity_type == label
+-            canon = resolver.resolve(label=label, raw_name=sample_name, jurisdiction="Kochi")
+-            assert canon.label == label
+-
+-    def test_ont_t02_provenance_types_distinct_from_domain_types(self) -> None:
+-        assert PROVENANCE_ENTITY_TYPES == ("Document", "Chunk", "Claim", "Evidence")
+-        assert PROVENANCE_ENTITY_TYPES == CANONICAL_PROVENANCE_NODE_TYPES
+-        assert set(ENTITY_TYPES).isdisjoint(set(PROVENANCE_ENTITY_TYPES))
+-        assert ALL_NODE_LABELS == CANONICAL_NODE_LABELS == ENTITY_TYPES + PROVENANCE_ENTITY_TYPES
+-
+-        for prov in PROVENANCE_ENTITY_TYPES:
+-            res = resolve_entity_type(prov)
+-            assert res.status == "provenance_not_domain"
+-            assert res.canonical_type is None
+-            assert res.category_kind == "provenance"
+-
+-            violations = check_entity_ontology_compatibility("sample item", prov)
+-            assert any("PROVENANCE_TYPE_NOT_DOMAIN" in v for v in violations)
+-
+-            with pytest.raises(ValueError, match="PROVENANCE_TYPE_NOT_DOMAIN"):
+-                Entity("ENT-1", prov, "sample", "type", "", "C1")
+-
+-            with pytest.raises(ValidationError):
+-                ExtractedEntitySchema(name="sample", entity_type=prov, properties={}, confidence=0.8)  # type: ignore[arg-type]
+-
+-    def test_ont_t03_unknown_and_deferred_entity_categories_handled_conservatively(self) -> None:
+-        # Unknown category
+-        res_unk = resolve_entity_type("SensorReading")
+-        assert res_unk.status == "unsupported"
+-        assert res_unk.canonical_type is None
+-        v_unk = check_entity_ontology_compatibility("water gauge", "SensorReading")
+-        assert any("UNSUPPORTED_ENTITY_TYPE" in v for v in v_unk)
+-        with pytest.raises(ValueError, match="UNSUPPORTED_ENTITY_LABEL"):
+-            Entity("ENT-1", "SensorReading", "water gauge", "sensor", "", "C1")
+-
+-        # Deferred candidate categories must NOT be prematurely activated
+-        for deferred in ("Organization", "Agency", "NaturalFeature", "WeatherEvent"):
+-            res_def = resolve_entity_type(deferred)
+-            assert res_def.status == "deferred_not_active"
+-            assert res_def.canonical_type is None
+-            assert res_def.category_kind == "deferred"
+-            v_def = check_entity_ontology_compatibility("sample", deferred)
+-            assert any("DEFERRED_ENTITY_TYPE_NOT_ACTIVE" in v for v in v_def)
+-            with pytest.raises(ValueError, match="UNSUPPORTED_ENTITY_LABEL"):
+-                Entity("ENT-1", deferred, "sample", "sub", "", "C1")
+-
+-    @pytest.mark.parametrize("bad_type", ["", "   ", " Zone ", "Zone; DROP", "Zone123", None, 42])
+-    def test_ont_t04_malformed_entity_type_rejected(self, bad_type: Any) -> None:
+-        res = resolve_entity_type(bad_type)
+-        assert res.status == "malformed"
+-        assert res.canonical_type is None
+-        v = check_entity_ontology_compatibility("Ward 12", bad_type)
+-        assert any("MALFORMED_ENTITY_TYPE" in msg for msg in v)
+-        with pytest.raises(ValueError, match="MALFORMED_ENTITY_LABEL"):
+-            Entity("ENT-1", bad_type, "Ward 12", "ward", "", "C1")
+-
+-    def test_ont_t05_supported_aliases_resolve_consistently(self) -> None:
+-        for alias, expected in ENTITY_TYPE_ALIASES.items():
+-            res = resolve_entity_type(alias)
+-            assert res.status == "alias_resolved"
+-            assert res.canonical_type == expected
+-            # Case insensitivity of supported domain alias
+-            res_upper = resolve_entity_type(alias.upper())
+-            assert res_upper.status == "alias_resolved"
+-            assert res_upper.canonical_type == expected
+-
+-    def test_ont_t06_semantically_distinct_categories_never_merged_as_aliases(self) -> None:
+-        for forbidden_alias in (
+-            "Organization",
+-            "Agency",
+-            "Authority",
+-            "NaturalFeature",
+-            "WeatherEvent",
+-            "Location",
+-            "Metric",
+-        ):
+-            res = resolve_entity_type(forbidden_alias)
+-            assert res.canonical_type is None
+-
+-        # Previous canonical.py bugs: KSDMA != Policy, Chilavannoor Lake != Chilavannoor Canal
+-        resolver = CanonicalEntityResolver()
+-        lake = resolver.resolve(label="Infrastructure", raw_name="Chilavannoor Lake", jurisdiction="Ernakulam")
+-        canal = resolver.resolve(label="Infrastructure", raw_name="Chilavannoor Canal", jurisdiction="Ernakulam")
+-        assert lake.canonical_name == "chilavannoor lake"
+-        assert canal.canonical_name == "chilavannoor canal"
+-        assert lake.entity_id != canal.entity_id
+-
+-    def test_ont_t07_extraction_prompt_and_schema_vocabulary_agree(self) -> None:
+-        assert PROMPT_VERSION == "oracle-flood-extraction-v3.1"
+-        schema_entity_types = get_args(ExtractedEntitySchema.model_fields["entity_type"].annotation)
+-        schema_rel_types = get_args(ExtractedRelationshipSchema.model_fields["relationship_type"].annotation)
+-        assert schema_entity_types == ENTITY_TYPES
+-        assert schema_rel_types == RELATIONSHIP_TYPES
+-
+-        norm_msgs = build_flood_extraction_messages("Sample flood passage.", compact_mode=False)
+-        comp_msgs = build_flood_extraction_messages("Sample flood passage.", compact_mode=True)
+-        rec_msgs = build_targeted_recovery_messages("Sample passage.", recovery_kind="entities_and_claims")
+-        for label in ENTITY_TYPES:
+-            assert label in norm_msgs[0]["content"]
+-            assert label in comp_msgs[0]["content"]
+-            assert label in rec_msgs[0]["content"]
+-        for rel in RELATIONSHIP_TYPES:
+-            assert rel in norm_msgs[0]["content"]
+-            assert rel in comp_msgs[0]["content"]
+-
+-        # Compact mode invariant preserved for token budget
+-        info_norm = inspect_prompt_construction("Sample passage.", compact_mode=False)
+-        info_comp = inspect_prompt_construction("Sample passage.", compact_mode=True)
+-        assert info_comp["system_chars"] < info_norm["system_chars"] * 0.65
+-
+-    def test_ont_t08_schema_repository_retrieval_and_ontology_validator_agree(self) -> None:
+-        schema_constraint_names = {s.name for s in SCHEMA_STATEMENTS}
+-        for lbl in ENTITY_TYPES:
+-            assert f"{lbl.lower()}_id_unique" in schema_constraint_names
+-            assert lbl in BATCH_MERGE_ENTITY_QUERIES
+-        for lbl in PROVENANCE_ENTITY_TYPES:
+-            assert f"{lbl.lower()}_id_unique" in schema_constraint_names
+-        assert set(BATCH_MERGE_ENTITY_QUERIES.keys()) == set(ENTITY_TYPES)
+-        assert _DOMAIN_LABELS == frozenset(ENTITY_TYPES)
+-
+-
+-# ---------------------------------------------------------------------------
+-# Domain Modeling Distinctions (ONT-T09 .. ONT-T16)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestDomainModelingDistinctions:
+-    def test_ont_t09_municipality_zone_vs_municipal_corporation_organization(self) -> None:
+-        # Kochi as geographic Zone is valid
+-        assert check_entity_ontology_compatibility("Kochi", "Zone") == []
+-        # Kochi Municipal Corporation forced into Policy/Zone/Infrastructure/Project must be rejected
+-        for wrong_lbl in ("Zone", "Policy", "Infrastructure", "Project", "Mitigation", "Budget"):
+-            v = check_entity_ontology_compatibility("Kochi Municipal Corporation", wrong_lbl)
+-            assert any("OUT_OF_ONTOLOGY_ORGANIZATION" in msg for msg in v), f"Failed on {wrong_lbl}"
+-
+-        # Canonical jurisdiction must NOT equate "Kochi Municipal Corporation" to geographic "Kochi"
+-        resolver = CanonicalEntityResolver()
+-        city_ward = resolver.resolve(label="Zone", raw_name="Ward 12", jurisdiction="Kochi")
+-        corp_ward = resolver.resolve(
+-            label="Zone", raw_name="Ward 12", jurisdiction="Kochi Municipal Corporation"
+-        )
+-        assert city_ward.jurisdiction_scope == "kochi"
+-        assert corp_ward.jurisdiction_scope != "kochi"
+-
+-        # Legitimate instrument named with municipal modifier stays valid Policy/Project
+-        assert check_entity_ontology_compatibility("Municipal Floodplain Zoning Policy", "Policy") == []
+-        assert check_entity_ontology_compatibility("KSDMA Flood Action Plan", "Policy") == []
+-        # Plain agency abbreviations rejected across all active categories
+-        assert any(
+-            "OUT_OF_ONTOLOGY_ORGANIZATION" in m
+-            for m in check_entity_ontology_compatibility("KSDMA", "Policy")
+-        )
+-        assert any(
+-            "OUT_OF_ONTOLOGY_ORGANIZATION" in m
+-            for m in check_entity_ontology_compatibility("Ernakulam DDMA", "Policy")
+-        )
+-
+-    def test_ont_t10_organization_canonical_with_agency_role_in_deferred_contract(self) -> None:
+-        assert "Organization" in DEFERRED_ENTITY_TYPES
+-        assert "Agency" not in DEFERRED_ENTITY_TYPES
+-        org_spec = DEFERRED_ENTITY_TYPES["Organization"]
+-        assert "agency" in org_spec.subtypes_or_roles
+-        assert "authority" in org_spec.subtypes_or_roles
+-        assert "municipal_corporation" in org_spec.subtypes_or_roles
+-        assert "organization_role" in org_spec.required_properties
+-        assert len(org_spec.r2_2_relationship_dependencies) >= 4
+-
+-    def test_ont_t11_natural_river_lake_wetland_vs_engineered_infrastructure(self) -> None:
+-        for natural in ("Periyar River", "Vembanad Lake", "Mangalavanam Wetland", "Kochi Backwaters"):
+-            v = check_entity_ontology_compatibility(natural, "Infrastructure")
+-            assert any("OUT_OF_ONTOLOGY_NATURAL_FEATURE" in msg for msg in v), f"Not rejected: {natural}"
+-            wc = assess_watercourse_classification(natural)
+-            assert wc.classification == "natural_watercourse"
+-            assert wc.compatible_with_infrastructure is False
+-
+-        # Engineered drainage assets stay valid
+-        for built in ("Perandoor stormwater canal", "Kochi pumping station", "riverside drainage culverts"):
+-            assert check_entity_ontology_compatibility(built, "Infrastructure") == []
+-
+-    def test_ont_t12_ambiguous_canal_classification_preserves_uncertainty(self) -> None:
+-        # 1. Engineered evidence -> engineered_infrastructure, no review flag
+-        wc_eng = assess_watercourse_classification(
+-            "Edappally Canal",
+-            source_text="Edappally Canal is a lined stormwater canal expanded with retaining walls and sluice gates.",
+-        )
+-        assert wc_eng.classification == "engineered_infrastructure"
+-        assert wc_eng.compatible_with_infrastructure is True
+-        assert wc_eng.requires_review is False
+-
+-        # 2. Explicit natural description -> natural_watercourse, rejected from Infrastructure
+-        wc_nat = assess_watercourse_classification(
+-            "Karamana Canal",
+-            source_text="Karamana Canal is a natural watercourse meandering through low-lying marshes.",
+-        )
+-        assert wc_nat.classification == "natural_watercourse"
+-        assert wc_nat.compatible_with_infrastructure is False
+-        v_nat = check_entity_ontology_compatibility(
+-            "Karamana Canal",
+-            "Infrastructure",
+-            source_text="Karamana Canal is a natural watercourse meandering through low-lying marshes.",
+-        )
+-        assert any("OUT_OF_ONTOLOGY_NATURAL_FEATURE" in msg for msg in v_nat)
+-
+-        # 3. Unqualified ambiguous canal -> requires_review=True preserved & surfaced by pipeline warning
+-        wc_amb = assess_watercourse_classification(
+-            "Champakkara Canal",
+-            source_text="Water levels rose near Champakkara Canal following continuous downpours.",
+-        )
+-        assert wc_amb.classification == "ambiguous_watercourse"
+-        assert wc_amb.requires_review is True
+-
+-    def test_ont_t13_general_flood_risk_vs_specific_historical_weather_event(self) -> None:
+-        # General Risk types remain accepted
+-        for risk_name in ("monsoon flooding", "flash floods", "urban waterlogging risk", "tidal surge flooding"):
+-            assert check_entity_ontology_compatibility(risk_name, "Risk") == []
+-            assert classify_hazard_vs_event(risk_name).compatible_with_risk is True
+-
+-        # Specific historical/dated WeatherEvent occurrences must NOT be silently forced into Risk
+-        for event_name in (
+-            "August 2018 Kerala extreme rainfall event",
+-            "Cyclone Ockhi 2017",
+-            "15 August 2018 cloudburst",
+-        ):
+-            cls = classify_hazard_vs_event(event_name)
+-            assert cls.classification == "observed_weather_event"
+-            assert cls.compatible_with_risk is False
+-            v = check_entity_ontology_compatibility(event_name, "Risk")
+-            assert any("OUT_OF_ONTOLOGY_WEATHER_EVENT" in msg for msg in v)
+-
+-    def test_ont_t14_observed_weather_event_vs_hypothetical_future_hazard(self) -> None:
+-        observed = classify_hazard_vs_event("August 2018 Kerala deluge episode")
+-        assert observed.classification == "observed_weather_event"
+-        assert observed.compatible_with_risk is False
+-
+-        for hypothetical in ("100-year flood hazard", "projected 2050 sea-level rise flood risk"):
+-            hyp = classify_hazard_vs_event(hypothetical)
+-            assert hyp.classification == "general_or_hypothetical_hazard"
+-            assert hyp.compatible_with_risk is True
+-            assert check_entity_ontology_compatibility(hypothetical, "Risk") == []
+-
+-    def test_ont_t15_distinct_entities_sharing_name_stay_separate(self) -> None:
+-        resolver = CanonicalEntityResolver()
+-        e1 = resolver.resolve(label="Zone", raw_name="Ward 12", jurisdiction="Kochi")
+-        e2 = resolver.resolve(label="Zone", raw_name="Ward 12", jurisdiction="Chennai")
+-        assert e1.entity_id != e2.entity_id
+-
+-    def test_ont_t16_entity_identity_stability_for_canonical_records(self) -> None:
+-        resolver = CanonicalEntityResolver()
+-        d1 = resolver.resolve(label="Infrastructure", raw_name="TP Canal", jurisdiction="Ernakulam")
+-        d2 = resolver.resolve(label="Infrastructure", raw_name="Thevara-Perandoor Canal", jurisdiction="Kochi")
+-        assert d1.canonical_name == "perandoor canal"
+-        assert d1.entity_id == d2.entity_id
+-        # Exact deterministic ID preserved for existing canonical rules
+-        assert d1.entity_id == resolver.resolve(
+-            label="Infrastructure", raw_name="Perandoor Canal", jurisdiction="Ernakulam"
+-        ).entity_id
+-        with pytest.raises(ValueError, match="INVALID_CANONICAL_ENTITY_LABEL"):
+-            resolver.resolve(label="Claim", raw_name="some claim")
+-
+-
+-# ---------------------------------------------------------------------------
+-# End-to-End Integration & Preservation (ONT-T17 .. ONT-T28)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestIntegrationAndPreservation:
+-    def test_ont_t17_controlled_valid_extraction_output_and_ambiguous_canal_warning(self) -> None:
+-        src = (
+-            "Ward 12 has high monsoon flooding exposure near Champakkara Canal, "
+-            "and Urban Flood Building Code regulates storm drains in Ward 12."
+-        )
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="monsoon flooding", entity_type="Risk", properties={}, confidence=0.85),
+-                ExtractedEntitySchema(name="Champakkara Canal", entity_type="Infrastructure", properties={}, confidence=0.8),
+-                ExtractedEntitySchema(name="storm drains", entity_type="Infrastructure", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Urban Flood Building Code", entity_type="Policy", properties={}, confidence=0.9),
+-            ],
+-            relationships=[
+-                ExtractedRelationshipSchema(
+-                    source_entity="Ward 12",
+-                    relationship_type="HAS_RISK",
+-                    target_entity="monsoon flooding",
+-                    evidence_quote="Ward 12 has high monsoon flooding exposure",
+-                    confidence=0.9,
+-                )
+-            ],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="Ward 12 has high monsoon flooding exposure.",
+-                    subject_entity="Ward 12",
+-                    evidence_quote="Ward 12 has high monsoon flooding exposure",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        pipeline = ExtractionPipeline(_StubLLMProvider(payload))
+-        out = pipeline.extract_from_chunk(DocumentChunk("C-R21", "D-R21", "kochi.pdf", 1, 0, src))
+-        dec = pipeline.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.safe_for_persistence is True
+-        assert len(out["entities"]) == 5
+-        assert len(out["claims"]) == 1
+-        assert len(out["evidence"]) == 1
+-        assert any("AMBIGUOUS_WATERCOURSE_CLASSIFICATION" in w for w in dec.warnings)
+-
+-    def test_ont_t18_unsupported_extraction_output_quarantined(self) -> None:
+-        src = (
+-            "Kochi Municipal Corporation reviewed flood risks near Vembanad Lake after "
+-            "Cyclone Ockhi 2017, while storm drains in Ward 12 were cleaned."
+-        )
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Kochi Municipal Corporation", entity_type="Policy", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Vembanad Lake", entity_type="Infrastructure", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Cyclone Ockhi 2017", entity_type="Risk", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="storm drains", entity_type="Infrastructure", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="Storm drains in Ward 12 were cleaned.",
+-                    subject_entity="storm drains",
+-                    evidence_quote="storm drains in Ward 12 were cleaned.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        # 3/5 (60% > 50%) invalid -> catastrophic classification collapse (REJECTED)
+-        pipeline = ExtractionPipeline(_StubLLMProvider(payload))
+-        out = pipeline.extract_from_chunk(DocumentChunk("C-BAD", "D-BAD", "kochi.pdf", 2, 1, src))
+-        dec = pipeline.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.safe_for_persistence is False
+-        assert dec.status.value == "REJECTED"
+-        assert out["entities"] == []
+-        assert len(dec.quarantined_records) == 3
+-
+-        # 1/3 (<= 50%) invalid -> REVIEW_REQUIRED, bad item quarantined, valid items preserved in out for audit
+-        payload_partial = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Kochi Municipal Corporation", entity_type="Policy", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="storm drains", entity_type="Infrastructure", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[],
+-        )
+-        pipe_partial = ExtractionPipeline(_StubLLMProvider(payload_partial))
+-        out_partial = pipe_partial.extract_from_chunk(DocumentChunk("C-PART", "D-PART", "kochi.pdf", 2, 1, src))
+-        assert pipe_partial.last_quality_gate_decision is not None
+-        assert pipe_partial.last_quality_gate_decision.status.value == "REVIEW_REQUIRED"
+-        assert pipe_partial.last_quality_gate_decision.safe_for_persistence is False
+-        assert [e.name for e in out_partial["entities"]] == ["ward 12", "storm drains"]
+-        assert len(pipe_partial.last_quality_gate_decision.quarantined_records) == 1
+-
+-    def test_ont_t19_persistence_interface_compatibility(self) -> None:
+-        conn = _RecordingMockConnection()
+-        repo = KnowledgeGraphRepository(conn)  # type: ignore[arg-type]
+-        for lbl in ENTITY_TYPES:
+-            count = repo.batch_upsert_entities(
+-                lbl,
+-                [{"id": f"{lbl[:3].upper()}-1", "name": f"sample {lbl.lower()}", "source_chunk_id": "C1"}],
+-            )
+-            assert count == 1
+-            res = repo.find_entities_by_label(lbl)
+-            assert isinstance(res, list)
+-        for deferred_or_invalid in ("Organization", "NaturalFeature", "WeatherEvent", "Unknown"):
+-            with pytest.raises(ValueError, match="not a recognized"):
+-                repo.batch_upsert_entities(deferred_or_invalid, [])
+-            with pytest.raises(ValueError, match="not a recognized"):
+-                repo.find_entities_by_label(deferred_or_invalid)
+-
+-    def test_ont_t20_existing_relationship_constraints_intact(self) -> None:
+-        assert RELATIONSHIP_TYPES == (
+-            "HAS_RISK", "AFFECTS", "REQUIRES", "FUNDS", "LOCATED_IN", "ADDRESSES", "REGULATES", "APPLIES_TO"
+-        )
+-        assert all(
+-            pair[0] in ENTITY_TYPES and pair[1] in ENTITY_TYPES
+-            for pairs in RELATIONSHIP_COMPATIBILITY_MATRIX.values()
+-            for pair in pairs
+-        )
+-        # Reversed and invalid edges still rejected
+-        v = check_relationship_ontology_compatibility(
+-            source_name="Budget X",
+-            source_type="Budget",
+-            relationship_type="FUNDS",
+-            target_name="Project Y",
+-            target_type="Project",
+-            evidence_quote="Estimated budget X for proposed Project Y.",
+-        )
+-        assert any("UNCONFIRMED_FUNDING_COMMITMENT" in m for m in v)
+-
+-    def test_ont_t21_entity_resolution_compatibility(self) -> None:
+-        resolver = EntityResolver(
+-            None,
+-            static_catalog=[
+-                EntityCatalogEntry("E-Z1", "Zone", "Ward 12", "ward 12"),
+-                EntityCatalogEntry("E-I1", "Infrastructure", "storm drains", "storm drains"),
+-            ],
+-        )
+-        out = resolver.resolve("Do storm drains in Ward 12 need maintenance?")
+-        assert set(out.resolved_names) == {"storm drains", "Ward 12"}
+-
+-    def test_ont_t22_graph_retrieval_compatibility(self) -> None:
+-        conn = _RecordingMockConnection(
+-            graph_rows=[
+-                {
+-                    "chunk_id": "C1",
+-                    "text": "Storm drains in Ward 12 face flood risk.",
+-                    "page_number": 1,
+-                    "document_id": "D1",
+-                    "source_path": "doc.pdf",
+-                    "source_title": "Doc",
+-                    "source_origin": "pdf",
+-                    "matched_entity_ids": ["ENT-ZONE-1"],
+-                    "matched_entity_names": ["Ward 12"],
+-                    "distinct_entity_hits": 1,
+-                    "specificity_score": 0.5,
+-                }
+-            ]
+-        )
+-        gr = GraphRetriever(conn)  # type: ignore[arg-type]
+-        hits = gr.retrieve(QueryAnalysis("Ward 12", "ward 12", "nl", ("Ward 12",), ("ward",), "risk"))
+-        assert len(hits) == 1
+-        assert any("e:Zone OR e:Risk" in c[0] and "e:Project" in c[0] for c in conn.calls)
+-
+-    def test_ont_t23_context_construction_compatibility(self) -> None:
+-        conn = _RecordingMockConnection(
+-            context_row={
+-                "entities": [{"id": "ENT-1", "name": "Ward 12", "labels": ["Zone"], "source_chunk_id": "C1"}],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-1", "statement": "Ward 12 floods.", "subject_entity_id": "ENT-1", "source_chunk_id": "C1"}],
+-                "evidence": [{"id": "EV-1", "claim_id": "CLM-1", "chunk_id": "C1", "text": "Ward 12 floods.", "supports": True}],
+-                "sources": [{"id": "DOC-1", "title": "Doc 1"}],
+-            }
+-        )
+-        cb = ContextBuilder(conn)  # type: ignore[arg-type]
+-        chunk = RetrievedChunk("C1", "Ward 12 floods.", 1, "DOC-1", "doc.pdf", 0.9, 1.0, 0.5, 0.9, 1.0, 0.5, 0.8, ("vector",))
+-        ctx = cb.build_context([chunk])
+-        assert len(ctx["entities"]) == 1
+-        assert len(ctx["claims"]) == 1
+-        assert len(ctx["evidence"]) == 1
+-
+-    def test_ont_t24_api_serialization_uses_synchronized_labels(self) -> None:
+-        class _FakeGraphService(GraphReadService):
+-            def __init__(self) -> None:
+-                pass
+-
+-            def get_graph_summary(self) -> dict[str, Any]:
+-                return {
+-                    "entities": 7,
+-                    "relationships": 5,
+-                    "total_nodes": 11,
+-                    "total_relationships": 10,
+-                    "documents": 1,
+-                    "chunks": 1,
+-                    "claims": 1,
+-                    "evidence": 1,
+-                    "entity_types": len(ENTITY_TYPES),
+-                    "relationship_types": 5,
+-                    "domain_entity_labels": list(ENTITY_TYPES),
+-                    "relationship_type_names": ["HAS_RISK"],
+-                    "bounded": False,
+-                }
+-
+-        app.dependency_overrides[get_graph_read_service] = lambda: _FakeGraphService()
+-        try:
+-            client = TestClient(app)
+-            resp = client.get("/api/v1/graph/summary")
+-            assert resp.status_code == 200
+-            data = resp.json()
+-            assert data["domain_entity_labels"] == list(ENTITY_TYPES)
+-        finally:
+-            app.dependency_overrides.clear()
+-
+-    def test_ont_t25_frontend_entity_type_handling_synchronized(self) -> None:
+-        graph_ts = (PROJECT_ROOT / "frontend" / "src" / "types" / "graph.ts").read_text(encoding="utf-8")
+-        docs_ts = (PROJECT_ROOT / "frontend" / "src" / "types" / "documents.ts").read_text(encoding="utf-8")
+-        adapters_ts = (PROJECT_ROOT / "frontend" / "src" / "services" / "api" / "adapters.ts").read_text(encoding="utf-8")
+-        config_ts = (PROJECT_ROOT / "frontend" / "src" / "components" / "graph" / "entityTypeConfig.ts").read_text(encoding="utf-8")
+-
+-        for lbl in ENTITY_TYPES:
+-            assert f"'{lbl}'" in graph_ts
+-            assert f"{lbl}:" in config_ts
+-        for prov in PROVENANCE_ENTITY_TYPES:
+-            assert f"'{prov}'" in graph_ts
+-        assert "GraphDomainEntityType" in docs_ts
+-        assert "GRAPH_ENTITY_TYPES" in adapters_ts
+-        assert "PREFERRED_LABELS: readonly string[] = GRAPH_ENTITY_TYPES" in adapters_ts
+-
+-    def test_ont_t26_provenance_and_ont_t28_unknown_page_and_quarantine_preserved(self) -> None:
+-        src = "Perandoor canal desilting requires INR 50 lakh."
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="KSDMA", entity_type="Policy", properties={}, confidence=0.8),
+-                ExtractedEntitySchema(name="INR 50 lakh", entity_type="Budget", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="Perandoor canal desilting requires INR 50 lakh.",
+-                    subject_entity="INR 50 lakh",
+-                    evidence_quote="Perandoor canal desilting requires INR 50 lakh.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        pipeline = ExtractionPipeline(_StubLLMProvider(payload), reject_on_review_required=True)
+-        out = pipeline.extract_from_chunk(DocumentChunk("C-UNK", "D-UNK", "kochi.pdf", -1, 0, src))
+-        # Page -1 unknown-page sentinel preserved on provenance report; KSDMA quarantined; reject_on_review_required blocks persistence output
+-        assert pipeline.last_provenance_report is not None
+-        assert pipeline.last_provenance_report.page_number == -1
+-        dec = pipeline.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.safe_for_persistence is False
+-        assert out["entities"] == []
+-        assert any("KSDMA" in q.summary for q in dec.quarantined_records)
+-
+-    def test_ont_t27_existing_retrieval_applicability_preserved(self) -> None:
+-        cov = assess_evidence_coverage(
+-            QueryAnalysis(
+-                "What budget allocation is approved for Kochi Perandoor canal drainage?",
+-                "what budget allocation is approved for kochi perandoor canal drainage",
+-                "nl",
+-                (),
+-                ("budget", "allocation", "approved", "kochi", "perandoor", "canal", "drainage"),
+-                "budget",
+-            ),
+-            chunks=[
+-                RetrievedChunk("C-FEMA", "Flood insurance from FEMA helps families.", 10, "DOC-FEMA", "Floods.pdf", 0.65, 0.0, 0.0, 0.5, 0.0, 0.0, 0.3, ("vector",))
+-            ],
+-            entities=[{"id": "E1", "name": "flood insurance policy", "labels": ["Policy"], "source_chunk_id": "C-FEMA"}],
+-            claims=[{"id": "CLM-1", "statement": "Flood insurance helps families.", "subject_entity_id": "E1", "source_chunk_id": "C-FEMA"}],
+-            evidence=[{"id": "EV-1", "claim_id": "CLM-1", "chunk_id": "C-FEMA", "text": "Flood insurance from FEMA helps families.", "supports": True}],
+-            sources=[{"id": "DOC-FEMA", "title": "Floods", "jurisdiction": "United States"}],
+-            context_metadata={"conflicting_evidence_ids": [], "omitted_evidence_count": 0},
+-            component_statuses={"vector": "ok", "keyword": "ok", "graph": "ok"},
+-        )
+-        assert cov.recommended_retrieval_status == "insufficient_evidence"
+-        assert cov.conclusion_readiness != "ready_for_synthesis"

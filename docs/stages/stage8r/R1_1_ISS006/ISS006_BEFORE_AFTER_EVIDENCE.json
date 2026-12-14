@@ -1,0 +1,150 @@
+{
+  "issue_id": "ISS-006",
+  "title": "Multi-Evidence Preservation and End-to-End Provenance Integrity",
+  "fixture_identity": "synthetic_iss006_phase_c_perandoor_canal_repro_v1",
+  "dataset_origin": "SYNTHETIC_CONTROLLED_TEST_FIXTURE (explicitly isolated from operational Neo4j AuraDB d6cee752)",
+  "execution_mode": "offline_in_memory_controlled_connection_and_fastapi_testclient",
+  "input_summary": {
+    "claims": [
+      {
+        "id": "C001",
+        "statement": "Perandoor Canal widening budget status is documented across official records.",
+        "subject_entity_id": "ENT-CANAL",
+        "source_chunk_id": "CHK-D001-P05"
+      }
+    ],
+    "input_evidence_ids": ["E001", "E002", "E003"],
+    "distinct_input_evidence_count": 3,
+    "source_documents": ["D001", "D002", "D003"],
+    "source_pages": [5, 12, 3],
+    "includes_corroborating_and_contradictory": true
+  },
+  "before_correction": {
+    "source_state": "src/retrieval/context_builder.py SHA256 3aae862123316d4e9311be4b5e97ae366a3480dc6f9c704ec4fef76d7fe83ecf",
+    "retained_claim_ids": ["C001"],
+    "retained_evidence_ids": ["E001"],
+    "missing_evidence_ids": ["E002", "E003"],
+    "loss_pct": 66.67,
+    "context_metadata_available": false,
+    "warnings_on_omission": [],
+    "retained_evidence_records": [
+      {
+        "id": "E001",
+        "claim_id": "C001",
+        "chunk_id": "CHK-D001-P05",
+        "text": "Perandoor Canal widening received approved budget of INR 12 crore in FY 2024-25.",
+        "supports": true,
+        "document_id": "D001",
+        "page_number": 5,
+        "source_path": "synthetic/d001.pdf",
+        "source_title": "Synthetic Doc D001",
+        "evidence_span": [16, 96]
+      }
+    ]
+  },
+  "after_correction": {
+    "retained_claim_ids": ["C001"],
+    "retained_evidence_ids": ["E001", "E002", "E003"],
+    "missing_evidence_ids": [],
+    "loss_pct": 0.0,
+    "claims": [
+      {
+        "id": "C001",
+        "statement": "Perandoor Canal widening budget status is documented across official records.",
+        "subject_entity_id": "ENT-CANAL",
+        "source_chunk_id": "CHK-D001-P05",
+        "confidence": 0.9,
+        "document_id": "D001",
+        "page_number": 5,
+        "source_path": "synthetic/d001.pdf",
+        "source_title": "Synthetic Doc D001",
+        "evidence_ids": ["E001", "E002", "E003"],
+        "evidence_count": 3,
+        "omitted_evidence_count": 0
+      }
+    ],
+    "retained_evidence_records": [
+      {
+        "id": "E001",
+        "claim_id": "C001",
+        "claim_ids": ["C001"],
+        "chunk_id": "CHK-D001-P05",
+        "text": "Perandoor Canal widening received approved budget of INR 12 crore in FY 2024-25.",
+        "supports": true,
+        "document_id": "D001",
+        "page_number": 5,
+        "source_path": "synthetic/d001.pdf",
+        "source_title": "Synthetic Doc D001",
+        "evidence_span": [16, 96]
+      },
+      {
+        "id": "E002",
+        "claim_id": "C001",
+        "claim_ids": ["C001"],
+        "chunk_id": "CHK-D002-P12",
+        "text": "State review confirms Perandoor Canal widening received approved budget of INR 12 crore.",
+        "supports": true,
+        "document_id": "D002",
+        "page_number": 12,
+        "source_path": "synthetic/d002.pdf",
+        "source_title": "Synthetic Doc D002",
+        "evidence_span": [16, 104]
+      },
+      {
+        "id": "E003",
+        "claim_id": "C001",
+        "claim_ids": ["C001"],
+        "chunk_id": "CHK-D003-P03",
+        "text": "Audit note states Perandoor Canal widening funds remain pending approval and revised to INR 9 crore.",
+        "supports": false,
+        "document_id": "D003",
+        "page_number": 3,
+        "source_path": "synthetic/d003.pdf",
+        "source_title": "Synthetic Doc D003",
+        "evidence_span": [16, 116]
+      }
+    ],
+    "context_metadata": {
+      "input_evidence_count": 3,
+      "distinct_evidence_count": 3,
+      "retained_evidence_count": 3,
+      "deduplicated_evidence_count": 0,
+      "omitted_evidence_count": 0,
+      "omitted_evidence_ids": [],
+      "conflicting_evidence_ids": [],
+      "malformed_evidence_count": 0,
+      "claims_omitted_count": 0,
+      "evidence_truncated": false,
+      "truncation_reasons": [],
+      "limits": {
+        "max_entities": 25,
+        "max_relationships": 25,
+        "max_claims": 15,
+        "max_evidence": 15,
+        "max_total_chars": 12000
+      }
+    }
+  },
+  "additional_verified_behaviors": {
+    "exact_duplicate_handling_w5": {
+      "input_evidence_count": 50,
+      "distinct_input_count": 10,
+      "deduplicated_evidence_count": 40,
+      "retained_evidence_count": 10
+    },
+    "budget_omission_tracking_w7_max_evidence_10": {
+      "input_evidence_count": 30,
+      "retained_evidence_count": 10,
+      "omitted_evidence_count": 20,
+      "truncation_reasons": ["max_evidence"]
+    },
+    "shared_evidence_w6_3claims_5shared_ev": {
+      "input_rows": 15,
+      "distinct_evidence_count": 5,
+      "deduplicated_evidence_count": 10,
+      "retained_claims": 3,
+      "retained_evidence": 5
+    },
+    "live_auradb_dataset_limitation": "Operational AuraDB d6cee752 persists 6 Claims and 6 Evidence with max_evidence_per_claim=1 (multi-evidence live graph cardinality cannot be verified against AuraDB without forbidden writes; offline controlled fixture validated instead)."
+  }
+}

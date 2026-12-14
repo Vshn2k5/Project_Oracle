@@ -1,0 +1,168 @@
+{
+  "pre_targeted_closure": {
+    "r22_r01": {
+      "normalize_default": [
+        true,
+        "supports"
+      ],
+      "evidence_default_supports": true,
+      "link_claim_to_evidence_default_params": {
+        "source_id": "CL1",
+        "target_id": "EV1",
+        "supports": true,
+        "polarity": "supports"
+      }
+    },
+    "r22_r02": {
+      "False|'supports'": [
+        false,
+        "uncertain"
+      ],
+      "True|'contradicts'": [
+        null,
+        "uncertain"
+      ],
+      "True|'invented'": [
+        true,
+        "supports"
+      ],
+      "False|'invented'": [
+        false,
+        "contradicts"
+      ],
+      "None|'invented'": null,
+      "None|'missing'": [
+        null,
+        "missing"
+      ]
+    },
+    "r22_r03": {
+      "has_risk_cypher_has_label_predicate": false,
+      "link_claim_entity_has_domain_filter": false
+    },
+    "r22_r04": {
+      "supp_batch_preserves_order_conflict": false,
+      "supp_batch_items_count": 2,
+      "link_claim_ev_unconditional_set": true
+    },
+    "r22_r05": {
+      "unrelated_claims_potential_conflict_detected": true,
+      "unrelated_claims_readiness": "conflict_unresolved_do_not_conclude"
+    }
+  },
+  "post_targeted_closure": {
+    "r22_r01": {
+      "normalize_default": [
+        null,
+        "missing"
+      ],
+      "evidence_default_supports": null,
+      "link_claim_to_evidence_default_params": {
+        "source_id": "CL1",
+        "target_id": "EV1",
+        "supports": null,
+        "polarity": "missing",
+        "allow_overwrite": false
+      }
+    },
+    "r22_r02": {
+      "False|'supports'": [
+        null,
+        "uncertain"
+      ],
+      "True|'contradicts'": [
+        null,
+        "uncertain"
+      ],
+      "True|'invented'": [
+        null,
+        "uncertain"
+      ],
+      "False|'invented'": [
+        null,
+        "uncertain"
+      ],
+      "None|'invented'": [
+        null,
+        "uncertain"
+      ],
+      "None|'missing'": [
+        null,
+        "missing"
+      ]
+    },
+    "r22_r03": {
+      "has_risk_cypher_has_label_predicate": true,
+      "link_claim_entity_has_domain_filter": true
+    },
+    "r22_r04": {
+      "supp_batch_preserves_order_conflict": true,
+      "link_claim_ev_order_independent_case": true
+    },
+    "r22_r05": {
+      "unrelated_claims_potential_conflict_detected": false,
+      "unrelated_claims_readiness": "ready_for_synthesis",
+      "warnings": [
+        "Background claim(s) ['CL-B'] carry contradicting polarity unrelated to primary query targets."
+      ]
+    }
+  },
+  "file_hashes": {
+    "pre_tc": {
+      "src/models/knowledge_graph.py": "c51a471f627f22250d208ab3d30bff6722e1b2b8c885eadea6028fbef3a9dbdb",
+      "src/knowledge_graph/repository.py": "6ae32a7bdf2be3c48fd2664fdc6a530beb0c52a2373cf80ddeebe9e1550ddf16",
+      "src/ingestion/orchestrator.py": "a866f24d8f2bf771d4540cb0ae9528648ff58daa9a20a865990ae5b8cda33815",
+      "src/ingestion/controlled.py": "57b559e0e26c01bff6f8fce9a085dbae2d566a21f05b1fe9b6caf39af00d9ebd",
+      "src/retrieval/context_builder.py": "1309493825d8385d56a0ce5a12ce60338646f449174b0ba85e2cfb315e1f86b9",
+      "src/retrieval/pipeline.py": "b7047a5f45fdc89db65b050d08e6fd0436fbd68ba2b75238cbc99ca27b292ba6",
+      "src/retrieval/applicability.py": "af991279196be8296202ea12eb7646ee685f81259b610aa6d64f9bb918d7f593"
+    },
+    "post_tc": {
+      "src/models/knowledge_graph.py": "a4452aec92a9ee07a5b913559e3089994b1314f4479e808a1c58ecefaa73db61",
+      "src/knowledge_graph/repository.py": "2df5f63ea376d1bb41eebdfb348be05e26da7edbf9b4aeacf420c6d00563edaa",
+      "src/ingestion/orchestrator.py": "68fb0e52faf2ba5f5dc3c68c2f22a499bc3ee8d3cd9f3d76fa44545bbe089992",
+      "src/ingestion/controlled.py": "7fe2272a0528c5ceeb827ef72d05858082ab5e39548c440f2e72ed867c6e454c",
+      "src/retrieval/context_builder.py": "d6243d27425eec171320b0e05f90f62d43096518d213fbfe4b8d5a7bd5675ace",
+      "src/retrieval/pipeline.py": "ce8588d0028ae4d07b60a2b3695d75fa16be6d0053582b69f6e086d318c5af14",
+      "src/retrieval/applicability.py": "bcdf8e09210100350882822d745d693f95022269539af832064a4f99893421ed",
+      "tests/test_r2_2_targeted_closure.py": "e0f2ca17662620d3f759e9900247a03458e56deff997759053ac9bff2f77ab84"
+    },
+    "changed_production_files": [
+      "src/ingestion/controlled.py",
+      "src/ingestion/orchestrator.py",
+      "src/knowledge_graph/repository.py",
+      "src/models/knowledge_graph.py",
+      "src/retrieval/applicability.py",
+      "src/retrieval/context_builder.py",
+      "src/retrieval/pipeline.py"
+    ],
+    "added_test_files": [
+      "tests/test_r2_2_targeted_closure.py"
+    ],
+    "rollback_isolated_verification": {
+      "status": "PASS",
+      "git_apply_exit_code": 0,
+      "verified_restored_file_count": 7,
+      "deleted_new_test_file_confirmed": true,
+      "patch_bytes": 88441
+    }
+  },
+  "live_auradb_invariance": {
+    "instance_id": "d6cee752",
+    "database": "d6cee752",
+    "nodes": 32,
+    "relationships": 48,
+    "indexes": 17,
+    "mutated": false
+  },
+  "verification_summary": {
+    "targeted_closure_new_tests_passed": 29,
+    "r22_and_tc_combined_passed": 54,
+    "offline_suite_total_passed": 642,
+    "offline_suite_deselected_integration": 18,
+    "live_readonly_tests_passed": 5,
+    "live_mutating_tests_withheld": 13,
+    "frontend_node_tests_passed": 16,
+    "frontend_tsc_exit_code": 0
+  }
+}

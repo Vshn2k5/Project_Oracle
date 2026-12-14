@@ -1,0 +1,439 @@
+{
+  "audit_metadata": {
+    "audit_id": "ORACLE-AUDIT-2026-12-06",
+    "audit_timestamp": "2026-12-06T21:18:31+05:30",
+    "audit_mode": "STRICT_AUDIT_ONLY_NON_DESTRUCTIVE",
+    "project_name": "Project Oracle",
+    "project_title": "A Neuro-Symbolic GraphRAG-Based Multi-Agent Decision Support Framework for Urban Flood Disaster Preparedness and Infrastructure Planning",
+    "repositories_audited": [
+      "D:\\Project_new\\Project",
+      "D:\\Project_new\\ORACLE-Dataset"
+    ],
+    "deliverables_directory": "docs/audit/2026-12-06/",
+    "authoritative_rule": "Source code, database telemetry, and runtime verification take precedence over documentation"
+  },
+  "repository_snapshot": {
+    "os": "Microsoft Windows NT 10.0.26320.0",
+    "python_version": "3.13.14",
+    "node_version": "v24.18.0",
+    "npm_version": "12.0.2",
+    "main_repo": {
+      "path": "D:\\Project_new\\Project",
+      "git_branch": "main",
+      "git_commit": "2cf8ebe187634cade2614a403815c6330c2f9ee6",
+      "initial_git_porcelain_entries": 84,
+      "installed_key_packages": {
+        "fastapi": "0.165.1",
+        "uvicorn": "0.55.0",
+        "neo4j": "6.2.0",
+        "pydantic": "2.13.4",
+        "sentence-transformers": "6.0.0",
+        "torch": "2.13.0",
+        "pymupdf": "1.28.2",
+        "pytest": "9.1.1",
+        "httpx": "0.28.1",
+        "google-genai": "3.7.0",
+        "tenacity": "9.1.4",
+        "numpy": "2.5.2",
+        "scikit-learn": "1.9.0"
+      },
+      "missing_expected_packages": [
+        "langgraph",
+        "langchain",
+        "langchain-core",
+        "openai",
+        "pdfplumber",
+        "pydantic-settings",
+        "pytest-cov",
+        "pyrefly"
+      ],
+      "frontend_stack": {
+        "react": "19.2.8",
+        "typescript": "~6.0.2",
+        "vite": "8.3.0",
+        "tailwind": "3.4.17",
+        "@xyflow/react": "12.12.0",
+        "axios": "1.20.0",
+        "oxlint": "1.81.0",
+        "source_file_count_gt": 80
+      }
+    },
+    "dataset_repo": {
+      "path": "D:\\Project_new\\ORACLE-Dataset",
+      "git_tracked": false,
+      "python_scripts": 17,
+      "catalog_targets": 20,
+      "downloaded_pdfs": 10,
+      "downloaded_bytes": 97135579,
+      "downloaded_pages": 1683,
+      "approved_pilot_batches": 10,
+      "approved_pilot_pages": 67,
+      "approved_pilot_sources": 5,
+      "cached_embeddings": 142,
+      "cached_extractions": 0,
+      "auradb_indexed_dataset_docs": 0,
+      "missing_external_binaries": [
+        "tesseract",
+        "ocrmypdf",
+        "docling",
+        "qgis_process",
+        "geopandas",
+        "rasterio"
+      ]
+    },
+    "live_database": {
+      "provider": "Neo4j AuraDB Free",
+      "instance_id": "d6cee752",
+      "database": "d6cee752",
+      "uri_scheme": "neo4j+s",
+      "connected": true,
+      "ready": true,
+      "constraints_count": 11,
+      "indexes_count": 17,
+      "vector_index": "chunk_embedding (384-D, COSINE, ONLINE)",
+      "fulltext_index": "chunk_text_index (ONLINE)",
+      "nodes_total": 32,
+      "relationships_total": 48,
+      "nodes_by_label": {
+        "Infrastructure": 8,
+        "Claim": 6,
+        "Evidence": 6,
+        "Zone": 4,
+        "Chunk": 3,
+        "Risk": 2,
+        "Document": 1,
+        "Mitigation": 1,
+        "Policy": 1,
+        "Budget": 0,
+        "Project": 0
+      },
+      "relationships_by_type": {
+        "MENTIONS": 22,
+        "ABOUT": 6,
+        "DERIVED_FROM": 6,
+        "SUPPORTED_BY": 6,
+        "CONTAINS": 3,
+        "HAS_RISK": 3,
+        "AFFECTS": 2,
+        "REQUIRES": 0,
+        "FUNDS": 0,
+        "ALLOCATES": 0,
+        "LOCATED_IN": 0,
+        "ADDRESSES": 0,
+        "REGULATES": 0,
+        "APPLIES_TO": 0
+      },
+      "persisted_documents": [
+        {
+          "document_id": "DOC-47556119c8318226",
+          "title": "Floods",
+          "source_path": "data/raw/Floods.pdf",
+          "document_type": "pdf_fixture_controlled",
+          "chunk_count": 3,
+          "pages": [3, 4, 10],
+          "domain_origin": "US NOAA/FEMA informational brochure (FixtureReplayLLMProvider)"
+        }
+      ],
+      "kochi_ernakulam_documents_indexed": 0,
+      "integrity_anomalies": {
+        "orphans": 0,
+        "duplicate_entities": 0,
+        "entities_without_chunk": 0,
+        "relationships_without_provenance": 0,
+        "claims_without_evidence": 0
+      }
+    },
+    "llm_infrastructure": {
+      "model_name": "sanskar003/Qwen3.5-9B-AWQ",
+      "base_model": "Qwen/Qwen3.5-9B",
+      "architecture": "Qwen3_5ForConditionalGeneration",
+      "parameter_count_label": "9B (from model metadata, not inferred from file size)",
+      "quantization": "AWQ W4A16 compressed-tensors group_size=128",
+      "model_file_bytes": 8570151899,
+      "serving_runtime": "vllm==0.29.0 / torch==2.13.0+cu132 / Python 3.12.3 in Google Colab Tesla T4 (15360 MiB VRAM)",
+      "configured_context_window": 2048,
+      "max_num_seqs": 8,
+      "gpu_memory_utilization": 0.8,
+      "live_status_today": "offline_frozen_localhost_only",
+      "backend_network_bridge_present": false
+    }
+  },
+  "component_statuses": [
+    {
+      "component_id": "C01",
+      "name": "Project foundation and configuration",
+      "weight_pct": 5.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 72.5,
+      "operational_pct": 67.5,
+      "evidence_classification": "Test verified",
+      "confidence": "High",
+      "main_gap": "Flood-domain coupling across 7+ modules; 44 hidden Pyrefly strict diagnostics"
+    },
+    {
+      "component_id": "C02",
+      "name": "Dataset engineering and document processing",
+      "weight_pct": 12.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 70.0,
+      "operational_pct": 46.0,
+      "evidence_classification": "Runtime verified",
+      "confidence": "High",
+      "main_gap": "Missing OCR/GIS tools (135 scanned pages), 10 Kochi sources unacquired, 0 pilot batches indexed in DB"
+    },
+    {
+      "component_id": "C03",
+      "name": "Knowledge extraction and Knowledge Graph",
+      "weight_pct": 13.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 66.0,
+      "operational_pct": 47.0,
+      "evidence_classification": "Runtime verified",
+      "confidence": "High",
+      "main_gap": "AuraDB contains only 32 nodes / 3 US FEMA fixture chunks; 0 Kochi docs, 0 Budget/Project nodes"
+    },
+    {
+      "component_id": "C04",
+      "name": "GraphRAG and hybrid retrieval",
+      "weight_pct": 15.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 63.0,
+      "operational_pct": 54.0,
+      "evidence_classification": "Runtime verified",
+      "confidence": "High",
+      "main_gap": "ContextBuilder 1-evidence truncation (ISS-006), fusion single-hit inflation (ISS-007), 105s cold start, no global community/cross-doc retrieval"
+    },
+    {
+      "component_id": "C05",
+      "name": "Multi-agent reasoning and debate",
+      "weight_pct": 15.0,
+      "status": "NOT IMPLEMENTED",
+      "implementation_pct": 0.0,
+      "operational_pct": 0.0,
+      "evidence_classification": "Static code verified",
+      "confidence": "High",
+      "main_gap": "0 specialist agents, 0 LangGraph router/orchestrator, 0 Debate Manager, 0 Decision Mediator"
+    },
+    {
+      "component_id": "C06",
+      "name": "Symbolic verification and explainability",
+      "weight_pct": 12.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 35.0,
+      "operational_pct": 28.75,
+      "evidence_classification": "Static code verified",
+      "confidence": "High",
+      "main_gap": "Offline extraction gate only; zero online Cypher claim validation, budget/policy constraint checking, or contradiction resolution"
+    },
+    {
+      "component_id": "C07",
+      "name": "Backend and API integration",
+      "weight_pct": 7.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 48.75,
+      "operational_pct": 47.5,
+      "evidence_classification": "Runtime verified",
+      "confidence": "High",
+      "main_gap": "Missing /decisions/query, /agents/runs/{id}, /auth/*, /history/*; zero auth/rate limiting; 43s degraded startup stall"
+    },
+    {
+      "component_id": "C08",
+      "name": "Frontend and user experience",
+      "weight_pct": 6.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 55.0,
+      "operational_pct": 43.75,
+      "evidence_classification": "Test verified",
+      "confidence": "High",
+      "main_gap": "AskOracle Agent/Mediator UI unavailable, History uses mock data, Login bypassed, 12 oxlint warnings"
+    },
+    {
+      "component_id": "C09",
+      "name": "LLM infrastructure and optimization",
+      "weight_pct": 5.0,
+      "status": "BLOCKED",
+      "implementation_pct": 45.0,
+      "operational_pct": 15.0,
+      "evidence_classification": "Documentation only",
+      "confidence": "Medium",
+      "main_gap": "Colab vLLM frozen & localhost-only; no backend bridge; 366.6s cold start, 2048 context limit"
+    },
+    {
+      "component_id": "C10",
+      "name": "Testing and research validation",
+      "weight_pct": 7.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 40.0,
+      "operational_pct": 33.75,
+      "evidence_classification": "Test verified",
+      "confidence": "High",
+      "main_gap": "Strong offline tests (255 pass) but zero ground-truth eval dataset, zero coverage metrics, zero 6-way ablation"
+    },
+    {
+      "component_id": "C11",
+      "name": "Deployment, security and documentation",
+      "weight_pct": 3.0,
+      "status": "PARTIALLY IMPLEMENTED",
+      "implementation_pct": 43.75,
+      "operational_pct": 40.0,
+      "evidence_classification": "Runtime verified",
+      "confidence": "High",
+      "main_gap": "No Docker/CI/CD, stale README.md at Stage 1, uncommitted logs/zips in Git"
+    }
+  ],
+  "completion_scores": {
+    "scoring_methodology": "Requirement-based weighted scoring across 47 atomic requirements (Section 23 provisional weights)",
+    "total_requirements": 47,
+    "weighted_implementation_completion_pct": 47.33,
+    "verified_operational_completion_pct": 36.82,
+    "operational_completion_lower_bound_pct": 34.94,
+    "operational_completion_upper_bound_pct": 42.20,
+    "integration_readiness_pct": 42.0,
+    "test_and_evaluation_readiness_pct": 33.75,
+    "academic_demonstration_readiness_pct": 40.0,
+    "research_validation_readiness_pct": 15.0,
+    "production_readiness_pct": 25.0,
+    "production_release_gates_passed": "0 / 8"
+  },
+  "evidence_coverage": {
+    "partially_unevaluated_requirements_count": 5,
+    "partially_unevaluated_requirements_ids": [
+      "REQ-02.5",
+      "REQ-03.3",
+      "REQ-04.5",
+      "REQ-09.1",
+      "REQ-09.2"
+    ],
+    "unevaluated_pct_by_count": 10.64,
+    "unevaluated_pct_by_weight": 10.50,
+    "live_llm_runtime_verified_today": false,
+    "retrieval_accuracy_measured": false,
+    "code_coverage_measured": false
+  },
+  "test_statistics": {
+    "execution_date": "2026-12-06",
+    "total_discovered": 266,
+    "total_executed": 255,
+    "passed": 255,
+    "failed": 0,
+    "skipped": 0,
+    "intentionally_withheld_mutating_db": 11,
+    "project_offline_passed": 245,
+    "project_offline_duration_s": 109.57,
+    "project_live_readonly_db_passed": 7,
+    "project_live_readonly_db_duration_s": 51.18,
+    "oracle_dataset_passed": 3,
+    "oracle_dataset_duration_s": 35.02,
+    "line_coverage_pct": null,
+    "coverage_note": "pytest-cov not installed in Project/.venv",
+    "frontend_tsc_errors": 0,
+    "frontend_oxlint_errors": 0,
+    "frontend_oxlint_warnings": 12,
+    "frontend_files_linted": 106,
+    "pyrefly_cli_available": false,
+    "e2e_scenarios": {
+      "total": 18,
+      "pass": 8,
+      "partial_or_inconclusive": 5,
+      "fail": 5
+    }
+  },
+  "performance_results": {
+    "measurement_date": "2026-12-06",
+    "note": "Measured against live Neo4j AuraDB d6cee752 (32 nodes, 48 rels) with CPU all-MiniLM-L6-v2 embeddings; LLM offline/not invoked.",
+    "cold_startup_ms": {
+      "settings_ms": 13.72,
+      "neo4j_startup_verify_ms": 1777.31,
+      "entity_resolver_refresh_ms": 400.94,
+      "embedder_model_load_ms": 102263.67,
+      "embedder_warmup_ms": 574.58,
+      "total_cold_startup_ms": 105030.24,
+      "previous_stage8_cold_startup_s": 49.34,
+      "warm_app_init_with_loaded_embedder_ms": 5483.33
+    },
+    "warm_retrieval_only_N10_ms": {
+      "sample_size": 10,
+      "min": 1399.78,
+      "median": 1718.29,
+      "mean": 1724.88,
+      "p95": 2069.22,
+      "max": 2069.22,
+      "p99": null,
+      "component_means": {
+        "entity_resolution_and_analysis_ms": 0.52,
+        "vector_ms": 463.64,
+        "keyword_ms": 376.92,
+        "graph_ms": 440.11,
+        "fusion_ms": 0.13,
+        "context_builder_ms": 433.66,
+        "pipeline_total_ms": 1715.07
+      }
+    },
+    "concurrent_4_threads": {
+      "wall_total_ms": 3348.37,
+      "http_200_count": 4,
+      "individual_latencies_ms": [3062.75, 3186.51, 2270.87, 3339.93]
+    },
+    "degraded_db_startup_ms": 42997.8,
+    "large_pdf_benchmark_358_pages_s": {
+      "pdf_inspection_s": 9.8232,
+      "native_extraction_s": 1.6329,
+      "optimized_chunking_s": 0.3771,
+      "embedding_first_pass_s": 52.8290,
+      "embedding_cached_rerun_s": 1.0546,
+      "optimized_chunks": 649,
+      "baseline_chunks": 893,
+      "peak_ram_mib": 5.18
+    },
+    "historical_colab_t4_vllm_unverified_today": {
+      "cold_vllm_startup_s": 366.6,
+      "earlier_drive_fuse_cold_start_s": 698.0,
+      "vram_used_mib": 10133,
+      "vram_total_mib": 15360,
+      "nl_completion_s": "0.63-1.47",
+      "structured_extraction_s": "13.69-29.37",
+      "token_throughput_tok_s": "32-35 (estimated from Cell [19] logs)"
+    },
+    "live_end_to_end_multi_agent_latency_ms": null,
+    "retrieval_accuracy_pct": null
+  },
+  "critical_issues": [
+    {"issue_id": "ISS-001", "severity": "P0", "title": "Multi-agent reasoning orchestration and debate completely unimplemented"},
+    {"issue_id": "ISS-002", "severity": "P0", "title": "Online neuro-symbolic verification and constraint checking missing"},
+    {"issue_id": "ISS-003", "severity": "P0", "title": "Live AuraDB contains only 32 nodes from 1 US FEMA brochure (0 Kochi corpus)"},
+    {"issue_id": "ISS-004", "severity": "P0", "title": "Remote Colab Qwen vLLM server offline localhost-only and context/speed constrained"},
+    {"issue_id": "ISS-005", "severity": "P0", "title": "Ground-truth evaluation benchmark dataset metrics harness and 6-way ablation missing"}
+  ],
+  "remaining_tasks": [
+    {"task_id": "RM-01", "priority": "P0", "category": "E/D", "title": "Stabilize remote LLM serving and expose authenticated API bridge to FastAPI"},
+    {"task_id": "RM-02", "priority": "P0", "category": "B/D", "title": "Extract and ingest 10 approved Kochi/Ernakulam pilot PDF batches (67 pages) into AuraDB"},
+    {"task_id": "RM-03", "priority": "P0", "category": "F", "title": "Implement 5 specialist agents, LangGraph router, 1-2 round debate, and Decision Mediator"},
+    {"task_id": "RM-04", "priority": "P0", "category": "F", "title": "Implement online Cypher claim verification, budget/policy constraint checks, and contradiction detector"},
+    {"task_id": "RM-05", "priority": "P1", "category": "C", "title": "Fix ContextBuilder multi-evidence truncation (ISS-006) and Fusion single-hit inflation (ISS-007)"},
+    {"task_id": "RM-06", "priority": "P1", "category": "E", "title": "Fix 43s EntityResolver degraded-mode startup stall and optimize Cypher round-trips/local model load"},
+    {"task_id": "RM-07", "priority": "P1", "category": "D", "title": "Expose /decisions/query, /agents/runs/{id}, and history endpoints; wire AskOracle UI panels"},
+    {"task_id": "RM-08", "priority": "P0", "category": "H", "title": "Build 40-60 Kochi ground-truth QA evaluation benchmark and run 6-way ablation study"}
+  ],
+  "readiness_assessments": {
+    "implementation_completion": {"score_or_status": "47.33%", "confidence": "High"},
+    "verified_operational_completion": {"score_or_status": "36.82% (bounds 34.94%-42.20%)", "confidence": "High"},
+    "architecture_integration": {"score_or_status": "42% / PARTIAL", "confidence": "High"},
+    "dataset_readiness": {"score_or_status": "46.0% / PARTIAL (10 PDFs audited, 0 in AuraDB)", "confidence": "High"},
+    "knowledge_graph_readiness": {"score_or_status": "47.0% / NOT READY FOR CASE STUDY (32 US FEMA nodes)", "confidence": "High"},
+    "graphrag_readiness": {"score_or_status": "54.0% / PARTIAL (Retrieval works, global synthesis missing)", "confidence": "High"},
+    "multi_agent_readiness": {"score_or_status": "0.0% / NOT IMPLEMENTED", "confidence": "High"},
+    "symbolic_verification_readiness": {"score_or_status": "28.75% / OFFLINE GATE ONLY", "confidence": "High"},
+    "testing_readiness": {"score_or_status": "33.75% / UNIT STRONG, EVAL MISSING", "confidence": "High"},
+    "academic_demonstration_readiness": {"score_or_status": "40% / CONDITIONAL (Retrieval Demo Only; fails Multi-Agent/Kochi Demo)", "confidence": "High"},
+    "research_validation_readiness": {"score_or_status": "15% / NOT READY", "confidence": "High"},
+    "production_readiness": {"score_or_status": "NOT READY (0/8 Release Gates Passed)", "confidence": "High"}
+  },
+  "audit_limitations": [
+    "Google Colab Qwen3.5-9B-AWQ runtime is offline/frozen; live LLM extraction, agent reasoning, and online latency could not be measured today.",
+    "11 mutating Neo4j repository integration tests were intentionally withheld to preserve live AuraDB d6cee752.",
+    "pytest-cov is not installed in Project/.venv, leaving exact Python line/branch coverage as null.",
+    "pyrefly CLI binary is missing from system PATH; strict type-check count relies on prior IDE observation under --preset default.",
+    "No ground-truth QA evaluation dataset exists in the repository; IR precision/recall and faithfulness metrics remain unmeasured (unknown).",
+    "Tesseract/OCRmyPDF/Docling/GeoPandas/Rasterio binaries are absent, blocking verification of scanned-PDF OCR and GIS parsing."
+  ]
+}

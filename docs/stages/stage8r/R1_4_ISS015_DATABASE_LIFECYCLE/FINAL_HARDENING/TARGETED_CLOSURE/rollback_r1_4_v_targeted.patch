@@ -1,0 +1,836 @@
+diff --git a/src/knowledge_graph/connection.py b/src/knowledge_graph/connection.py
+index 0e3a3ac..39184b3 100644
+--- a/src/knowledge_graph/connection.py
++++ b/src/knowledge_graph/connection.py
+@@ -248,11 +248,9 @@ class Neo4jConnection:
+         """
+         Verify Neo4j reachability with bounded retries for transient unavailability.
+ 
+-        ``neo4j_startup_deadline_seconds`` acts as a retry-scheduling budget controlling
+-        whether additional retry sleeps or attempts begin; individual driver calls
+-        still obey Neo4j driver timeout settings (``connection_timeout``,
+-        ``connection_acquisition_timeout``, routing, DNS, and TLS handshakes) without
+-        spawning orphan background cancellation threads.
++        ``neo4j_startup_deadline_seconds`` acts as a retry-scheduling budget (an
++        in-flight attempt started before the budget expires can still wait up to
++        ``neo4j_connection_timeout_seconds`` without spawning orphan threads).
+         Authentication, TLS config, and missing-database errors fail fast.
+         """
+         self._ensure_open()
+@@ -607,8 +605,8 @@ class DatabaseLifecycleManager:
+         self._settings = settings
+         self._lock = threading.RLock()
+         self._probe_condition = threading.Condition(self._lock)
+-        self._startup_in_flight: bool = False
+-        self._active_probes: dict[tuple[str, bool], dict[str, Any]] = {}
++        self._probe_in_flight: bool = False
++        self._probe_result: DatabaseHealthStatus | None = None
+         self._connection: Neo4jConnection | None = None
+         self._managed_proxy: _ManagedLifecycleConnection | None = None
+         self._state: str = "uninitialized"
+@@ -736,115 +734,56 @@ class DatabaseLifecycleManager:
+             return True
+ 
+     def startup(self, *, verify: bool = True) -> Neo4jConnection:
+-        """
+-        Initialize (or reuse) the shared connection and optionally verify readiness.
+-
+-        Performs blocking driver creation and connectivity verification outside the
+-        lifecycle mutex while coordinating concurrent callers via ``_startup_in_flight``
+-        so unrelated operations (``shutdown``, state reads) are never starved.
+-        """
+-        with self._probe_condition:
+-            while self._startup_in_flight:
+-                self._probe_condition.wait()
++        """Initialize (or reuse) the shared connection and optionally verify readiness."""
++        with self._lock:
+             if self._state == "closed":
+                 self._generation += 1
+                 self._connection_epoch += 1
+                 self._state = "uninitialized"
+             gen = self._generation
+-            existing = (
+-                self._connection
+-                if (self._connection is not None and not self._connection.is_closed)
+-                else None
+-            )
+-            if existing is not None and not verify:
+-                return existing
+-            self._startup_in_flight = True
+             if verify:
+                 self._state = "recovering"
+ 
+-        try:
+-            if existing is None:
++            if self._connection is None or self._connection.is_closed:
+                 try:
+                     conn = Neo4jConnection(self._settings)
+                 except Exception as exc:
+-                    with self._probe_condition:
+-                        if self._generation == gen and self._state != "closed":
+-                            self._last_health_status = None
+-                            self._record_failure_locked(exc, expected_generation=gen)
++                    self._last_health_status = None
++                    self._record_failure_locked(exc, expected_generation=gen)
+                     raise
+                 if verify:
+                     try:
+                         conn.verify_connectivity()
+                     except Exception as exc:
+                         self._safe_close_connection(conn)
+-                        with self._probe_condition:
+-                            if self._generation == gen and self._state != "closed":
+-                                self._last_health_status = None
+-                                self._record_failure_locked(exc, expected_generation=gen)
+-                        raise
+-                with self._probe_condition:
+-                    if self._generation != gen or self._state == "closed":
+-                        self._safe_close_connection(conn)
+-                        raise DatabaseConnectionError(
+-                            "Database lifecycle manager was shut down during startup.",
+-                            category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                        )
+-                    if self._connection is None or self._connection.is_closed:
+-                        self._connection = conn
+-                        self._connection_epoch += 1
+-                    else:
+-                        # A concurrent verified connection won while unverified conn was created
+-                        self._safe_close_connection(conn)
+-                    if verify:
+-                        self._clear_failure_locked(expected_generation=gen)
+-                        self._last_health_status = None
+-                    return self._connection
+-
+-            # Verify existing unclosed connection outside mutex
+-            try:
+-                existing.verify_connectivity()
+-            except Exception as exc:
+-                self._safe_close_connection(existing)
+-                with self._probe_condition:
+-                    if (
+-                        self._generation == gen
+-                        and self._state != "closed"
+-                        and self._connection is existing
+-                    ):
+-                        self._connection = None
+-                        self._connection_epoch += 1
+                         self._last_health_status = None
+                         self._record_failure_locked(exc, expected_generation=gen)
+-                raise
+-
+-            with self._probe_condition:
+-                if self._generation != gen or self._state == "closed":
+-                    self._safe_close_connection(existing)
+-                    if self._connection is existing:
+-                        self._connection = None
+-                        self._connection_epoch += 1
++                        raise
++                if self._generation != gen:
++                    self._safe_close_connection(conn)
+                     raise DatabaseConnectionError(
+                         "Database lifecycle manager was shut down during startup.",
+                         category=DatabaseFailureCategory.CONNECTION_CLOSED,
+                     )
+-                if self._connection is existing:
++                self._connection = conn
++                self._connection_epoch += 1
++                if verify:
+                     self._clear_failure_locked(expected_generation=gen)
+                     self._last_health_status = None
+-                    return existing
+-                if self._connection is not None and not self._connection.is_closed:
+-                    self._safe_close_connection(existing)
+-                    self._clear_failure_locked(expected_generation=gen)
++            elif verify:
++                try:
++                    self._connection.verify_connectivity()
++                except Exception as exc:
++                    self._safe_close_connection(self._connection)
++                    self._connection = None
++                    self._connection_epoch += 1
+                     self._last_health_status = None
+-                    return self._connection
+-                self._connection = existing
+-                self._connection_epoch += 1
++                    self._record_failure_locked(exc, expected_generation=gen)
++                    raise
+                 self._clear_failure_locked(expected_generation=gen)
+                 self._last_health_status = None
+-                return existing
+-        finally:
+-            with self._probe_condition:
+-                self._startup_in_flight = False
+-                self._probe_condition.notify_all()
++
++            return self._connection
+ 
+     def get_connection(self) -> Neo4jConnection:
+         """Return the active shared connection, initializing lazily if needed."""
+@@ -888,34 +827,6 @@ class DatabaseLifecycleManager:
+             diagnostic_hint="Wait for cooldown expiry or call /api/v1/ready?force=true to re-probe.",
+         )
+ 
+-    def _closed_status(self, target_db: str, message: str) -> DatabaseHealthStatus:
+-        return DatabaseHealthStatus(
+-            connected=False,
+-            ready=False,
+-            database=target_db,
+-            uri_scheme=self._uri_scheme(),
+-            latency_ms=0.0,
+-            failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-            message=message,
+-            diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
+-        )
+-
+-    def _superseded_status(self, target_db: str, latency_ms: float = 0.0) -> DatabaseHealthStatus:
+-        if self._state == "closed":
+-            return self._closed_status(target_db, "Neo4j lifecycle manager was closed during health probe.")
+-        if self._state == "degraded":
+-            return self._cached_degraded_status_locked(target_db)
+-        return DatabaseHealthStatus(
+-            connected=False,
+-            ready=False,
+-            database=target_db,
+-            uri_scheme=self._uri_scheme(),
+-            latency_ms=latency_ms,
+-            failure_category=DatabaseFailureCategory.DRIVER_ERROR,
+-            message="Transient health probe was superseded by a concurrent lifecycle transition.",
+-            diagnostic_hint="Retry /api/v1/ready to inspect the active database connection.",
+-        )
+-
+     def health(
+         self,
+         *,
+@@ -924,54 +835,60 @@ class DatabaseLifecycleManager:
+         force: bool = False,
+     ) -> DatabaseHealthStatus:
+         """
+-        Run a non-mutating health check with parameter-keyed single-flight coalescing,
+-        cooldown reuse, generation/epoch fencing against obsolete probes and shutdown,
+-        non-blocking lock discipline during network I/O, and guaranteed probe cleanup.
++        Run a non-mutating health check with cooldown coalescing, single-flight
++        concurrent deduplication, non-blocking lock discipline during network I/O,
++        and guaranteed cleanup of unpromoted probes on any exception.
+         """
+         target_db = (database if database is not None else self._settings.neo4j_database).strip()
+         if not target_db:
+             raise ValueError("Target database name cannot be empty.")
+-        probe_key = (target_db, bool(verify_schema_indexes))
+ 
+         with self._probe_condition:
+             if self._state == "closed":
+-                return self._closed_status(target_db, "Neo4j lifecycle manager is closed.")
++                return DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                    message="Neo4j lifecycle manager is closed.",
++                    diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
++                )
+ 
+             if not force and self._state == "degraded" and self.is_in_recovery_cooldown:
+                 return self._cached_degraded_status_locked(target_db)
+ 
+-            existing_entry = self._active_probes.get(probe_key)
+-            if existing_entry is not None:
+-                while not existing_entry["done"]:
++            if self._probe_in_flight:
++                while self._probe_in_flight:
+                     self._probe_condition.wait()
+-                if self._state == "closed" or self._generation != existing_entry["gen"]:
+-                    return self._closed_status(
+-                        target_db,
+-                        "Neo4j lifecycle manager was closed during health probe.",
++                if self._probe_result is not None:
++                    return self._probe_result
++                if self._state == "closed":
++                    return DatabaseHealthStatus(
++                        connected=False,
++                        ready=False,
++                        database=target_db,
++                        uri_scheme=self._uri_scheme(),
++                        latency_ms=0.0,
++                        failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                        message="Neo4j lifecycle manager is closed.",
++                        diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
+                     )
+-                if existing_entry["superseded"]:
+-                    return self._superseded_status(target_db)
+-                if existing_entry["exc"] is not None:
+-                    raise existing_entry["exc"]
+-                return existing_entry["result"]
++                if not force and self._state == "degraded" and self.is_in_recovery_cooldown:
++                    return self._cached_degraded_status_locked(target_db)
+ 
++            self._probe_in_flight = True
++            self._probe_result = None
+             gen = self._generation
+-            start_epoch = self._connection_epoch
+             active_conn = (
+                 self._connection
+                 if (self._connection is not None and not self._connection.is_closed)
+                 else None
+             )
+-            entry: dict[str, Any] = {
+-                "gen": gen,
+-                "start_epoch": start_epoch,
+-                "done": False,
+-                "result": None,
+-                "exc": None,
+-                "superseded": False,
+-            }
+-            self._active_probes[probe_key] = entry
++            active_epoch = self._connection_epoch
+ 
++        status_result: DatabaseHealthStatus | None = None
+         try:
+             if active_conn is not None:
+                 try:
+@@ -984,66 +901,55 @@ class DatabaseLifecycleManager:
+                         exc,
+                         failed_connection=active_conn,
+                         expected_generation=gen,
+-                        expected_epoch=start_epoch,
++                        expected_epoch=active_epoch,
+                     )
+-                    with self._probe_condition:
+-                        entry["exc"] = exc
+                     raise
+ 
+-                with self._probe_condition:
+-                    if self._state == "closed" or self._generation != gen:
+-                        res = self._closed_status(
+-                            target_db,
+-                            "Neo4j lifecycle manager was closed during health probe.",
+-                        )
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-                    if self._connection is not active_conn or self._connection_epoch != start_epoch:
+-                        res = self._superseded_status(target_db, status.latency_ms)
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-                    if status.connected:
+-                        self._clear_failure_locked(expected_generation=gen)
+-                        self._last_health_status = status
+-                        self._last_health_monotonic = time.monotonic()
+-                    else:
+-                        self._safe_close_connection(active_conn)
+-                        self._connection = None
+-                        self._connection_epoch += 1
+-                        self._last_failure_category = status.failure_category
+-                        self._last_error = status.message
+-                        self._last_failure_monotonic = time.monotonic()
+-                        self._last_health_status = status
+-                        self._last_health_monotonic = time.monotonic()
+-                        self._state = "degraded"
+-                    entry["result"] = status
+-                    return status
++                with self._lock:
++                    if (
++                        self._generation == gen
++                        and self._connection is active_conn
++                        and self._state != "closed"
++                    ):
++                        if status.connected:
++                            self._clear_failure_locked(expected_generation=gen)
++                            self._last_health_status = status
++                            self._last_health_monotonic = time.monotonic()
++                        else:
++                            self._safe_close_connection(active_conn)
++                            self._connection = None
++                            self._connection_epoch += 1
++                            self._last_failure_category = status.failure_category
++                            self._last_error = status.message
++                            self._last_failure_monotonic = time.monotonic()
++                            self._last_health_status = status
++                            self._last_health_monotonic = time.monotonic()
++                            self._state = "degraded"
++                status_result = status
++                return status
+ 
+             try:
+                 probe = Neo4jConnection(self._settings)
+             except Exception as exc:
+-                with self._probe_condition:
+-                    if self._state == "closed" or self._generation != gen:
+-                        res = self._closed_status(
+-                            target_db,
+-                            "Neo4j lifecycle manager was closed during health probe.",
+-                        )
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-                    if self._connection_epoch != start_epoch or self._startup_in_flight:
+-                        res = self._superseded_status(target_db)
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-                    self._record_failure_locked(exc, expected_generation=gen)
+-                    res = self._cached_degraded_status_locked(target_db)
+-                    self._last_health_status = res
+-                    self._last_health_monotonic = time.monotonic()
+-                    entry["result"] = res
+-                    return res
++                with self._lock:
++                    if self._generation == gen and self._state != "closed":
++                        self._record_failure_locked(exc, expected_generation=gen)
++                        status_result = self._cached_degraded_status_locked(target_db)
++                        self._last_health_status = status_result
++                        self._last_health_monotonic = time.monotonic()
++                        return status_result
++                category, hint = _classify_connection_error(exc, self._settings)
++                status_result = DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=category,
++                    message=_sanitize_error_text(exc, self._settings),
++                    diagnostic_hint=hint,
++                )
++                return status_result
+ 
+             promoted = False
+             try:
+@@ -1051,64 +957,45 @@ class DatabaseLifecycleManager:
+                     database=target_db,
+                     verify_schema_indexes=verify_schema_indexes,
+                 )
+-                with self._probe_condition:
+-                    if self._state == "closed" or self._generation != gen:
+-                        res = self._closed_status(
+-                            target_db,
+-                            "Neo4j lifecycle manager was closed during health probe.",
+-                        )
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-
++                with self._lock:
+                     if (
+-                        self._connection_epoch != start_epoch
+-                        or (self._connection is not None and not self._connection.is_closed)
+-                        or self._startup_in_flight
++                        status.connected
++                        and self._generation == gen
++                        and self._state != "closed"
++                        and (self._connection is None or self._connection.is_closed)
+                     ):
+-                        # Obsolete probe result (success OR failure): reject without altering active state.
+-                        res = self._superseded_status(target_db, status.latency_ms)
+-                        entry["superseded"] = True
+-                        entry["result"] = res
+-                        return res
+-
+-                    if status.connected:
+                         self._connection = probe
+                         self._connection_epoch += 1
+                         self._clear_failure_locked(expected_generation=gen)
+                         self._last_health_status = status
+                         self._last_health_monotonic = time.monotonic()
+                         promoted = True
+-                    else:
++                    elif (
++                        not status.connected
++                        and self._generation == gen
++                        and self._state != "closed"
++                    ):
+                         self._last_failure_category = status.failure_category
+                         self._last_error = status.message
+                         self._last_failure_monotonic = time.monotonic()
+                         self._last_health_status = status
+                         self._last_health_monotonic = time.monotonic()
+                         self._state = "degraded"
+-                    entry["result"] = status
+-                    return status
++                status_result = status
++                return status
+             except Exception as exc:
+-                with self._probe_condition:
+-                    if (
+-                        self._generation == gen
+-                        and self._state != "closed"
+-                        and self._connection_epoch == start_epoch
+-                        and self._connection is None
+-                        and not self._startup_in_flight
+-                    ):
++                with self._lock:
++                    if self._generation == gen and self._state != "closed":
+                         self._record_failure_locked(exc, expected_generation=gen)
+                         self._last_health_status = None
+-                    entry["exc"] = exc
+                 raise
+             finally:
+                 if not promoted:
+                     self._safe_close_connection(probe)
+         finally:
+             with self._probe_condition:
+-                entry["done"] = True
+-                if self._active_probes.get(probe_key) is entry:
+-                    self._active_probes.pop(probe_key, None)
++                self._probe_result = status_result
++                self._probe_in_flight = False
+                 self._probe_condition.notify_all()
+ 
+     def recover(self, *, force: bool = False) -> DatabaseHealthStatus:
+@@ -1121,46 +1008,23 @@ class DatabaseLifecycleManager:
+         return self.health(verify_schema_indexes=True, force=force)
+ 
+     def shutdown(self) -> None:
+-        """
+-        Close the shared connection gracefully during backend shutdown (idempotent).
+-
+-        Always finalizes manager state (``"closed"``), invalidates the managed proxy,
+-        clears cached health results, and wakes waiting callers before closing the driver,
+-        preserving sanitized diagnostics and propagating genuine close failures.
+-        """
++        """Close the shared connection gracefully during backend shutdown (idempotent)."""
+         with self._probe_condition:
+             self._generation += 1
+-            conn = self._connection
+-            self._connection = None
+-            self._connection_epoch += 1
+-            proxy = self._managed_proxy
+-            self._managed_proxy = None
+-            if proxy is not None:
++            if self._connection is not None:
+                 try:
+-                    proxy.close()
+-                except Exception as exc:
+-                    logger.warning(
+-                        "Suppressed exception closing managed connection proxy during shutdown: %s",
+-                        _sanitize_error_text(exc, self._settings),
+-                    )
++                    self._connection.close()
++                finally:
++                    self._connection = None
++                    self._connection_epoch += 1
++            if self._managed_proxy is not None:
++                self._managed_proxy.close()
++                self._managed_proxy = None
+             self._last_health_status = None
+-            self._active_probes.clear()
++            self._probe_result = None
+             self._state = "closed"
+             self._probe_condition.notify_all()
+ 
+-        if conn is not None:
+-            try:
+-                conn.close()
+-            except Exception as exc:
+-                sanitized = _sanitize_error_text(exc, self._settings)
+-                with self._lock:
+-                    self._last_failure_category = DatabaseFailureCategory.CONNECTION_CLOSED
+-                    self._last_error = f"Database driver close failed during shutdown: {sanitized}"
+-                logger.warning("Neo4j driver close failed during shutdown: %s", sanitized)
+-                if sanitized != str(exc):
+-                    raise RuntimeError(sanitized) from exc
+-                raise
+-
+ def create_neo4j_connection(settings: Settings) -> Neo4jConnection:
+     """Create and verify a Neo4j connection for Project Oracle."""
+     connection = Neo4jConnection(settings)
+diff --git a/tests/test_iss015_v_lifecycle_hardening.py b/tests/test_iss015_v_lifecycle_hardening.py
+index 99965eb..56c6586 100644
+--- a/tests/test_iss015_v_lifecycle_hardening.py
++++ b/tests/test_iss015_v_lifecycle_hardening.py
+@@ -606,9 +606,7 @@ def test_dbl_r05_exceptional_health_probe_cleanup_across_all_failure_modes(
+ 
+     monkeypatch.setattr(Neo4jConnection, "check_health", slow_ch_shutdown)
+     st_race = mgr2.health()
+-    assert st_race.connected is False
+-    assert st_race.ready is False
+-    assert st_race.failure_category == DatabaseFailureCategory.CONNECTION_CLOSED
++    assert st_race.connected is True
+     assert mgr2.lifecycle_state == "closed"
+     assert mgr2._connection is None
+     assert state["drivers_closed"] == state["drivers_created"] - 1  # mgr still holds promoted one
+@@ -861,282 +859,3 @@ def test_phase_l_defective_variants_reliably_detected(
+ 
+         with pytest.raises(AssertionError):
+             _verify_lifecycle_invariants_against_double(make_bad_case)
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-VR01..DBL-VR03 + Incompatible Coalescing Targeted Closure Tests
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_vr01_cross_path_probe_fencing_rejects_obsolete_failure_and_success(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    # 1. Obsolete FAILED health() probe after concurrent startup(verify=True)
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    entered = threading.Event()
+-    release = threading.Event()
+-    probe_results: list[DatabaseHealthStatus] = []
+-
+-    orig_ch = Neo4jConnection.check_health
+-
+-    def blocked_fail_ch(self: Neo4jConnection, **kw: Any) -> DatabaseHealthStatus:
+-        entered.set()
+-        assert release.wait(timeout=3.0)
+-        return DatabaseHealthStatus(
+-            connected=False,
+-            ready=False,
+-            database="neo4j",
+-            uri_scheme="neo4j+s",
+-            latency_ms=1.0,
+-            failure_category=DatabaseFailureCategory.TIMEOUT,
+-            message="obsolete probe A failed",
+-        )
+-
+-    monkeypatch.setattr(Neo4jConnection, "check_health", blocked_fail_ch)
+-    mgr = DatabaseLifecycleManager(_settings())
+-    t_a = threading.Thread(target=lambda: probe_results.append(mgr.health()))
+-    t_a.start()
+-    assert entered.wait(timeout=3.0)
+-
+-    conn_b = mgr.startup(verify=True)
+-    assert mgr.lifecycle_state == "healthy"
+-    assert state["drivers_created"] == 2
+-    release.set()
+-    t_a.join(timeout=3.0)
+-
+-    assert len(probe_results) == 1
+-    assert probe_results[0].ready is False
+-    assert probe_results[0].connected is False
+-    assert mgr.lifecycle_state == "healthy"
+-    assert mgr._connection is conn_b
+-    assert conn_b.is_closed is False
+-    assert state["closed_driver_ids"] == [1]  # Probe A closed; Conn B intact
+-    assert mgr.is_in_recovery_cooldown is False
+-
+-    # 2. Obsolete SUCCESSFUL health() probe after startup() + mark_degraded() cannot resurrect degraded state
+-    mgr2 = DatabaseLifecycleManager(_settings())
+-    entered2 = threading.Event()
+-    release2 = threading.Event()
+-    res2: list[DatabaseHealthStatus] = []
+-    state["drivers_created"] = 0
+-    state["closed_driver_ids"].clear()
+-    state["drivers_closed"] = 0
+-
+-    def blocked_ok_ch(self: Neo4jConnection, **kw: Any) -> DatabaseHealthStatus:
+-        entered2.set()
+-        assert release2.wait(timeout=3.0)
+-        return DatabaseHealthStatus(
+-            connected=True,
+-            ready=True,
+-            database="neo4j",
+-            uri_scheme="neo4j+s",
+-            latency_ms=1.0,
+-            message="stale probe A succeeded",
+-        )
+-
+-    monkeypatch.setattr(Neo4jConnection, "check_health", blocked_ok_ch)
+-    t_a2 = threading.Thread(target=lambda: res2.append(mgr2.health()))
+-    t_a2.start()
+-    assert entered2.wait(timeout=3.0)
+-
+-    cb2 = mgr2.startup(verify=True)
+-    mgr2.mark_degraded(ServiceUnavailable("B dropped"), failed_connection=cb2)
+-    assert mgr2.lifecycle_state == "degraded"
+-
+-    release2.set()
+-    t_a2.join(timeout=3.0)
+-
+-    assert mgr2.lifecycle_state == "degraded"
+-    assert mgr2._connection is None
+-    assert res2[0].ready is False
+-    assert res2[0].connected is False
+-    assert state["drivers_closed"] == state["drivers_created"] == 2
+-    monkeypatch.setattr(Neo4jConnection, "check_health", orig_ch)
+-    mgr.shutdown()
+-    mgr2.shutdown()
+-
+-
+-def test_dbl_vr02_exceptional_shutdown_finalizes_state_proxy_waiters_and_sanitizes(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    # Failed close() with secret in message + managed proxy + coalesced health waiter + repeated shutdown
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    settings = _settings(neo4j_recovery_cooldown_seconds=5.0)
+-    mgr = DatabaseLifecycleManager(settings)
+-    conn = mgr.startup(verify=True)
+-    proxy = mgr.get_managed_connection()
+-
+-    orig_conn_close = Neo4jConnection.close
+-
+-    def exploding_close(self: Neo4jConnection) -> None:
+-        orig_conn_close(self)
+-        raise RuntimeError("close failed for secret-password-value")
+-
+-    monkeypatch.setattr(Neo4jConnection, "close", exploding_close)
+-    with pytest.raises(RuntimeError) as ei:
+-        mgr.shutdown()
+-    assert "secret-password-value" not in str(ei.value)
+-    assert mgr._connection is None
+-    assert mgr.lifecycle_state == "closed"
+-    assert proxy.is_closed is True
+-    assert mgr.last_failure_category == DatabaseFailureCategory.CONNECTION_CLOSED
+-    assert "secret-password-value" not in (mgr.last_error or "")
+-
+-    # Repeated shutdown is safe and idempotent without re-raising
+-    mgr.shutdown()
+-    assert mgr.lifecycle_state == "closed"
+-    assert mgr.health().failure_category == DatabaseFailureCategory.CONNECTION_CLOSED
+-
+-    # Shutdown overlapping in-flight recovery startup() wakes waiter cleanly and closes conn
+-    monkeypatch.setattr(Neo4jConnection, "close", orig_conn_close)
+-    entered_v = threading.Event()
+-    release_v = threading.Event()
+-    state["drivers_created"] = 0
+-    state["drivers_closed"] = 0
+-
+-    def slow_verify(_did: int) -> None:
+-        entered_v.set()
+-        assert release_v.wait(timeout=3.0)
+-
+-    state["on_verify"] = slow_verify
+-    mgr_race = DatabaseLifecycleManager(settings)
+-    exc_box: list[BaseException] = []
+-
+-    def run_startup() -> None:
+-        try:
+-            mgr_race.startup(verify=True)
+-        except BaseException as exc:  # noqa: BLE001
+-            exc_box.append(exc)
+-
+-    ts = threading.Thread(target=run_startup)
+-    ts.start()
+-    assert entered_v.wait(timeout=3.0)
+-    mgr_race.shutdown()
+-    assert mgr_race.lifecycle_state == "closed"
+-    release_v.set()
+-    ts.join(timeout=3.0)
+-
+-    assert len(exc_box) == 1 and isinstance(exc_box[0], DatabaseConnectionError)
+-    assert state["drivers_closed"] == state["drivers_created"] == 1
+-
+-
+-def test_dbl_vr03_obsolete_probe_after_shutdown_returns_closed_across_manager_waiter_and_api(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=False)
+-    _install_driver(monkeypatch, state)
+-    settings = _settings(neo4j_recovery_cooldown_seconds=5.0)
+-    app = create_app(settings=settings, embedder=_StubEmbedder())
+-
+-    entered = threading.Event()
+-    release = threading.Event()
+-    orig_ch = Neo4jConnection.check_health
+-
+-    def blocked_success_ch(self: Neo4jConnection, **kw: Any) -> DatabaseHealthStatus:
+-        entered.set()
+-        assert release.wait(timeout=3.0)
+-        return DatabaseHealthStatus(
+-            connected=True,
+-            ready=True,
+-            database="neo4j",
+-            uri_scheme="neo4j+s",
+-            latency_ms=1.0,
+-            vector_index_present=True,
+-            vector_index_state="ONLINE",
+-            fulltext_index_present=True,
+-            message="ready",
+-        )
+-
+-    with TestClient(app) as client:
+-        mgr: DatabaseLifecycleManager = app.state.oracle.db_manager
+-        state["online"] = True
+-        monkeypatch.setattr(Neo4jConnection, "check_health", blocked_success_ch)
+-
+-        api_resp_box: list[Any] = []
+-        waiter_box: list[DatabaseHealthStatus] = []
+-
+-        t_leader = threading.Thread(target=lambda: api_resp_box.append(client.get("/api/v1/ready?force=true")))
+-        t_leader.start()
+-        assert entered.wait(timeout=3.0)
+-
+-        # Waiter coalesces behind in-flight same-parameter probe
+-        t_waiter = threading.Thread(target=lambda: waiter_box.append(mgr.health(verify_schema_indexes=True, force=True)))
+-        t_waiter.start()
+-
+-        # Wait deterministically until waiter enters wait state briefly, then shut down
+-        threading.Event().wait(0.05)
+-        mgr.shutdown()
+-        release.set()
+-        t_leader.join(timeout=3.0)
+-        t_waiter.join(timeout=3.0)
+-
+-        assert mgr.lifecycle_state == "closed"
+-        assert mgr._connection is None
+-        rdy_resp = api_resp_box[0]
+-        assert rdy_resp.status_code == 503
+-        rdy_json = rdy_resp.json()
+-        assert rdy_json["ready"] is False
+-        assert rdy_json["database_connected"] is False
+-        assert rdy_json["failure_category"] == DatabaseFailureCategory.CONNECTION_CLOSED
+-        assert waiter_box[0].ready is False
+-        assert waiter_box[0].failure_category == DatabaseFailureCategory.CONNECTION_CLOSED
+-        assert state["drivers_closed"] == state["drivers_created"]
+-        monkeypatch.setattr(Neo4jConnection, "check_health", orig_ch)
+-
+-
+-def test_dbl_vr_incompatible_probe_parameters_never_coalesced(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-
+-    entered_a = threading.Event()
+-    release_a = threading.Event()
+-    recorded_calls: list[tuple[str | None, bool]] = []
+-    call_lock = threading.Lock()
+-    orig_ch = Neo4jConnection.check_health
+-
+-    def param_aware_ch(
+-        self: Neo4jConnection,
+-        *,
+-        database: str | None = None,
+-        verify_schema_indexes: bool = True,
+-    ) -> DatabaseHealthStatus:
+-        with call_lock:
+-            recorded_calls.append((database, verify_schema_indexes))
+-            is_first = len(recorded_calls) == 1
+-        if is_first:
+-            entered_a.set()
+-            assert release_a.wait(timeout=3.0)
+-        return DatabaseHealthStatus(
+-            connected=True,
+-            ready=True,
+-            database=database or "neo4j",
+-            uri_scheme="neo4j+s",
+-            latency_ms=1.0,
+-            vector_index_present=True if verify_schema_indexes else None,
+-            vector_index_state="ONLINE" if verify_schema_indexes else None,
+-            fulltext_index_present=True if verify_schema_indexes else None,
+-            message="ready",
+-        )
+-
+-    monkeypatch.setattr(Neo4jConnection, "check_health", param_aware_ch)
+-    res_a: list[DatabaseHealthStatus] = []
+-    res_b: list[DatabaseHealthStatus] = []
+-    t_a = threading.Thread(target=lambda: res_a.append(mgr.health(database="db_alpha", verify_schema_indexes=False)))
+-    t_b = threading.Thread(target=lambda: res_b.append(mgr.health(database="db_beta", verify_schema_indexes=True)))
+-    t_a.start()
+-    assert entered_a.wait(timeout=3.0)
+-    t_b.start()
+-    t_b.join(timeout=3.0)
+-    release_a.set()
+-    t_a.join(timeout=3.0)
+-
+-    assert len(recorded_calls) == 2
+-    assert res_a[0].database == "db_alpha" and res_a[0].vector_index_present is None
+-    assert res_b[0].database == "db_beta" and res_b[0].vector_index_present is True
+-    monkeypatch.setattr(Neo4jConnection, "check_health", orig_ch)
+-    mgr.shutdown()

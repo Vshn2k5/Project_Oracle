@@ -1,0 +1,14 @@
+{
+  "p1_stale_mandatory_ref_returns": "contract_incompatible",
+  "p2_no_retained_ev_but_chunk_present_returns": "contract_incompatible",
+  "p2_model_visible_blocks_count": 0,
+  "p2_internal_chunks_count": 1,
+  "p3_contradiction_only_claim_returns": "contract_incompatible",
+  "p4_contradictory_direct_model_accepted": true,
+  "p5_nested_dict_mutable": true,
+  "p6_quar_then_clean_retained_ev_count": 0,
+  "p6_clean_then_quar_retained_ev_count": 0,
+  "p7_original_ev_preserved": true,
+  "p7_model_visible_redacted": false,
+  "p7_redaction_recorded": false
+}

@@ -1,0 +1,120 @@
+{
+  "rectification": "R3.1",
+  "generated_utc": "2026-12-12T05:40:00Z",
+  "before": {
+    "has_generate_structured": false,
+    "has_plan_evidence_token_budget": false,
+    "has_cache_fingerprint_dict": false,
+    "has_max_concurrent_requests": false,
+    "has_close_method": false,
+    "malformed_url_http_colon_slash_slash_accepted": false,
+    "malformed_url_error": "base_url must be a valid http:// or https:// URL, got 'http://'.",
+    "http_401_error": {
+      "category": "HTTP_ERROR",
+      "has_sub_category": false,
+      "has_retryable": false,
+      "has_status_code": false,
+      "secret_leaked_in_str": true,
+      "secret_leaked_in_details": true
+    },
+    "http_429_retried": false,
+    "http_429_calls": 1,
+    "http_429_category": "HTTP_ERROR",
+    "huge_prompt_without_tokenize_rejected": false,
+    "huge_prompt_budget_returned": {
+      "served_max_model_len": 2048,
+      "tokenized_prompt_tokens": null,
+      "safety_margin_tokens": 64,
+      "available_completion_tokens": null,
+      "allocated_max_tokens": null
+    },
+    "cache_fingerprint_distinguishes_template_and_mode": false,
+    "live_env_readiness": {
+      "llm_env_keys_present": [],
+      "settings_llm_provider": "google-genai",
+      "settings_llm_base_url_configured": false,
+      "settings_llm_model": "gemini-2.5-flash"
+    },
+    "malformed_url_http_empty_host_accepted": true,
+    "cache_key_a_prefix": "817e653a24085d41",
+    "cache_key_b_prefix": "817e653a24085d41",
+    "has_model_revision_param": false
+  },
+  "after": {
+    "has_generate_structured": true,
+    "has_plan_evidence_token_budget": true,
+    "has_cache_fingerprint_dict": true,
+    "has_max_concurrent_requests": true,
+    "has_close_method": true,
+    "malformed_url_http_empty_host_accepted": false,
+    "malformed_url_error": "base_url must be a valid http:// or https:// URL with a hostname, got 'http://:8000/v1'.",
+    "http_401_error": {
+      "category": "HTTP_ERROR",
+      "sub_category": "AUTHENTICATION_ERROR",
+      "retryable": false,
+      "status_code": 401,
+      "secret_leaked_in_str": false,
+      "secret_leaked_in_details": false
+    },
+    "http_429_retried": true,
+    "http_429_calls": 2,
+    "huge_prompt_without_tokenize_rejected": true,
+    "huge_prompt_error": "CONTEXT_WINDOW_INSUFFICIENT",
+    "cache_fingerprint_distinguishes_template_and_mode": true,
+    "cache_key_a_prefix": "46787ec0871637a4",
+    "cache_key_b_prefix": "a824a85cd015e23a",
+    "live_env_readiness": {
+      "settings_llm_provider": "google-genai",
+      "settings_llm_base_url_configured": false,
+      "settings_llm_model": "gemini-2.5-flash",
+      "live_inference_status": "BLOCKED"
+    },
+    "has_model_revision_param": true
+  },
+  "file_hashes": {
+    "before": {
+      "src/extraction/llm.py": {
+        "sha256": "2c92b3f25eb7242c1bb3f701d463c15bc763fe0749cf32464e349a178edbd603",
+        "size_bytes": 48080,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1\\src__extraction__llm.py"
+      },
+      "src/config/settings.py": {
+        "sha256": "7c3c539a934f2dcb77c454ce7f096af0af5ff645138d39613132f21974f32e9e",
+        "size_bytes": 18249,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1\\src__config__settings.py"
+      },
+      "src/extraction/pipeline.py": {
+        "sha256": "44911aad7191c88ebb4f5ba18006a339f9221c71709e53f39128307dd564711f",
+        "size_bytes": 49726,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1\\src__extraction__pipeline.py"
+      },
+      ".env.example": {
+        "sha256": "d028bffa8ce4657682c96fa88652bbfadab0710792e46388f63e6c6e716d7b30",
+        "size_bytes": 1766,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1\\.env.example"
+      }
+    },
+    "after": {
+      "src/extraction/llm.py": {
+        "sha256": "152bfc91f26f730a63d9a0f3fe04f3280a3bacebbbb890fdb583653c8e62fecc",
+        "size_bytes": 86070
+      },
+      "src/config/settings.py": {
+        "sha256": "53c0f9b9e68920de1768a200f9e02a32ffa80caa40e9550b6622be4d4de9417d",
+        "size_bytes": 20060
+      },
+      "src/extraction/pipeline.py": {
+        "sha256": "9e5f1eedf06e67e5185e7c53b11223ed2fafe425017243f45ae53d9093f43eb3",
+        "size_bytes": 49905
+      },
+      ".env.example": {
+        "sha256": "5928f3e806691fccb2ac8cd72a7943dee646077c213cb59aadc7c27e57cc415d",
+        "size_bytes": 1984
+      },
+      "tests/test_r3_1_llm_provider_compatibility.py": {
+        "sha256": "e0b0ca384dd48f33015147b8f3b062860d0fe03c59fe253a3aa7b3f6afe3b6dd",
+        "size_bytes": 38206
+      }
+    }
+  }
+}

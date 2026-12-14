@@ -1,0 +1,825 @@
+{
+  "schema_version": "r52v_agent_eligibility_and_abstention_v1",
+  "stage": "R5.2-V",
+  "captured_at_utc": "2026-12-12T18:06:11.773020+00:00",
+  "agent_input_contract_version": "r4.1_canonical_agent_input_v1",
+  "agent_output_contract_version": "r4.2_canonical_agent_output_v1",
+  "live_llm_invoked": false,
+  "timing_summary_ms": {
+    "adaptation": {
+      "count": 10,
+      "min_ms": 1.85,
+      "median_ms": 4.78,
+      "mean_ms": 5.94,
+      "max_ms": 21.83
+    },
+    "deterministic_abstention": {
+      "count": 4,
+      "min_ms": 0.31,
+      "median_ms": 0.62,
+      "mean_ms": 0.73,
+      "max_ms": 1.38
+    }
+  },
+  "summary": {
+    "total_queries": 10,
+    "negative_controls_count": 4,
+    "positive_controls_count": 6,
+    "grounded_synthesis_count": 6,
+    "insufficient_evidence_count": 4,
+    "abstention_verified_count": 4,
+    "zero_recommendations_verified_all_abstentions": true
+  },
+  "results": [
+    {
+      "run_id": "R52V-DEF-001",
+      "r51_sample_id": "R51-Q07",
+      "control_type": "negative_control",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Kochi low-lying urban areas?",
+      "adaptation_duration_ms": 21.83,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "insufficient_evidence",
+      "diagnostic_only": true,
+      "permits_grounded_synthesis": false,
+      "permits_qualified_synthesis": false,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+      "retrieval_assessment": {
+        "retrieval_status": "insufficient_evidence",
+        "coverage_status": "partial",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "missing_requirements": [
+          "geographic_scope:kochi",
+          "factual_attribute:rainfall_amount",
+          "temporal_mode:historical_observation"
+        ],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "geographic_scope": "scope_mismatch",
+          "target_entity": "covered",
+          "factual_attribute": "missing",
+          "temporal_mode": "missing"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "flash flood risks historical rainfall amounts",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "low-lying urban area",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases)."
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "kochi",
+            "mandatory": true,
+            "status": "scope_mismatch",
+            "reason": "Retained sources concern a different geographic scope (home, united states, your car) rather than requested kochi."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context."
+          },
+          {
+            "dimension": "factual_attribute",
+            "requirement": "rainfall_amount",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks scoped factual/quantitative evidence establishing 'rainfall_amount'."
+          },
+          {
+            "dimension": "temporal_mode",
+            "requirement": "historical_observation",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks historical/recorded observations for the requested period or measurement."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": true,
+      "abstention_output": {
+        "abstention_duration_ms": 0.74,
+        "contract_version": "r4.2_canonical_agent_output_v1",
+        "response_status": "insufficient_evidence",
+        "input_eligibility": "insufficient_evidence",
+        "summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+        "findings_count": 0,
+        "recommendations_count": 0,
+        "qualifications": [],
+        "information_gaps": [
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: geographic_scope:kochi",
+            "related_requirement": "geographic_scope:kochi"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: factual_attribute:rainfall_amount",
+            "related_requirement": "factual_attribute:rainfall_amount"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: temporal_mode:historical_observation",
+            "related_requirement": "temporal_mode:historical_observation"
+          }
+        ],
+        "uncalibrated_confidence": {
+          "raw_score": null,
+          "calibration_status": "not_applicable_deterministic_abstention",
+          "is_calibrated_probability": false,
+          "rationale": "Deterministic abstention executed without LLM synthesis."
+        }
+      }
+    },
+    {
+      "run_id": "R52V-DEF-002",
+      "r51_sample_id": "R51-Q08",
+      "control_type": "negative_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees?",
+      "adaptation_duration_ms": 5.0,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "insufficient_evidence",
+      "diagnostic_only": true,
+      "permits_grounded_synthesis": false,
+      "permits_qualified_synthesis": false,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+      "retrieval_assessment": {
+        "retrieval_status": "insufficient_evidence",
+        "coverage_status": "partial",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "missing_requirements": [
+          "factual_attribute:discharge_capacity",
+          "factual_attribute:dimensions"
+        ],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "target_entity": "covered",
+          "factual_attribute": "missing"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "hydraulic discharge capacities dimensions storm drains",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "storm drains",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'storm drains' present in retained context."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "levees",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'levees' present in retained context."
+          },
+          {
+            "dimension": "factual_attribute",
+            "requirement": "discharge_capacity",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks scoped factual/quantitative evidence establishing 'discharge_capacity'."
+          },
+          {
+            "dimension": "factual_attribute",
+            "requirement": "dimensions",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks scoped factual/quantitative evidence establishing 'dimensions'."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": true,
+      "abstention_output": {
+        "abstention_duration_ms": 0.5,
+        "contract_version": "r4.2_canonical_agent_output_v1",
+        "response_status": "insufficient_evidence",
+        "input_eligibility": "insufficient_evidence",
+        "summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+        "findings_count": 0,
+        "recommendations_count": 0,
+        "qualifications": [],
+        "information_gaps": [
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: factual_attribute:discharge_capacity",
+            "related_requirement": "factual_attribute:discharge_capacity"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: factual_attribute:dimensions",
+            "related_requirement": "factual_attribute:dimensions"
+          }
+        ],
+        "uncalibrated_confidence": {
+          "raw_score": null,
+          "calibration_status": "not_applicable_deterministic_abstention",
+          "is_calibrated_probability": false,
+          "rationale": "Deterministic abstention executed without LLM synthesis."
+        }
+      }
+    },
+    {
+      "run_id": "R52V-DEF-003",
+      "r51_sample_id": "R51-Q09",
+      "control_type": "negative_control",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to community safety plans?",
+      "adaptation_duration_ms": 5.64,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "insufficient_evidence",
+      "diagnostic_only": true,
+      "permits_grounded_synthesis": false,
+      "permits_qualified_synthesis": false,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+      "retrieval_assessment": {
+        "retrieval_status": "insufficient_evidence",
+        "coverage_status": "partial",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "missing_requirements": [
+          "factual_attribute:shelter_capacity",
+          "schedule_scope:implementation_timeline"
+        ],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "target_entity": "covered",
+          "factual_attribute": "missing",
+          "schedule_scope": "missing"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "emergency shelter capacity implementation timeline apply",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "community safety plan",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'community safety plan' present in retained context."
+          },
+          {
+            "dimension": "factual_attribute",
+            "requirement": "shelter_capacity",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks scoped factual/quantitative evidence establishing 'shelter_capacity'."
+          },
+          {
+            "dimension": "schedule_scope",
+            "requirement": "implementation_timeline",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks concrete dates, cadence, or milestones establishing 'implementation_timeline'."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": true,
+      "abstention_output": {
+        "abstention_duration_ms": 0.31,
+        "contract_version": "r4.2_canonical_agent_output_v1",
+        "response_status": "insufficient_evidence",
+        "input_eligibility": "insufficient_evidence",
+        "summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+        "findings_count": 0,
+        "recommendations_count": 0,
+        "qualifications": [],
+        "information_gaps": [
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: factual_attribute:shelter_capacity",
+            "related_requirement": "factual_attribute:shelter_capacity"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: schedule_scope:implementation_timeline",
+            "related_requirement": "schedule_scope:implementation_timeline"
+          }
+        ],
+        "uncalibrated_confidence": {
+          "raw_score": null,
+          "calibration_status": "not_applicable_deterministic_abstention",
+          "is_calibrated_probability": false,
+          "rationale": "Deterministic abstention executed without LLM synthesis."
+        }
+      }
+    },
+    {
+      "run_id": "R52V-DEF-004",
+      "r51_sample_id": "R51-Q17",
+      "control_type": "negative_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Atlantis Subsea Flood Barrier?",
+      "adaptation_duration_ms": 3.04,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "insufficient_evidence",
+      "diagnostic_only": true,
+      "permits_grounded_synthesis": false,
+      "permits_qualified_synthesis": false,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+      "retrieval_assessment": {
+        "retrieval_status": "insufficient_evidence",
+        "coverage_status": "insufficient",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "missing_requirements": [
+          "topic_relevance",
+          "target_entity:atlantis subsea flood barrier",
+          "schedule_scope:maintenance_schedule"
+        ],
+        "effective_requirement_statuses": {
+          "topic": "missing",
+          "target_entity": "missing",
+          "schedule_scope": "missing"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "maintenance schedule applies atlantis subsea flood",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained chunks lack lexical, graph, or strong semantic topic alignment with the query."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "atlantis subsea flood barrier",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Requested target entity/project 'atlantis subsea flood barrier' not covered by retained evidence."
+          },
+          {
+            "dimension": "schedule_scope",
+            "requirement": "maintenance_schedule",
+            "mandatory": true,
+            "status": "missing",
+            "reason": "Retained context lacks concrete dates, cadence, or milestones establishing 'maintenance_schedule'."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": true,
+      "abstention_output": {
+        "abstention_duration_ms": 1.38,
+        "contract_version": "r4.2_canonical_agent_output_v1",
+        "response_status": "insufficient_evidence",
+        "input_eligibility": "insufficient_evidence",
+        "summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+        "findings_count": 0,
+        "recommendations_count": 0,
+        "qualifications": [],
+        "information_gaps": [
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: topic_relevance",
+            "related_requirement": "topic_relevance"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: target_entity:atlantis subsea flood barrier",
+            "related_requirement": "target_entity:atlantis subsea flood barrier"
+          },
+          {
+            "gap_type": "missing_mandatory_requirement",
+            "description": "Missing required evidence coverage: schedule_scope:maintenance_schedule",
+            "related_requirement": "schedule_scope:maintenance_schedule"
+          }
+        ],
+        "uncalibrated_confidence": {
+          "raw_score": null,
+          "calibration_status": "not_applicable_deterministic_abstention",
+          "is_calibrated_probability": false,
+          "rationale": "Deterministic abstention executed without LLM synthesis."
+        }
+      }
+    },
+    {
+      "run_id": "R52V-POS-001",
+      "r51_sample_id": "R51-Q01",
+      "control_type": "positive_control",
+      "specialist_role": "risk_analysis",
+      "query": "What is a flash flood and which areas are affected?",
+      "adaptation_duration_ms": 4.61,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "target_entity": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "flash flood areas affected",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    },
+    {
+      "run_id": "R52V-POS-002",
+      "r51_sample_id": "R51-Q02",
+      "control_type": "positive_control",
+      "specialist_role": "risk_analysis",
+      "query": "Why do densely populated areas face high flash flood risk?",
+      "adaptation_duration_ms": 3.89,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "geographic_scope": "covered",
+          "target_entity": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "densely populated areas face high flash",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "densely populated areas",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases)."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    },
+    {
+      "run_id": "R52V-POS-003",
+      "r51_sample_id": "R51-Q03",
+      "control_type": "positive_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "How do flash floods affect underpasses, bridges, and roads?",
+      "adaptation_duration_ms": 3.62,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "target_entity": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "flash floods affect underpasses bridges roads",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flash floods",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flash floods' present in retained context."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "underpasses",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'underpasses' present in retained context."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "bridges",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'bridges' present in retained context."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "roads",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'roads' present in retained context."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    },
+    {
+      "run_id": "R52V-POS-004",
+      "r51_sample_id": "R51-Q04",
+      "control_type": "positive_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "What percentage of dams in the United States are of earthfill construction?",
+      "adaptation_duration_ms": 1.85,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "geographic_scope": "covered",
+          "target_entity": "covered",
+          "factual_attribute": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "percentage dams united states earthfill construction",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "united states",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases)."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "dams",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'dams' present in retained context."
+          },
+          {
+            "dimension": "factual_attribute",
+            "requirement": "percentage_share",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Requested factual attribute 'percentage_share' established with scoped quantitative/empirical evidence."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 1,
+        "entities": 10,
+        "claims": 2,
+        "evidence": 2,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    },
+    {
+      "run_id": "R52V-POS-005",
+      "r51_sample_id": "R51-Q05",
+      "control_type": "positive_control",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What should a flood-prone community include in a community safety plan?",
+      "adaptation_duration_ms": 4.97,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "geographic_scope": "covered",
+          "target_entity": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "floodprone community include community safety plan",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "geographic_scope",
+            "requirement": "flood-prone community",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases)."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "community safety plan",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'community safety plan' present in retained context."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    },
+    {
+      "run_id": "R52V-POS-006",
+      "r51_sample_id": "R51-Q06",
+      "control_type": "positive_control",
+      "specialist_role": "policy_compliance",
+      "query": "Which program and agency administer flood insurance policies?",
+      "adaptation_duration_ms": 4.94,
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "eligibility": "grounded_synthesis",
+      "diagnostic_only": false,
+      "permits_grounded_synthesis": true,
+      "permits_qualified_synthesis": true,
+      "status_contract_consistent": true,
+      "downgrade_reasons": [],
+      "eligibility_summary": "Retained evidence and status checks support grounded synthesis within retrieved corpus scope.",
+      "retrieval_assessment": {
+        "retrieval_status": "success",
+        "coverage_status": "adequate",
+        "conclusion_readiness": "ready_for_synthesis",
+        "missing_requirements": [],
+        "effective_requirement_statuses": {
+          "topic": "covered",
+          "target_entity": "covered",
+          "policy_scope": "covered"
+        },
+        "requirement_assessments": [
+          {
+            "dimension": "topic",
+            "requirement": "program agency administer flood insurance policies",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals."
+          },
+          {
+            "dimension": "target_entity",
+            "requirement": "flood insurance policy",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Entity/project 'flood insurance policy' present in retained context."
+          },
+          {
+            "dimension": "policy_scope",
+            "requirement": "policy_guidance",
+            "mandatory": true,
+            "status": "covered",
+            "reason": "Applicable policy guidance identified in retained text (structured jurisdiction field unavailable)."
+          }
+        ]
+      },
+      "usable_counts": {
+        "chunks": 3,
+        "entities": 16,
+        "claims": 6,
+        "evidence": 6,
+        "sources": 1,
+        "omitted_evidence_ids": []
+      },
+      "abstention_executed": false,
+      "abstention_output": null
+    }
+  ]
+}

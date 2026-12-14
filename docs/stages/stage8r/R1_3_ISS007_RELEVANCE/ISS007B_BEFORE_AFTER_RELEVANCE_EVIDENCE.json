@@ -1,0 +1,3046 @@
+{
+  "issue_id": "ISS-007B",
+  "stage": "R1.3",
+  "contract_version": "r1.3_contextual_applicability_v1",
+  "scoring_contract_version": "r1.2_bounded_channel_fusion_v1",
+  "generated_at_utc": "2026-12-10T15:25:15.227766+00:00",
+  "synthetic_scenario_comparisons": {
+    "C2_historical_unsupported_kochi_budget": {
+      "before": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "DOC-FLOODS-P10-C0017",
+            "vector_score_raw": 0.635,
+            "final_score": 0.3175,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-F1",
+            "statement": "Flood insurance helps families recover.",
+            "subject_entity_id": "ENT-INS",
+            "source_chunk_id": "DOC-FLOODS-P10-C0017",
+            "document_id": "DOC-FLOODS",
+            "page_number": 10,
+            "source_path": "Floods.pdf",
+            "source_title": "Floods",
+            "evidence_ids": [
+              "EVD-F1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EVD-F1",
+            "claim_id": "CLM-F1",
+            "chunk_id": "DOC-FLOODS-P10-C0017",
+            "text": "Flood insurance from NFIP helps families",
+            "supports": true,
+            "document_id": "DOC-FLOODS",
+            "page_number": 10,
+            "source_path": "Floods.pdf",
+            "source_title": "Floods",
+            "evidence_span": [
+              0,
+              40
+            ],
+            "claim_ids": [
+              "CLM-F1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-FLOODS",
+            "title": "Floods",
+            "jurisdiction": "United States"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "DOC-FLOODS-P10-C0017",
+            "vector_score_raw": 0.635,
+            "final_score": 0.3175,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-F1",
+            "statement": "Flood insurance helps families recover.",
+            "subject_entity_id": "ENT-INS",
+            "source_chunk_id": "DOC-FLOODS-P10-C0017",
+            "document_id": "DOC-FLOODS",
+            "page_number": 10,
+            "source_path": "Floods.pdf",
+            "source_title": "Floods",
+            "evidence_ids": [
+              "EVD-F1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EVD-F1",
+            "claim_id": "CLM-F1",
+            "chunk_id": "DOC-FLOODS-P10-C0017",
+            "text": "Flood insurance from NFIP helps families",
+            "supports": true,
+            "document_id": "DOC-FLOODS",
+            "page_number": 10,
+            "source_path": "Floods.pdf",
+            "source_title": "Floods",
+            "evidence_span": [
+              0,
+              40
+            ],
+            "claim_ids": [
+              "CLM-F1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-FLOODS",
+            "title": "Floods",
+            "jurisdiction": "United States"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "insufficient",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Retrieved context does not cover the essential requirements of the query.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "kochi",
+              "perandoor",
+              "canal",
+              "drainage"
+            ],
+            "target_entities": [
+              "perandoor canal"
+            ],
+            "entity_aliases": {
+              "kochi": [
+                "kochi"
+              ],
+              "perandoor canal": [
+                "perandoor canal",
+                "perandoor canals"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved kochi perandoor canal drainage",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "kochi"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "perandoor canal",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "perandoor canal",
+                  "perandoor canals"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved kochi perandoor canal",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "Retained chunks lack lexical, graph, or strong semantic topic alignment with the query.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "Requested geographic scope was not found in retained context.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "perandoor canal",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "No scoped financial or budget evidence found in retained context.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            }
+          ],
+          "applicable_evidence_ids": [],
+          "applicable_chunk_ids": [],
+          "background_evidence_ids": [
+            "EVD-F1"
+          ],
+          "background_chunk_ids": [
+            "DOC-FLOODS-P10-C0017"
+          ],
+          "missing_requirements": [
+            "topic_relevance",
+            "geographic_scope:kochi",
+            "target_entity:perandoor canal",
+            "financial_scope:approved_allocation"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "topic_not_covered",
+            "geographic_scope_not_established",
+            "requested_entity_unresolved",
+            "requested_financial_information_missing"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retrieved context lacks adequate coverage for: topic_relevance, geographic_scope:kochi, target_entity:perandoor canal, financial_scope:approved_allocation."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "C3_counterfactual_approved_kochi_budget": {
+      "before": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [
+          {
+            "entity_id": "ENT-PERANDOOR",
+            "label": "Infrastructure",
+            "name": "perandoor canal",
+            "mention_count": 2,
+            "matched_phrase": "perandoor canal",
+            "ambiguous": false
+          },
+          {
+            "entity_id": "ENT-KOCHI",
+            "label": "Zone",
+            "name": "kochi",
+            "mention_count": 3,
+            "matched_phrase": "kochi",
+            "ambiguous": false
+          }
+        ],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "DOC-KMC-P04-C0001",
+            "vector_score_raw": 0.88,
+            "final_score": 0.5811764705882353,
+            "retrieval_sources": [
+              "keyword",
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-KMC1",
+            "statement": "Kochi approved Rs 42 crore for Perandoor canal drainage.",
+            "subject_entity_id": "ENT-PERANDOOR",
+            "source_chunk_id": "DOC-KMC-P04-C0001",
+            "document_id": "DOC-KMC-SYNTH",
+            "page_number": 4,
+            "source_path": "SyntheticKMCBudget.pdf",
+            "source_title": "Synthetic Kochi Budget FY 2025-26",
+            "evidence_ids": [
+              "EVD-KMC1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EVD-KMC1",
+            "claim_id": "CLM-KMC1",
+            "chunk_id": "DOC-KMC-P04-C0001",
+            "text": "approved Rs 42 crore allocation for Perandoor canal drainage",
+            "supports": true,
+            "document_id": "DOC-KMC-SYNTH",
+            "page_number": 4,
+            "source_path": "SyntheticKMCBudget.pdf",
+            "source_title": "Synthetic Kochi Budget FY 2025-26",
+            "evidence_span": [
+              28,
+              88
+            ],
+            "claim_ids": [
+              "CLM-KMC1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-KMC-SYNTH",
+            "title": "Synthetic Kochi Budget FY 2025-26",
+            "jurisdiction": "Kochi Municipal Corporation"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [
+          {
+            "entity_id": "ENT-PERANDOOR",
+            "label": "Infrastructure",
+            "name": "perandoor canal",
+            "mention_count": 2,
+            "matched_phrase": "perandoor canal",
+            "ambiguous": false
+          },
+          {
+            "entity_id": "ENT-KOCHI",
+            "label": "Zone",
+            "name": "kochi",
+            "mention_count": 3,
+            "matched_phrase": "kochi",
+            "ambiguous": false
+          }
+        ],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "DOC-KMC-P04-C0001",
+            "vector_score_raw": 0.88,
+            "final_score": 0.5811764705882353,
+            "retrieval_sources": [
+              "keyword",
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-KMC1",
+            "statement": "Kochi approved Rs 42 crore for Perandoor canal drainage.",
+            "subject_entity_id": "ENT-PERANDOOR",
+            "source_chunk_id": "DOC-KMC-P04-C0001",
+            "document_id": "DOC-KMC-SYNTH",
+            "page_number": 4,
+            "source_path": "SyntheticKMCBudget.pdf",
+            "source_title": "Synthetic Kochi Budget FY 2025-26",
+            "evidence_ids": [
+              "EVD-KMC1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EVD-KMC1",
+            "claim_id": "CLM-KMC1",
+            "chunk_id": "DOC-KMC-P04-C0001",
+            "text": "approved Rs 42 crore allocation for Perandoor canal drainage",
+            "supports": true,
+            "document_id": "DOC-KMC-SYNTH",
+            "page_number": 4,
+            "source_path": "SyntheticKMCBudget.pdf",
+            "source_title": "Synthetic Kochi Budget FY 2025-26",
+            "evidence_span": [
+              28,
+              88
+            ],
+            "claim_ids": [
+              "CLM-KMC1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-KMC-SYNTH",
+            "title": "Synthetic Kochi Budget FY 2025-26",
+            "jurisdiction": "Kochi Municipal Corporation"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Retained evidence covers supported query requirements within retrieved corpus bounds.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "kochi",
+              "perandoor",
+              "canal",
+              "drainage"
+            ],
+            "target_entities": [
+              "perandoor canal"
+            ],
+            "entity_aliases": {
+              "perandoor canal": [
+                "perandoor canal",
+                "perandoor canals"
+              ],
+              "kochi": [
+                "kochi",
+                "kochis"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved kochi perandoor canal drainage",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "entity_resolver",
+                "aliases": [
+                  "kochi",
+                  "kochis"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "perandoor canal",
+                "mandatory": true,
+                "source": "entity_resolver",
+                "aliases": [
+                  "perandoor canal",
+                  "perandoor canals"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved kochi perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "EVD-KMC1"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-KMC-P04-C0001"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "EVD-KMC1"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-KMC-P04-C0001"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'perandoor canal' present in retained context.",
+              "supporting_evidence_ids": [
+                "EVD-KMC1"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-KMC-P04-C0001"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+              "supporting_evidence_ids": [
+                "EVD-KMC1"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-KMC-P04-C0001"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [
+            "EVD-KMC1"
+          ],
+          "applicable_chunk_ids": [
+            "DOC-KMC-P04-C0001"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T16_proposed_only": {
+      "before": {
+        "query": "What budget allocations are approved for Chennai Adyar river desilting?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-ADYAR-PROP",
+            "vector_score_raw": 0.84,
+            "final_score": 0.42,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-P1",
+            "statement": "Rs 18 crore proposed for Adyar river desilting.",
+            "source_chunk_id": "C-ADYAR-PROP",
+            "document_id": "DOC-CHN",
+            "page_number": 2,
+            "source_path": "SyntheticChennai.pdf",
+            "evidence_ids": [
+              "E-P1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-P1",
+            "claim_id": "C-P1",
+            "chunk_id": "C-ADYAR-PROP",
+            "text": "proposal recommends seeking Rs 18 crore for Chennai Adyar river desilting",
+            "supports": true,
+            "document_id": "DOC-CHN",
+            "page_number": 2,
+            "source_path": "SyntheticChennai.pdf",
+            "evidence_span": [
+              11,
+              84
+            ],
+            "source_title": "Chennai Draft Plan",
+            "claim_ids": [
+              "C-P1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-CHN",
+            "title": "Chennai Draft Plan",
+            "jurisdiction": "Chennai"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What budget allocations are approved for Chennai Adyar river desilting?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-ADYAR-PROP",
+            "vector_score_raw": 0.84,
+            "final_score": 0.42,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-P1",
+            "statement": "Rs 18 crore proposed for Adyar river desilting.",
+            "source_chunk_id": "C-ADYAR-PROP",
+            "document_id": "DOC-CHN",
+            "page_number": 2,
+            "source_path": "SyntheticChennai.pdf",
+            "evidence_ids": [
+              "E-P1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-P1",
+            "claim_id": "C-P1",
+            "chunk_id": "C-ADYAR-PROP",
+            "text": "proposal recommends seeking Rs 18 crore for Chennai Adyar river desilting",
+            "supports": true,
+            "document_id": "DOC-CHN",
+            "page_number": 2,
+            "source_path": "SyntheticChennai.pdf",
+            "evidence_span": [
+              11,
+              84
+            ],
+            "source_title": "Chennai Draft Plan",
+            "claim_ids": [
+              "C-P1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-CHN",
+            "title": "Chennai Draft Plan",
+            "jurisdiction": "Chennai"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Partial or mismatched coverage: financial_scope:approved_allocation not adequately established in retained context.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "chennai",
+              "adyar",
+              "river",
+              "desilting"
+            ],
+            "target_entities": [
+              "adyar river"
+            ],
+            "entity_aliases": {
+              "chennai": [
+                "chennai"
+              ],
+              "adyar river": [
+                "adyar river",
+                "adyar rivers"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "chennai"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved chennai adyar river desilting",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "chennai",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "chennai"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "adyar river",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "adyar river",
+                  "adyar rivers"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved chennai adyar river",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "E-P1"
+              ],
+              "supporting_chunk_ids": [
+                "C-ADYAR-PROP"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "chennai",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "E-P1"
+              ],
+              "supporting_chunk_ids": [
+                "C-ADYAR-PROP"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "adyar river",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'adyar river' present in retained context.",
+              "supporting_evidence_ids": [
+                "E-P1"
+              ],
+              "supporting_chunk_ids": [
+                "C-ADYAR-PROP"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "partial",
+              "reason": "Available evidence describes a proposed or requested allocation only; approved allocation is not established.",
+              "supporting_evidence_ids": [
+                "E-P1"
+              ],
+              "supporting_chunk_ids": [
+                "C-ADYAR-PROP"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [
+            "E-P1"
+          ],
+          "applicable_chunk_ids": [
+            "C-ADYAR-PROP"
+          ],
+          "background_evidence_ids": [
+            "E-P1"
+          ],
+          "background_chunk_ids": [
+            "C-ADYAR-PROP"
+          ],
+          "missing_requirements": [
+            "financial_scope:approved_allocation"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "approval_status_not_established_proposed_only",
+            "partial_query_coverage"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retrieved context lacks adequate coverage for: financial_scope:approved_allocation."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T20_temporal_mismatch": {
+      "before": {
+        "query": "What drainage budget was approved for Kochi in FY 2025-26?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-OLD-FY",
+            "vector_score_raw": 0.86,
+            "final_score": 0.43,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-2020",
+            "statement": "FY 2020-21 Kochi canal budget was Rs 12 crore.",
+            "source_chunk_id": "C-OLD-FY",
+            "document_id": "DOC-KMC-2020",
+            "page_number": 3,
+            "source_path": "KMC2020.pdf",
+            "evidence_ids": [
+              "E-2020"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-2020",
+            "claim_id": "C-2020",
+            "chunk_id": "C-OLD-FY",
+            "text": "In FY 2020-21, Kochi approved Rs 12 crore",
+            "supports": true,
+            "document_id": "DOC-KMC-2020",
+            "page_number": 3,
+            "source_path": "KMC2020.pdf",
+            "evidence_span": [
+              0,
+              41
+            ],
+            "source_title": "KMC 2020",
+            "claim_ids": [
+              "C-2020"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-KMC-2020",
+            "title": "KMC 2020",
+            "publication_date": "2020-04-01",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What drainage budget was approved for Kochi in FY 2025-26?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-OLD-FY",
+            "vector_score_raw": 0.86,
+            "final_score": 0.43,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-2020",
+            "statement": "FY 2020-21 Kochi canal budget was Rs 12 crore.",
+            "source_chunk_id": "C-OLD-FY",
+            "document_id": "DOC-KMC-2020",
+            "page_number": 3,
+            "source_path": "KMC2020.pdf",
+            "evidence_ids": [
+              "E-2020"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-2020",
+            "claim_id": "C-2020",
+            "chunk_id": "C-OLD-FY",
+            "text": "In FY 2020-21, Kochi approved Rs 12 crore",
+            "supports": true,
+            "document_id": "DOC-KMC-2020",
+            "page_number": 3,
+            "source_path": "KMC2020.pdf",
+            "evidence_span": [
+              0,
+              41
+            ],
+            "source_title": "KMC 2020",
+            "claim_ids": [
+              "C-2020"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-KMC-2020",
+            "title": "KMC 2020",
+            "publication_date": "2020-04-01",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Partial or mismatched coverage: temporal_scope:2025-26 not adequately established in retained context.",
+          "query_requirements": {
+            "topic_terms": [
+              "drainage",
+              "budget",
+              "approved",
+              "kochi",
+              "202526"
+            ],
+            "target_entities": [],
+            "entity_aliases": {
+              "kochi": [
+                "kochi"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": "explicit_period",
+            "temporal_tokens": [
+              "2025-26"
+            ],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "drainage budget approved kochi 202526",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "kochi"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              },
+              {
+                "dimension": "temporal_scope",
+                "value": "2025-26",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "drainage budget approved kochi 202526",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "E-2020"
+              ],
+              "supporting_chunk_ids": [
+                "C-OLD-FY"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "E-2020"
+              ],
+              "supporting_chunk_ids": [
+                "C-OLD-FY"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+              "supporting_evidence_ids": [
+                "E-2020"
+              ],
+              "supporting_chunk_ids": [
+                "C-OLD-FY"
+              ]
+            },
+            {
+              "dimension": "temporal_scope",
+              "requirement": "2025-26",
+              "mandatory": true,
+              "status": "scope_mismatch",
+              "reason": "Retained evidence refers to period(s) 2020-04, 2020-21 rather than requested 2025-26.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            }
+          ],
+          "applicable_evidence_ids": [
+            "E-2020"
+          ],
+          "applicable_chunk_ids": [
+            "C-OLD-FY"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [
+            "temporal_scope:2025-26"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "temporal_scope_mismatch",
+            "partial_query_coverage"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retrieved context lacks adequate coverage for: temporal_scope:2025-26."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T29_partial_multipart": {
+      "before": {
+        "query": "What is the condition of storm drains in Ernakulam and what funding is approved?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-PARTIAL",
+            "vector_score_raw": 0.83,
+            "final_score": 0.415,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-INFRA",
+            "statement": "Storm drains in Ernakulam have silt blockage.",
+            "source_chunk_id": "C-PARTIAL",
+            "document_id": "DOC-ERN",
+            "page_number": 5,
+            "source_path": "ErnakulamSurvey.pdf",
+            "evidence_ids": [
+              "E-INFRA"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-INFRA",
+            "claim_id": "C-INFRA",
+            "chunk_id": "C-PARTIAL",
+            "text": "storm drains in Ernakulam suffer 40 percent silt blockage",
+            "supports": true,
+            "document_id": "DOC-ERN",
+            "page_number": 5,
+            "source_path": "ErnakulamSurvey.pdf",
+            "evidence_span": [
+              24,
+              81
+            ],
+            "source_title": "Ernakulam Drain Survey",
+            "claim_ids": [
+              "C-INFRA"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-ERN",
+            "title": "Ernakulam Drain Survey",
+            "jurisdiction": "Ernakulam"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What is the condition of storm drains in Ernakulam and what funding is approved?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-PARTIAL",
+            "vector_score_raw": 0.83,
+            "final_score": 0.415,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "C-INFRA",
+            "statement": "Storm drains in Ernakulam have silt blockage.",
+            "source_chunk_id": "C-PARTIAL",
+            "document_id": "DOC-ERN",
+            "page_number": 5,
+            "source_path": "ErnakulamSurvey.pdf",
+            "evidence_ids": [
+              "E-INFRA"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "E-INFRA",
+            "claim_id": "C-INFRA",
+            "chunk_id": "C-PARTIAL",
+            "text": "storm drains in Ernakulam suffer 40 percent silt blockage",
+            "supports": true,
+            "document_id": "DOC-ERN",
+            "page_number": 5,
+            "source_path": "ErnakulamSurvey.pdf",
+            "evidence_span": [
+              24,
+              81
+            ],
+            "source_title": "Ernakulam Drain Survey",
+            "claim_ids": [
+              "C-INFRA"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-ERN",
+            "title": "Ernakulam Drain Survey",
+            "jurisdiction": "Ernakulam"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 1,
+          "distinct_evidence_count": 1,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Partial or mismatched coverage: financial_scope:approved_allocation not adequately established in retained context.",
+          "query_requirements": {
+            "topic_terms": [
+              "condition",
+              "storm",
+              "drains",
+              "ernakulam",
+              "funding",
+              "approved"
+            ],
+            "target_entities": [],
+            "entity_aliases": {
+              "ernakulam": [
+                "ernakulam"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "ernakulam"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "infrastructure_condition",
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "condition storm drains ernakulam funding approved",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "ernakulam",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "ernakulam"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "condition storm drains ernakulam funding approved",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "E-INFRA"
+              ],
+              "supporting_chunk_ids": [
+                "C-PARTIAL"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "ernakulam",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "E-INFRA"
+              ],
+              "supporting_chunk_ids": [
+                "C-PARTIAL"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "No scoped financial or budget evidence found in retained context.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "infrastructure_condition",
+              "requirement": "infrastructure_condition",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Infrastructure condition aspect addressed by retained context.",
+              "supporting_evidence_ids": [
+                "E-INFRA"
+              ],
+              "supporting_chunk_ids": [
+                "C-PARTIAL"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [
+            "E-INFRA"
+          ],
+          "applicable_chunk_ids": [
+            "C-PARTIAL"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [
+            "financial_scope:approved_allocation"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "requested_financial_information_missing",
+            "partial_query_coverage"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retrieved context lacks adequate coverage for: financial_scope:approved_allocation."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T30_text_only_chunk": {
+      "before": {
+        "query": "How do detention basins reduce peak urban stormwater runoff?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-TEXTONLY",
+            "vector_score_raw": 0.82,
+            "final_score": 0.5454838709677419,
+            "retrieval_sources": [
+              "keyword",
+              "vector"
+            ]
+          }
+        ],
+        "claims": [],
+        "evidence": [],
+        "sources": [],
+        "context_metadata": {
+          "input_evidence_count": 0,
+          "distinct_evidence_count": 0,
+          "retained_evidence_count": 0,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [
+          "No linked Claim/Evidence records matched the retrieved chunks."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "How do detention basins reduce peak urban stormwater runoff?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-TEXTONLY",
+            "vector_score_raw": 0.82,
+            "final_score": 0.5454838709677419,
+            "retrieval_sources": [
+              "keyword",
+              "vector"
+            ]
+          }
+        ],
+        "claims": [],
+        "evidence": [],
+        "sources": [],
+        "context_metadata": {
+          "input_evidence_count": 0,
+          "distinct_evidence_count": 0,
+          "retained_evidence_count": 0,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "evidence_basis": "chunk_text_only",
+          "applicability_summary": "Retained evidence covers supported query requirements within retrieved corpus bounds.",
+          "query_requirements": {
+            "topic_terms": [
+              "detention",
+              "basins",
+              "reduce",
+              "peak",
+              "urban",
+              "stormwater",
+              "runoff"
+            ],
+            "target_entities": [],
+            "entity_aliases": {},
+            "technical_identifiers": [],
+            "geographic_scope": [],
+            "financial_requirement": null,
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "mitigation_preparedness"
+            ],
+            "general_guidance_query": true,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "detention basins reduce peak urban stormwater runoff",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "detention basins reduce peak urban stormwater",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": [
+                "C-TEXTONLY"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [],
+          "applicable_chunk_ids": [
+            "C-TEXTONLY"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T32_conflicting_evidence": {
+      "before": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-CONF",
+            "vector_score_raw": 0.85,
+            "final_score": 0.425,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-C1",
+            "statement": "Kochi Perandoor canal drainage approved Rs 42 crore.",
+            "source_chunk_id": "C-CONF",
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_ids": [
+              "EV-NEG",
+              "EV-POS"
+            ],
+            "evidence_count": 2,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EV-NEG",
+            "claim_id": "CLM-C1",
+            "chunk_id": "C-CONF",
+            "text": "audit annex states Rs 15 crore was sanctioned instead",
+            "supports": false,
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_span": [
+              53,
+              106
+            ],
+            "source_title": "Kochi Audit",
+            "claim_ids": [
+              "CLM-C1"
+            ]
+          },
+          {
+            "id": "EV-POS",
+            "claim_id": "CLM-C1",
+            "chunk_id": "C-CONF",
+            "text": "Kochi Perandoor canal drainage approved Rs 42 crore",
+            "supports": true,
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_span": [
+              0,
+              51
+            ],
+            "source_title": "Kochi Audit",
+            "claim_ids": [
+              "CLM-C1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-CONF",
+            "title": "Kochi Audit",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 2,
+          "distinct_evidence_count": 2,
+          "retained_evidence_count": 2,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-CONF",
+            "vector_score_raw": 0.85,
+            "final_score": 0.425,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-C1",
+            "statement": "Kochi Perandoor canal drainage approved Rs 42 crore.",
+            "source_chunk_id": "C-CONF",
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_ids": [
+              "EV-NEG",
+              "EV-POS"
+            ],
+            "evidence_count": 2,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EV-NEG",
+            "claim_id": "CLM-C1",
+            "chunk_id": "C-CONF",
+            "text": "audit annex states Rs 15 crore was sanctioned instead",
+            "supports": false,
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_span": [
+              53,
+              106
+            ],
+            "source_title": "Kochi Audit",
+            "claim_ids": [
+              "CLM-C1"
+            ]
+          },
+          {
+            "id": "EV-POS",
+            "claim_id": "CLM-C1",
+            "chunk_id": "C-CONF",
+            "text": "Kochi Perandoor canal drainage approved Rs 42 crore",
+            "supports": true,
+            "document_id": "DOC-CONF",
+            "page_number": 6,
+            "source_path": "Conflict.pdf",
+            "evidence_span": [
+              0,
+              51
+            ],
+            "source_title": "Kochi Audit",
+            "claim_ids": [
+              "CLM-C1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-CONF",
+            "title": "Kochi Audit",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 2,
+          "distinct_evidence_count": 2,
+          "retained_evidence_count": 2,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 0,
+          "omitted_evidence_ids": [],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 0,
+          "evidence_truncated": false,
+          "truncation_reasons": [],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 15,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "conflicting_evidence",
+          "recommended_retrieval_status": "success",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Retained context contains potentially conflicting evidence across applicable records; preserved without forced resolution.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "kochi",
+              "perandoor",
+              "canal",
+              "drainage"
+            ],
+            "target_entities": [
+              "perandoor canal"
+            ],
+            "entity_aliases": {
+              "kochi": [
+                "kochi"
+              ],
+              "perandoor canal": [
+                "perandoor canal",
+                "perandoor canals"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved kochi perandoor canal drainage",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "kochi"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "perandoor canal",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "perandoor canal",
+                  "perandoor canals"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved kochi perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "EV-NEG",
+                "EV-POS"
+              ],
+              "supporting_chunk_ids": [
+                "C-CONF"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "EV-NEG",
+                "EV-POS"
+              ],
+              "supporting_chunk_ids": [
+                "C-CONF"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'perandoor canal' present in retained context.",
+              "supporting_evidence_ids": [
+                "EV-NEG",
+                "EV-POS"
+              ],
+              "supporting_chunk_ids": [
+                "C-CONF"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Scoped financial information matching requested financial status found in retained evidence.",
+              "supporting_evidence_ids": [
+                "EV-POS"
+              ],
+              "supporting_chunk_ids": [
+                "C-CONF"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [
+            "EV-NEG",
+            "EV-POS"
+          ],
+          "applicable_chunk_ids": [
+            "C-CONF"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": true,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "conflicting_evidence_polarity",
+            "conflicting_financial_figures"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retained evidence contains both supporting (supports=True) and contradicting (supports=False) records; preserved without forced resolution.",
+          "Multiple distinct financial figures detected in retained context (['rs 15 crore', 'rs 42 crore']); preserved without majority-vote resolution."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    },
+    "REL-T34_budget_limited_omission": {
+      "before": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-INFRA-ONLY",
+            "vector_score_raw": 0.9,
+            "final_score": 0.45,
+            "retrieval_sources": [
+              "vector"
+            ]
+          },
+          {
+            "chunk_id": "C-FIN-BUDGET",
+            "vector_score_raw": 0.78,
+            "final_score": 0.39,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-2",
+            "statement": "Kochi approved Rs 42 crore for Perandoor canal drainage.",
+            "source_chunk_id": "C-FIN-BUDGET",
+            "document_id": "DOC-B2",
+            "page_number": 2,
+            "source_path": "B2.pdf",
+            "evidence_ids": [
+              "EV-2"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EV-2",
+            "claim_id": "CLM-2",
+            "chunk_id": "C-FIN-BUDGET",
+            "text": "Kochi approved Rs 42 crore allocation for Perandoor canal drainage",
+            "supports": true,
+            "document_id": "DOC-B2",
+            "page_number": 2,
+            "source_path": "B2.pdf",
+            "evidence_span": [
+              0,
+              66
+            ],
+            "source_title": "Kochi Budget",
+            "claim_ids": [
+              "CLM-2"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-B1",
+            "title": "Kochi Infra",
+            "jurisdiction": "Kochi"
+          },
+          {
+            "id": "DOC-B2",
+            "title": "Kochi Budget",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 2,
+          "distinct_evidence_count": 2,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 1,
+          "omitted_evidence_ids": [
+            "EV-1"
+          ],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 1,
+          "evidence_truncated": true,
+          "truncation_reasons": [
+            "max_evidence"
+          ],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 1,
+            "max_total_chars": 12000
+          }
+        },
+        "warnings": [
+          "Context budget truncated 1 evidence record(s) and 1 claim(s) under limits (['max_evidence'])."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+        ]
+      },
+      "after": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "insufficient_evidence",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "matched_entities": [],
+        "ambiguous_entities": [],
+        "chunks": [
+          {
+            "chunk_id": "C-INFRA-ONLY",
+            "vector_score_raw": 0.92,
+            "final_score": 0.6155555555555556,
+            "retrieval_sources": [
+              "keyword",
+              "vector"
+            ]
+          },
+          {
+            "chunk_id": "C-FIN-BUDGET",
+            "vector_score_raw": 0.72,
+            "final_score": 0.36,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "id": "CLM-1",
+            "statement": "Kochi Perandoor canal drainage requires desilting.",
+            "source_chunk_id": "C-INFRA-ONLY",
+            "document_id": "DOC-B1",
+            "page_number": 1,
+            "source_path": "B1.pdf",
+            "evidence_ids": [
+              "EV-1"
+            ],
+            "evidence_count": 1,
+            "omitted_evidence_count": 0
+          }
+        ],
+        "evidence": [
+          {
+            "id": "EV-1",
+            "claim_id": "CLM-1",
+            "chunk_id": "C-INFRA-ONLY",
+            "text": "Kochi Perandoor canal in Kochi requires desilting along 4 km",
+            "supports": true,
+            "document_id": "DOC-B1",
+            "page_number": 1,
+            "source_path": "B1.pdf",
+            "evidence_span": [
+              0,
+              60
+            ],
+            "source_title": "Kochi Infra",
+            "claim_ids": [
+              "CLM-1"
+            ]
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-B1",
+            "title": "Kochi Infra",
+            "jurisdiction": "Kochi"
+          },
+          {
+            "id": "DOC-B2",
+            "title": "Kochi Budget",
+            "jurisdiction": "Kochi"
+          }
+        ],
+        "context_metadata": {
+          "input_evidence_count": 2,
+          "distinct_evidence_count": 2,
+          "retained_evidence_count": 1,
+          "deduplicated_evidence_count": 0,
+          "omitted_evidence_count": 1,
+          "omitted_evidence_ids": [
+            "EV-2"
+          ],
+          "conflicting_evidence_ids": [],
+          "malformed_evidence_count": 0,
+          "claims_omitted_count": 1,
+          "evidence_truncated": true,
+          "truncation_reasons": [
+            "max_evidence"
+          ],
+          "limits": {
+            "max_entities": 25,
+            "max_relationships": 25,
+            "max_claims": 15,
+            "max_evidence": 1,
+            "max_total_chars": 12000
+          }
+        },
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "partial",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Partial or mismatched coverage: financial_scope:approved_allocation not adequately established in retained context.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "kochi",
+              "perandoor",
+              "canal",
+              "drainage"
+            ],
+            "target_entities": [
+              "perandoor canal"
+            ],
+            "entity_aliases": {
+              "kochi": [
+                "kochi"
+              ],
+              "perandoor canal": [
+                "perandoor canal",
+                "perandoor canals"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved kochi perandoor canal drainage",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "kochi"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "perandoor canal",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "perandoor canal",
+                  "perandoor canals"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved kochi perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "EV-1"
+              ],
+              "supporting_chunk_ids": [
+                "C-INFRA-ONLY"
+              ]
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+              "supporting_evidence_ids": [
+                "EV-1"
+              ],
+              "supporting_chunk_ids": [
+                "C-INFRA-ONLY",
+                "C-FIN-BUDGET"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "perandoor canal",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'perandoor canal' present in retained context.",
+              "supporting_evidence_ids": [
+                "EV-1"
+              ],
+              "supporting_chunk_ids": [
+                "C-INFRA-ONLY"
+              ]
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "scope_mismatch",
+              "reason": "Budget figures in retained context concern an unrelated project or geographic scope.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            }
+          ],
+          "applicable_evidence_ids": [
+            "EV-1"
+          ],
+          "applicable_chunk_ids": [
+            "C-INFRA-ONLY",
+            "C-FIN-BUDGET"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [
+            "C-FIN-BUDGET"
+          ],
+          "missing_requirements": [
+            "financial_scope:approved_allocation"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 1,
+            "omitted_evidence_ids": [
+              "EV-2"
+            ],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": true,
+            "truncation_reasons": [
+              "max_evidence"
+            ]
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "evidence_omitted_under_context_limits",
+            "unrelated_project_budget",
+            "partial_query_coverage"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Context budget truncated 1 evidence record(s) and 1 claim(s) under limits (['max_evidence']).",
+          "Retrieved context lacks adequate coverage for: financial_scope:approved_allocation."
+        ],
+        "limitations": [
+          "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+          "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+          "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+          "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+        ]
+      }
+    }
+  },
+  "live_auradb_d6cee752_readonly_diagnostic": {
+    "before": {
+      "live_executed": true,
+      "database": "d6cee752",
+      "retrieval_status": "success",
+      "chunks": [
+        {
+          "chunk_id": "DOC-47556119c8318226-P10-C0017",
+          "vector_score_raw": 0.6349973678588867,
+          "final_score": 0.31749868392944336
+        }
+      ],
+      "claims_count": 2,
+      "evidence_count": 2,
+      "warnings": []
+    },
+    "after": {
+      "live_executed": true,
+      "database": "d6cee752",
+      "kochi_budget_unsupported": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "insufficient_evidence",
+        "chunks": [
+          {
+            "chunk_id": "DOC-47556119c8318226-P10-C0017",
+            "vector_score_raw": 0.6349973678588867,
+            "final_score": 0.31749868392944336
+          }
+        ],
+        "claims_count": 2,
+        "evidence_count": 2,
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "uncertain_applicability",
+          "recommended_retrieval_status": "insufficient_evidence",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Retrieved context does not cover the essential requirements of the query.",
+          "query_requirements": {
+            "topic_terms": [
+              "budget",
+              "allocations",
+              "approved",
+              "kochi",
+              "perandoor",
+              "canal",
+              "drainage"
+            ],
+            "target_entities": [
+              "perandoor canal"
+            ],
+            "entity_aliases": {
+              "kochi": [
+                "kochi"
+              ],
+              "perandoor canal": [
+                "perandoor canal",
+                "perandoor canals"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [
+              "kochi"
+            ],
+            "financial_requirement": "approved_allocation",
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [
+              "financial_scope"
+            ],
+            "general_guidance_query": false,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "budget allocations approved kochi perandoor canal drainage",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "geographic_scope",
+                "value": "kochi",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "kochi"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "perandoor canal",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": [
+                  "perandoor canal",
+                  "perandoor canals"
+                ]
+              },
+              {
+                "dimension": "financial_scope",
+                "value": "approved_allocation",
+                "mandatory": true,
+                "source": "deterministic_pattern",
+                "aliases": []
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "budget allocations approved kochi perandoor canal",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "Retained chunks lack lexical, graph, or strong semantic topic alignment with the query.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "geographic_scope",
+              "requirement": "kochi",
+              "mandatory": true,
+              "status": "uncertain",
+              "reason": "Source geographic metadata and retrieved text do not establish applicability to the requested location.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "perandoor canal",
+              "mandatory": true,
+              "status": "missing",
+              "reason": "Requested target entity/project 'perandoor canal' not covered by retained evidence.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            },
+            {
+              "dimension": "financial_scope",
+              "requirement": "approved_allocation",
+              "mandatory": true,
+              "status": "scope_mismatch",
+              "reason": "Budget figures in retained context concern an unrelated project or geographic scope.",
+              "supporting_evidence_ids": [],
+              "supporting_chunk_ids": []
+            }
+          ],
+          "applicable_evidence_ids": [],
+          "applicable_chunk_ids": [],
+          "background_evidence_ids": [
+            "EVD-994214d4fe64",
+            "EVD-e7f856dbaec4"
+          ],
+          "background_chunk_ids": [
+            "DOC-47556119c8318226-P10-C0017"
+          ],
+          "missing_requirements": [
+            "topic_relevance",
+            "geographic_scope:kochi",
+            "target_entity:perandoor canal",
+            "financial_scope:approved_allocation"
+          ],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [
+            "topic_not_covered",
+            "geographic_scope_not_established",
+            "requested_entity_unresolved",
+            "unrelated_project_budget"
+          ],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        },
+        "warnings": [
+          "Retrieved context lacks adequate coverage for: topic_relevance, geographic_scope:kochi, target_entity:perandoor canal, financial_scope:approved_allocation."
+        ]
+      },
+      "grounded_flood_query": {
+        "query": "Why do densely populated urban areas and storm drains suffer flash floods?",
+        "retrieval_status": "success",
+        "chunks": [
+          {
+            "chunk_id": "DOC-47556119c8318226-P04-C0006",
+            "vector_score_raw": 0.8401584625244141,
+            "final_score": 0.7492319201206157
+          },
+          {
+            "chunk_id": "DOC-47556119c8318226-P03-C0004",
+            "vector_score_raw": 0.8364210724830627,
+            "final_score": 0.6395485104512584
+          },
+          {
+            "chunk_id": "DOC-47556119c8318226-P10-C0017",
+            "vector_score_raw": 0.6808618903160095,
+            "final_score": 0.4690023737294333
+          }
+        ],
+        "claims_count": 6,
+        "evidence_count": 6,
+        "evidence_coverage": {
+          "contract_version": "r1.3_contextual_applicability_v1",
+          "coverage_status": "adequate",
+          "recommended_retrieval_status": "success",
+          "evidence_basis": "structured_claims_and_text",
+          "applicability_summary": "Retained evidence covers supported query requirements within retrieved corpus bounds.",
+          "query_requirements": {
+            "topic_terms": [
+              "densely",
+              "populated",
+              "urban",
+              "areas",
+              "storm",
+              "drains",
+              "suffer",
+              "flash",
+              "floods"
+            ],
+            "target_entities": [
+              "flash floods",
+              "storm drains"
+            ],
+            "entity_aliases": {
+              "flash floods": [
+                "flash flood",
+                "flash floods"
+              ],
+              "storm drains": [
+                "storm drain",
+                "storm drains"
+              ]
+            },
+            "technical_identifiers": [],
+            "geographic_scope": [],
+            "financial_requirement": null,
+            "temporal_requirement": null,
+            "temporal_tokens": [],
+            "policy_requirement": null,
+            "multi_part_aspects": [],
+            "general_guidance_query": true,
+            "requirements": [
+              {
+                "dimension": "topic",
+                "value": "densely populated urban areas storm drains suffer flash",
+                "mandatory": true,
+                "source": "explicit_user_query",
+                "aliases": []
+              },
+              {
+                "dimension": "target_entity",
+                "value": "flash floods",
+                "mandatory": true,
+                "source": "entity_resolver",
+                "aliases": [
+                  "flash flood",
+                  "flash floods"
+                ]
+              },
+              {
+                "dimension": "target_entity",
+                "value": "storm drains",
+                "mandatory": true,
+                "source": "entity_resolver",
+                "aliases": [
+                  "storm drain",
+                  "storm drains"
+                ]
+              }
+            ]
+          },
+          "requirement_assessments": [
+            {
+              "dimension": "topic",
+              "requirement": "densely populated urban areas storm drains",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+              "supporting_evidence_ids": [
+                "EVD-4ea089ecf97a",
+                "EVD-835b98692231",
+                "EVD-e7f856dbaec4",
+                "EVD-b386279af64d",
+                "EVD-96b67c1baf6c",
+                "EVD-994214d4fe64"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-47556119c8318226-P03-C0004",
+                "DOC-47556119c8318226-P04-C0006",
+                "DOC-47556119c8318226-P10-C0017"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "flash floods",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'flash floods' present in retained context.",
+              "supporting_evidence_ids": [
+                "EVD-4ea089ecf97a",
+                "EVD-835b98692231",
+                "EVD-e7f856dbaec4",
+                "EVD-b386279af64d",
+                "EVD-96b67c1baf6c",
+                "EVD-994214d4fe64"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-47556119c8318226-P03-C0004",
+                "DOC-47556119c8318226-P04-C0006",
+                "DOC-47556119c8318226-P10-C0017"
+              ]
+            },
+            {
+              "dimension": "target_entity",
+              "requirement": "storm drains",
+              "mandatory": true,
+              "status": "covered",
+              "reason": "Entity/project 'storm drains' present in retained context.",
+              "supporting_evidence_ids": [
+                "EVD-4ea089ecf97a",
+                "EVD-835b98692231",
+                "EVD-e7f856dbaec4",
+                "EVD-b386279af64d",
+                "EVD-96b67c1baf6c",
+                "EVD-994214d4fe64"
+              ],
+              "supporting_chunk_ids": [
+                "DOC-47556119c8318226-P03-C0004",
+                "DOC-47556119c8318226-P04-C0006",
+                "DOC-47556119c8318226-P10-C0017"
+              ]
+            }
+          ],
+          "applicable_evidence_ids": [
+            "EVD-4ea089ecf97a",
+            "EVD-835b98692231",
+            "EVD-e7f856dbaec4",
+            "EVD-b386279af64d",
+            "EVD-96b67c1baf6c",
+            "EVD-994214d4fe64"
+          ],
+          "applicable_chunk_ids": [
+            "DOC-47556119c8318226-P03-C0004",
+            "DOC-47556119c8318226-P04-C0006",
+            "DOC-47556119c8318226-P10-C0017"
+          ],
+          "background_evidence_ids": [],
+          "background_chunk_ids": [],
+          "missing_requirements": [],
+          "omitted_evidence_impact": {
+            "omitted_evidence_count": 0,
+            "omitted_evidence_ids": [],
+            "conflicting_evidence_ids": [],
+            "evidence_truncated": false,
+            "truncation_reasons": []
+          },
+          "potential_conflict_detected": false,
+          "ambiguity_preserved": false,
+          "component_degraded": false,
+          "diagnostic_reasons": [],
+          "epistemic_limitations": [
+            "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+            "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities."
+          ]
+        }
+      }
+    }
+  },
+  "controlled_fp_fn_evaluation": {
+    "total": 10,
+    "correct": 10,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "details": [
+      {
+        "case_id": "EVAL-01-FP-FEMA",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-02-FP-PROP",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-03-FP-EST",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-04-FP-HIST",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-05-FP-OTHER-PROJ",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-06-FP-POL-ONLY",
+        "expected": "insufficient_evidence",
+        "actual": "insufficient_evidence",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-07-FN-GEN",
+        "expected": "success",
+        "actual": "success",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-08-FN-NAT",
+        "expected": "success",
+        "actual": "success",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-09-FN-TEXTONLY",
+        "expected": "success",
+        "actual": "success",
+        "correct": true
+      },
+      {
+        "case_id": "EVAL-10-FN-POS",
+        "expected": "success",
+        "actual": "success",
+        "correct": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,2216 @@
+diff --git a/src/agents/__init__.py b/src/agents/__init__.py
+index ea9306d..57b4dd8 100644
+--- a/src/agents/__init__.py
++++ b/src/agents/__init__.py
+@@ -61,18 +61,6 @@ from src.models.agent_output import (
+     ValidatedRecommendation,
+     ValidatedSourceCitation,
+ )
+-from src.models.specialist_profiles import (
+-    DETERMINISTIC_ACCEPTANCE_GATES,
+-    SPECIALIST_DEPENDENCIES,
+-    SPECIALIST_PROFILE_CONTRACT_VERSION,
+-    SPECIALIST_PROFILES,
+-    SUPPORTED_SPECIALIST_PROFILE_VERSIONS,
+-    DeterministicAcceptanceGate,
+-    InterAgentDependency,
+-    SpecialistProfile,
+-    get_specialist_profile,
+-    list_specialist_profiles,
+-)
+ 
+ __all__ = [
+     "AGENT_INPUT_CONTRACT_VERSION",
+@@ -128,14 +116,4 @@ __all__ = [
+     "validate_agent_output",
+     "build_deterministic_abstention_output",
+     "build_inference_failure_output",
+-    "SPECIALIST_PROFILE_CONTRACT_VERSION",
+-    "SUPPORTED_SPECIALIST_PROFILE_VERSIONS",
+-    "SpecialistProfile",
+-    "InterAgentDependency",
+-    "DeterministicAcceptanceGate",
+-    "SPECIALIST_PROFILES",
+-    "SPECIALIST_DEPENDENCIES",
+-    "DETERMINISTIC_ACCEPTANCE_GATES",
+-    "get_specialist_profile",
+-    "list_specialist_profiles",
+ ]
+diff --git a/src/agents/input_adapter.py b/src/agents/input_adapter.py
+index 00b9720..d5b6799 100644
+--- a/src/agents/input_adapter.py
++++ b/src/agents/input_adapter.py
+@@ -1144,7 +1144,6 @@ class GraphRAGAgentInputAdapter:
+             omitted_evidence_ids=tuple(plan.omitted_evidence_ids),
+             missing_mandatory_evidence_ids=tuple(missing_mandatory_ids),
+             omitted_mandatory_evidence_ids=tuple(plan.omitted_mandatory_evidence_ids),
+-            omitted_chunk_ids=tuple(chunk_omitted_ids),
+             truncated_any_item=plan.truncated_any_item or bool(chunk_plan and chunk_plan.truncated_any_item),
+             metadata_included_in_prompt=plan.metadata_included_in_prompt,
+             estimation_mode=plan.estimation_mode,
+@@ -1209,7 +1208,6 @@ class GraphRAGAgentInputAdapter:
+             evidence_data_notice=_EVIDENCE_DATA_NOTICE,
+             serialized_evidence_blocks=tuple(sanitized_ev_blocks),
+             serialized_chunk_blocks=tuple(sanitized_chk_blocks),
+-            model_visible_chunk_ids=tuple(packed_chunk_ids),
+             model_visible_support_count=model_visible_support_count,
+             model_visible_support_basis=model_visible_support_basis,
+             claim_summaries=claim_summaries,
+@@ -1248,7 +1246,6 @@ class GraphRAGAgentInputAdapter:
+             resource_budget=resource_budget,
+             model_visible_context=model_visible,
+             operational_limitations=KnownOperationalLimitations(),
+-            constructed_via_adapter=True,
+             internal_diagnostics=internal_diag,
+         )
+ 
+diff --git a/src/agents/output_validator.py b/src/agents/output_validator.py
+index cacb579..2d1e534 100644
+--- a/src/agents/output_validator.py
++++ b/src/agents/output_validator.py
+@@ -58,89 +58,20 @@ from src.models.agent_output import (
+ _WINDOWS_PATH_RE = re.compile(r"(?i)\b[A-Z]:\\[^\s\"'<>|,;\]]+")
+ _UNIX_HOME_PATH_RE = re.compile(r"(?:/(?:Users|home|var|tmp|opt|etc)/[^\s\"'<>|,;\]]+)")
+ 
+-_CLAUSE_SPLIT_RE = re.compile(r"[.;!?\n]+")
+ _FINANCIAL_APPROVAL_TERMS_RE = re.compile(
+     r"(?i)\b(?:approved|sanctioned|disbursed|released|allocated|appropriated|granted|funded)\b"
+ )
+-_FINANCIAL_NEG_OR_COND_RE = re.compile(
+-    r"(?i)\b(?:not(?:\s+yet)?|no\s+budget|no\s+funds|never|neither|nor|without|unapproved|"
+-    r"unsanctioned|denied|rejected|cancelled|withheld|deferred|pending|subject\s+to|"
+-    r"contingent\s+on|proposed(?:\s+only)?|estimated(?:\s+only)?|requested|if\s+approved|"
+-    r"would\s+be\s+approved|awaiting\s+approval|under\s+review|in\s+principle)\b"
+-)
+ _FINANCIAL_NON_APPROVAL_RE = re.compile(
+-    r"(?i)\b(?:no\s+budget|no\s+funds|not\s+(?:yet\s+)?(?:been\s+)?(?:approved|sanctioned|disbursed|allocated|funded)|"
+-    r"unapproved|unsanctioned|pending\s+approval|proposed\s+only|estimated\s+only|"
+-    r"rejected|cancelled|withheld|deferred|awaiting\s+approval|subject\s+to\s+approval|if\s+approved)\b"
+-)
+-_FINANCIAL_SCOPE_HINT_RE = re.compile(
+-    r"(?i)\b(?:rs\.?|inr|crore|lakh|budget|allocation|allocate|allocated|fund|funds|funded|funding|disburs|sanction|grant|grant(?:ed)?|expenditure|project|canal|rehab)\b"
++    r"(?i)\b(?:no\s+budget|not\s+approved|unapproved|pending\s+approval|proposed\s+only|estimated\s+only|rejected|cancelled|withheld|deferred)\b"
+ )
+ _POLICY_COMPLIANCE_TERMS_RE = re.compile(
+     r"(?i)\b(?:compliant|complies|cleared|clearance\s+granted|permitted|authorized|conforms|meets\s+requirements)\b"
+ )
+-_POLICY_NEG_OR_COND_RE = re.compile(
+-    r"(?i)\b(?:not(?:\s+yet)?|non[- ]?compliant|does\s+not\s+comply|fails\s+to\s+comply|"
+-    r"never|neither|nor|without|violat(?:es|ion)|prohibited|denied|pending|"
+-    r"subject\s+to|contingent\s+on|if\s+cleared|must\s+comply|requires\s+clearance|"
+-    r"awaiting\s+clearance|under\s+review)\b"
+-)
+ _POLICY_NON_COMPLIANT_RE = re.compile(
+-    r"(?i)\b(?:non[- ]compliant|not\s+(?:yet\s+)?(?:compliant|cleared)|violat(?:es|ion)|"
+-    r"prohibited|denied|pending\s+clearance|not\s+cleared|does\s+not\s+comply|fails\s+to\s+comply)\b"
++    r"(?i)\b(?:non[- ]compliant|violat(?:es|ion)|prohibited|denied|pending\s+clearance|not\s+cleared|insufficient\s+clearance)\b"
+ )
+ 
+ 
+-def _has_unnegated_financial_approval(text: str) -> bool:
+-    """Conservatively require an unnegated financial approval clause and zero negation clauses."""
+-    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(text) if c.strip()]
+-    if not clauses:
+-        return False
+-    if any(_FINANCIAL_NON_APPROVAL_RE.search(c) for c in clauses):
+-        return False
+-    for clause in clauses:
+-        if _FINANCIAL_APPROVAL_TERMS_RE.search(clause) and not _FINANCIAL_NEG_OR_COND_RE.search(clause):
+-            if _FINANCIAL_SCOPE_HINT_RE.search(clause):
+-                return True
+-    return False
+-
+-
+-def _has_unnegated_policy_compliance(text: str) -> bool:
+-    """Conservatively require an unnegated compliance/clearance clause and zero negation clauses."""
+-    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(text) if c.strip()]
+-    if not clauses:
+-        return False
+-    if any(_POLICY_NON_COMPLIANT_RE.search(c) for c in clauses):
+-        return False
+-    return any(
+-        _POLICY_COMPLIANCE_TERMS_RE.search(c) and not _POLICY_NEG_OR_COND_RE.search(c)
+-        for c in clauses
+-    )
+-
+-
+-def _build_conservative_retained_summary(
+-    *,
+-    target_status: AgentResponseStatus,
+-    retained_findings: Sequence[ValidatedFinding],
+-    retained_recs: Sequence[ValidatedRecommendation],
+-    rejected_count: int,
+-) -> str:
+-    """Construct a deterministic summary strictly from retained items when a draft summary cannot be trusted."""
+-    if not retained_findings and not retained_recs:
+-        return (
+-            "Proposed synthesis rejected by deterministic provenance/polarity checks; "
+-            "insufficient verified evidence to support synthesis."
+-        )
+-    parts: list[str] = [
+-        f"Deterministic validated summary ({target_status.value}; {rejected_count} ungrounded/invalid draft item(s) excluded):"
+-    ]
+-    for finding in retained_findings[:3]:
+-        parts.append(f"[{finding.finding_id}] {finding.statement}")
+-    for rec in retained_recs[:2]:
+-        parts.append(f"[{rec.recommendation_id}] {rec.action}")
+-    return " ".join(parts)
+-
+-
+ def _sanitize_output_text(text: str) -> str:
+     """Scrub secrets/credentials and local host filesystem paths from emitted strings."""
+     cleaned = _sanitize_diagnostic_text(text)
+@@ -331,8 +262,6 @@ def build_deterministic_abstention_output(
+ 
+     downgraded = bool(original_proposed_status is not None and original_proposed_status != resp_status)
+     warnings = list(dict.fromkeys(_sanitize_output_text(w) for w in additional_warnings if w))
+-    if not agent_input.constructed_via_adapter:
+-        warnings.append("input_not_constructed_via_adapter")
+     for lim in agent_input.retrieval_assessment.warnings:
+         cleaned_w = _sanitize_output_text(lim)
+         if cleaned_w and cleaned_w not in warnings:
+@@ -361,7 +290,6 @@ def build_deterministic_abstention_output(
+         validation_metadata=OutputValidationMetadata(
+             validator_version=AGENT_OUTPUT_CONTRACT_VERSION,
+             validated_against_input_contract=agent_input.request.contract_version,
+-            constructed_via_validator=True,
+             deterministic_validator_passed=True,
+             semantic_entailment_verified=False,
+             symbolic_verification_completed=False,
+@@ -436,7 +364,6 @@ def build_inference_failure_output(
+         validation_metadata=OutputValidationMetadata(
+             validator_version=AGENT_OUTPUT_CONTRACT_VERSION,
+             validated_against_input_contract=agent_input.request.contract_version,
+-            constructed_via_validator=True,
+             deterministic_validator_passed=False,
+             semantic_entailment_verified=False,
+             symbolic_verification_completed=False,
+@@ -485,20 +412,6 @@ class AgentOutputValidator:
+         provider_verif = _extract_provider_verification(draft_or_result)
+         raw_draft_obj: Any
+         if isinstance(draft_or_result, StructuredGenerationResult):
+-            ver = draft_or_result.verification
+-            if not (ver.transport_ok and ver.inference_ok and ver.json_parsed and ver.schema_valid):
+-                if strict_reject_on_violation:
+-                    raise AgentOutputValidationError(
+-                        "StructuredGenerationResult did not pass all provider verification stages.",
+-                        code="PROVIDER_VERIFICATION_INCOMPLETE",
+-                        details={"provider_verification": provider_verif},
+-                    )
+-                return build_inference_failure_output(
+-                    agent_input,
+-                    error_code="PROVIDER_VERIFICATION_INCOMPLETE",
+-                    error_message="Provider structured generation result reported incomplete verification stages.",
+-                    provider_verification=provider_verif,
+-                )
+             raw_draft_obj = draft_or_result.parsed
+         else:
+             raw_draft_obj = draft_or_result
+@@ -562,110 +475,48 @@ class AgentOutputValidator:
+                 provider_verification=provider_verif,
+             )
+ 
+-        # 2. Check draft proposed status against synthesis ceiling (P7: reserve INFERENCE_FAILED)
++        # 2. Check draft proposed status against synthesis ceiling
+         target_status = draft.proposed_status
+         status_downgraded = False
+ 
+-        if target_status == AgentResponseStatus.INFERENCE_FAILED:
+-            violations.append("model_proposed_reserved_inference_failed_status")
+-            if strict_reject_on_violation:
+-                raise AgentOutputValidationError(
+-                    "LLM draft cannot self-report reserved INFERENCE_FAILED status.",
+-                    code="MODEL_PROPOSED_RESERVED_STATUS",
+-                    details={"violations": violations},
+-                )
+-            target_status = AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-            status_downgraded = True
+-
+         if elig == ReasoningEligibility.QUALIFIED_SYNTHESIS_ONLY:
+             if target_status == AgentResponseStatus.GROUNDED_SYNTHESIS:
+                 target_status = AgentResponseStatus.QUALIFIED_SYNTHESIS
+                 status_downgraded = True
+                 violations.append("grounded_synthesis_downgraded_to_qualified")
++        if target_status == AgentResponseStatus.INFERENCE_FAILED:
++            return build_inference_failure_output(
++                agent_input,
++                error_code="DRAFT_REPORTED_INFERENCE_FAILED",
++                error_message=draft.summary,
++                provider_verification=provider_verif,
++            )
+ 
+-        # Build lookup tables strictly from model-visible retained CanonicalAgentInput items (P8)
+-        retained_ev_id_set = set(agent_input.resource_budget.retained_evidence_ids)
+-        if agent_input.model_visible_context.model_visible_support_count == 0:
+-            ev_by_id: dict[str, AgentEvidenceRecord] = {}
+-        elif retained_ev_id_set:
+-            ev_by_id = {
+-                e.evidence_id: e
+-                for e in agent_input.evidence
+-                if e.evidence_id in retained_ev_id_set
+-            }
+-        else:
+-            ev_by_id = {e.evidence_id: e for e in agent_input.evidence}
+-
+-        chunk_fallback_mode = (
+-            agent_input.model_visible_context.model_visible_support_basis == "chunk_text_fallback"
+-        )
+-        omitted_chk_ids = set(agent_input.resource_budget.omitted_chunk_ids)
+-        mv_chunk_ids = set(agent_input.model_visible_context.model_visible_chunk_ids)
+-        if agent_input.model_visible_context.model_visible_support_count == 0:
+-            chk_by_id: dict[str, AgentChunkRecord] = {}
+-        elif chunk_fallback_mode and mv_chunk_ids:
+-            chk_by_id = {
+-                c.chunk_id: c
+-                for c in agent_input.chunks
+-                if c.chunk_id in mv_chunk_ids and c.chunk_id not in omitted_chk_ids
+-            }
+-        else:
+-            chk_by_id = {
+-                c.chunk_id: c
+-                for c in agent_input.chunks
+-                if c.chunk_id not in omitted_chk_ids
+-            }
+-
++        # Build lookup tables strictly from retained CanonicalAgentInput items
++        ev_by_id: dict[str, AgentEvidenceRecord] = {e.evidence_id: e for e in agent_input.evidence}
++        chk_by_id: dict[str, AgentChunkRecord] = {c.chunk_id: c for c in agent_input.chunks}
+         clm_by_id: dict[str, AgentClaimRecord] = {c.claim_id: c for c in agent_input.claims}
+         src_titles: dict[str, str | None] = {s.document_id: s.title for s in agent_input.sources}
+ 
+-        redacted_ev_ids = set(agent_input.model_visible_context.redacted_evidence_ids)
+-        redacted_chk_ids = set(agent_input.model_visible_context.redacted_chunk_ids)
+-
+-        quarantined_chk_ids = set(agent_input.retrieval_assessment.quarantined_chunk_ids) | omitted_chk_ids
++        quarantined_chk_ids = set(agent_input.retrieval_assessment.quarantined_chunk_ids)
+         excluded_ev_ids = (
+             set(agent_input.retrieval_assessment.conflicting_evidence_ids)
+             | set(agent_input.resource_budget.omitted_evidence_ids)
+             | set(agent_input.resource_budget.missing_mandatory_evidence_ids)
+             | set(agent_input.retrieval_assessment.upstream_omitted_evidence_ids)
+         )
++        chunk_fallback_mode = (
++            agent_input.model_visible_context.model_visible_support_basis == "chunk_text_fallback"
++        )
+         has_funds_edge = any(r.relationship_type == "FUNDS" for r in agent_input.relationships)
+         has_policy_edge = any(
+             r.relationship_type in ("REGULATES", "APPLIES_TO") for r in agent_input.relationships
+         )
+-        if not agent_input.constructed_via_adapter:
+-            warnings.append("input_not_constructed_via_adapter")
+-
+-        non_synth_proposed = target_status in (
+-            AgentResponseStatus.INSUFFICIENT_EVIDENCE,
+-            AgentResponseStatus.UNRESOLVED_CONFLICT,
+-            AgentResponseStatus.SERVICE_DEGRADED,
+-            AgentResponseStatus.CONTRACT_INCOMPATIBLE,
+-        )
+-        forbidden_kinds_for_status: set[AssertionKind] = set()
+-        if non_synth_proposed:
+-            forbidden_kinds_for_status.add(AssertionKind.AFFIRMATIVE_GROUNDED)
+-            if target_status in (
+-                AgentResponseStatus.SERVICE_DEGRADED,
+-                AgentResponseStatus.CONTRACT_INCOMPATIBLE,
+-            ):
+-                forbidden_kinds_for_status.add(AssertionKind.QUALIFIED_OBSERVATION)
+ 
+         retained_findings: list[ValidatedFinding] = []
+         rejected_findings = 0
+-        rejected_ref_tokens: set[str] = set()
+-        used_text_only_obs = False
+-
+         for df in draft.findings:
+-            if df.assertion_kind in forbidden_kinds_for_status:
+-                rejected_findings += 1
+-                violations.append(f"finding_incompatible_with_proposed_status:{df.finding_id}")
+-                rejected_ref_tokens.add(df.finding_id)
+-                rejected_ref_tokens.update(df.cited_evidence_ids)
+-                rejected_ref_tokens.update(df.cited_claim_ids)
+-                continue
+-
+-            ok, reason, val_citations, downgraded_kind, item_warn = self._validate_item_grounding(
++            ok, reason, val_citations, downgraded_kind = self._validate_item_grounding(
+                 item_id=df.finding_id,
+                 is_recommendation=False,
+                 assertion_kind=df.assertion_kind,
+@@ -679,8 +530,6 @@ class AgentOutputValidator:
+                 chk_by_id=chk_by_id,
+                 clm_by_id=clm_by_id,
+                 src_titles=src_titles,
+-                redacted_ev_ids=redacted_ev_ids,
+-                redacted_chk_ids=redacted_chk_ids,
+                 quarantined_chk_ids=quarantined_chk_ids,
+                 excluded_ev_ids=excluded_ev_ids,
+                 chunk_fallback_mode=chunk_fallback_mode,
+@@ -691,18 +540,8 @@ class AgentOutputValidator:
+             if not ok:
+                 rejected_findings += 1
+                 violations.append(reason)
+-                rejected_ref_tokens.add(df.finding_id)
+-                for rid in df.cited_evidence_ids:
+-                    if rid not in ev_by_id:
+-                        rejected_ref_tokens.add(rid)
+-                for rid in df.cited_claim_ids:
+-                    if rid not in clm_by_id:
+-                        rejected_ref_tokens.add(rid)
+                 continue
+ 
+-            if item_warn:
+-                warnings.append(item_warn)
+-                used_text_only_obs = True
+             if downgraded_kind != df.assertion_kind:
+                 warnings.append(f"finding_assertion_kind_downgraded:{df.finding_id}")
+ 
+@@ -725,13 +564,18 @@ class AgentOutputValidator:
+ 
+         retained_recs: list[ValidatedRecommendation] = []
+         rejected_recs = 0
++        non_synth_proposed = target_status in (
++            AgentResponseStatus.INSUFFICIENT_EVIDENCE,
++            AgentResponseStatus.UNRESOLVED_CONFLICT,
++            AgentResponseStatus.SERVICE_DEGRADED,
++            AgentResponseStatus.CONTRACT_INCOMPATIBLE,
++        )
+         for dr in draft.recommendations:
+             if non_synth_proposed:
+                 rejected_recs += 1
+                 violations.append("recommendation_forbidden_under_non_synthesis_status")
+-                rejected_ref_tokens.add(dr.recommendation_id)
+                 continue
+-            ok, reason, val_citations, _, _ = self._validate_item_grounding(
++            ok, reason, val_citations, _ = self._validate_item_grounding(
+                 item_id=dr.recommendation_id,
+                 is_recommendation=True,
+                 assertion_kind=AssertionKind.QUALIFIED_OBSERVATION
+@@ -747,8 +591,6 @@ class AgentOutputValidator:
+                 chk_by_id=chk_by_id,
+                 clm_by_id=clm_by_id,
+                 src_titles=src_titles,
+-                redacted_ev_ids=redacted_ev_ids,
+-                redacted_chk_ids=redacted_chk_ids,
+                 quarantined_chk_ids=quarantined_chk_ids,
+                 excluded_ev_ids=excluded_ev_ids,
+                 chunk_fallback_mode=chunk_fallback_mode,
+@@ -759,10 +601,6 @@ class AgentOutputValidator:
+             if not ok:
+                 rejected_recs += 1
+                 violations.append(reason)
+-                rejected_ref_tokens.add(dr.recommendation_id)
+-                for rid in dr.cited_evidence_ids:
+-                    if rid not in ev_by_id:
+-                        rejected_ref_tokens.add(rid)
+                 continue
+ 
+             retained_recs.append(
+@@ -786,19 +624,17 @@ class AgentOutputValidator:
+                 )
+             )
+ 
+-        # P4: text-only observation without claim polarity caps output at QUALIFIED_SYNTHESIS
+-        if used_text_only_obs and target_status == AgentResponseStatus.GROUNDED_SYNTHESIS:
+-            target_status = AgentResponseStatus.QUALIFIED_SYNTHESIS
+-            status_downgraded = True
+-            warnings.append("status_downgraded_to_qualified_due_to_unlinked_text_observation")
++        if strict_reject_on_violation and violations:
++            raise AgentOutputValidationError(
++                f"Output validation detected {len(violations)} contract violation(s): {violations}",
++                code="STRICT_OUTPUT_VALIDATION_FAILED",
++                details={"violations": violations},
++            )
+ 
+-        # 3. Validate draft conflicts & information gaps while preserving upstream gaps (P6)
++        # 3. Validate draft conflicts & information gaps while preserving upstream gaps
+         merged_gaps = list(_build_default_gaps(agent_input))
+         seen_gap_keys = {(g.gap_type, g.description) for g in merged_gaps}
+         for dg in draft.information_gaps:
+-            if any(tok and tok in dg.description for tok in rejected_ref_tokens):
+-                violations.append("gap_references_rejected_or_invalid_id")
+-                continue
+             clean_desc = _sanitize_output_text(dg.description)
+             key = (dg.gap_type, clean_desc)
+             if key not in seen_gap_keys:
+@@ -815,30 +651,17 @@ class AgentOutputValidator:
+ 
+         val_conflicts: list[ValidatedConflictNote] = []
+         for dc in draft.conflicts:
+-            bad_cids = [cid for cid in dc.conflicting_claim_ids if cid not in clm_by_id]
+-            bad_eids = [eid for eid in dc.conflicting_evidence_ids if eid not in ev_by_id or eid in excluded_ev_ids]
+-            if bad_cids or bad_eids:
+-                violations.append("invalid_conflict_reference")
+-                continue
+-            if any(tok and tok in dc.summary for tok in rejected_ref_tokens):
+-                violations.append("conflict_summary_references_rejected_id")
+-                continue
++            valid_cids = tuple(cid for cid in dc.conflicting_claim_ids if cid in clm_by_id)
++            valid_eids = tuple(eid for eid in dc.conflicting_evidence_ids if eid in ev_by_id)
+             val_conflicts.append(
+                 ValidatedConflictNote(
+                     topic=_sanitize_output_text(dc.topic),
+-                    conflicting_claim_ids=tuple(dict.fromkeys(dc.conflicting_claim_ids)),
+-                    conflicting_evidence_ids=tuple(dict.fromkeys(dc.conflicting_evidence_ids)),
++                    conflicting_claim_ids=valid_cids,
++                    conflicting_evidence_ids=valid_eids,
+                     summary=_sanitize_output_text(dc.summary),
+                 )
+             )
+ 
+-        if strict_reject_on_violation and violations:
+-            raise AgentOutputValidationError(
+-                f"Output validation detected {len(violations)} contract violation(s): {violations}",
+-                code="STRICT_OUTPUT_VALIDATION_FAILED",
+-                details={"violations": violations},
+-            )
+-
+         # 4. Enforce non-empty synthesis invariant & qualification propagation
+         if target_status in (
+             AgentResponseStatus.GROUNDED_SYNTHESIS,
+@@ -855,14 +678,8 @@ class AgentOutputValidator:
+                 merged_gaps.append(insufficient_gap)
+ 
+         qualifications_list: list[str] = [
+-            _sanitize_output_text(q)
+-            for q in draft.qualifications
+-            if q.strip() and not any(tok and tok in q for tok in rejected_ref_tokens)
++            _sanitize_output_text(q) for q in draft.qualifications if q.strip()
+         ]
+-        if used_text_only_obs:
+-            qualifications_list.append(
+-                "Includes source-text observation(s) without extracted claim-polarity links; treat as qualified observation only."
+-            )
+         if (
+             target_status == AgentResponseStatus.QUALIFIED_SYNTHESIS
+             or elig == ReasoningEligibility.QUALIFIED_SYNTHESIS_ONLY
+@@ -881,19 +698,13 @@ class AgentOutputValidator:
+                     "Qualified synthesis required by upstream GraphRAG input applicability constraints."
+                 )
+ 
+-        # P6: Replace untrusted summary whenever partial/full rejection or downgrade happened
+-        clean_draft_summary = _sanitize_output_text(draft.summary)
+-        discarded_draft_summary: str | None = None
+-        if rejected_findings > 0 or rejected_recs > 0 or status_downgraded:
+-            discarded_draft_summary = clean_draft_summary
+-            clean_summary = _build_conservative_retained_summary(
+-                target_status=target_status,
+-                retained_findings=retained_findings,
+-                retained_recs=retained_recs,
+-                rejected_count=rejected_findings + rejected_recs,
++        # Clean summary when downgraded after full rejection or blocked downgrade
++        clean_summary = _sanitize_output_text(draft.summary)
++        if target_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE and "all_synthesis_content_rejected_downgraded_to_insufficient" in violations:
++            clean_summary = (
++                "Proposed synthesis rejected by deterministic provenance/polarity checks; "
++                "insufficient verified evidence to support synthesis."
+             )
+-        else:
+-            clean_summary = clean_draft_summary
+ 
+         return CanonicalAgentOutput(
+             contract_version=AGENT_OUTPUT_CONTRACT_VERSION,
+@@ -920,7 +731,6 @@ class AgentOutputValidator:
+             validation_metadata=OutputValidationMetadata(
+                 validator_version=AGENT_OUTPUT_CONTRACT_VERSION,
+                 validated_against_input_contract=agent_input.request.contract_version,
+-                constructed_via_validator=True,
+                 deterministic_validator_passed=(len(violations) == 0),
+                 semantic_entailment_verified=False,
+                 symbolic_verification_completed=False,
+@@ -942,11 +752,6 @@ class AgentOutputValidator:
+                     "violations_detected": list(dict.fromkeys(violations)),
+                     "rejected_finding_count": rejected_findings,
+                     "rejected_recommendation_count": rejected_recs,
+-                    **(
+-                        {"untrusted_draft_summary_discarded": discarded_draft_summary}
+-                        if discarded_draft_summary is not None
+-                        else {}
+-                    ),
+                 }
+             ),
+         )
+@@ -967,127 +772,59 @@ class AgentOutputValidator:
+         chk_by_id: Mapping[str, AgentChunkRecord],
+         clm_by_id: Mapping[str, AgentClaimRecord],
+         src_titles: Mapping[str, str | None],
+-        redacted_ev_ids: set[str],
+-        redacted_chk_ids: set[str],
+         quarantined_chk_ids: set[str],
+         excluded_ev_ids: set[str],
+         chunk_fallback_mode: bool,
+         has_funds_edge: bool,
+         has_policy_edge: bool,
+         eligibility: ReasoningEligibility,
+-    ) -> tuple[bool, str, tuple[ValidatedSourceCitation, ...], AssertionKind, str | None]:
+-        # 1. All referenced IDs must exist in model-visible CanonicalAgentInput & not be excluded
++    ) -> tuple[bool, str, tuple[ValidatedSourceCitation, ...], AssertionKind]:
++        # 1. All referenced IDs must exist in CanonicalAgentInput and must not be quarantined/omitted
+         for eid in cited_ev_ids:
+             if eid in excluded_ev_ids or eid not in ev_by_id:
+-                return False, f"excluded_or_hallucinated_evidence_id:{item_id}", (), assertion_kind, None
++                return False, f"excluded_or_hallucinated_evidence_id:{item_id}", (), assertion_kind
+         for cid in cited_chk_ids:
+             if cid in quarantined_chk_ids or cid not in chk_by_id:
+-                return False, f"quarantined_or_hallucinated_chunk_id:{item_id}", (), assertion_kind, None
++                return False, f"quarantined_or_hallucinated_chunk_id:{item_id}", (), assertion_kind
+         for clid in cited_clm_ids:
+             if clid not in clm_by_id:
+-                return False, f"hallucinated_claim_id:{item_id}", (), assertion_kind, None
++                return False, f"hallucinated_claim_id:{item_id}", (), assertion_kind
+ 
+-        effective_ev_ids = list(
+-            dict.fromkeys(
+-                [*cited_ev_ids, *(c.evidence_id for c in draft_citations if c.evidence_id)]
+-            )
+-        )
+-        for eid in effective_ev_ids:
+-            if eid in excluded_ev_ids or eid not in ev_by_id:
+-                return False, f"excluded_or_hallucinated_evidence_id:{item_id}", (), assertion_kind, None
+-
+-        # P2: Verify top-level cited_chunk_ids align with cited_evidence_ids when both provided
+-        if cited_chk_ids and cited_ev_ids and not chunk_fallback_mode:
+-            for cid in cited_chk_ids:
+-                chk_doc = chk_by_id[cid].document_id
+-                matches_ev = False
+-                for eid in cited_ev_ids:
+-                    ev_rec = ev_by_id[eid]
+-                    if ev_rec.chunk_id is not None:
+-                        if ev_rec.chunk_id == cid:
+-                            matches_ev = True
+-                            break
+-                    elif ev_rec.document_id is None or ev_rec.document_id == chk_doc:
+-                        matches_ev = True
+-                        break
+-                if not matches_ev:
+-                    return False, f"conflicting_finding_chunk_reference:{item_id}", (), assertion_kind, None
+-
+-        # 2. Validate explicit DraftSourceCitations, consistency (P2) & quotations (P3)
++        # 2. Validate explicit DraftSourceCitations & reject fabricated page numbers on unknown sentinels
+         validated_cits: list[ValidatedSourceCitation] = []
+         for cit in draft_citations:
+             c_eid = cit.evidence_id
+             c_cid = cit.chunk_id
+             c_did = cit.document_id
+             if c_eid is not None and (c_eid in excluded_ev_ids or c_eid not in ev_by_id):
+-                return False, f"citation_invalid_evidence_id:{item_id}", (), assertion_kind, None
+-            if cited_ev_ids and c_eid is not None and c_eid not in cited_ev_ids:
+-                return False, f"unrelated_citation_evidence_anchor:{item_id}", (), assertion_kind, None
++                return False, f"citation_invalid_evidence_id:{item_id}", (), assertion_kind
+             if c_cid is not None and (c_cid in quarantined_chk_ids or c_cid not in chk_by_id):
+-                return False, f"citation_invalid_chunk_id:{item_id}", (), assertion_kind, None
++                return False, f"citation_invalid_chunk_id:{item_id}", (), assertion_kind
+             if not (c_eid or c_cid):
+-                return False, f"citation_missing_evidence_or_chunk_anchor:{item_id}", (), assertion_kind, None
++                return False, f"citation_missing_evidence_or_chunk_anchor:{item_id}", (), assertion_kind
+ 
+             canonical_page = None
+             canonical_doc_id = c_did
+-            anchor_text = ""
+-            anchor_is_redacted = False
+-
+             if c_eid is not None:
+                 ev_rec = ev_by_id[c_eid]
+                 canonical_page = ev_rec.page
+-                anchor_text = ev_rec.text
+-                anchor_is_redacted = c_eid in redacted_ev_ids
+-                if c_cid is not None:
+-                    chk_rec = chk_by_id[c_cid]
+-                    if ev_rec.chunk_id is not None and c_cid != ev_rec.chunk_id:
+-                        return False, f"conflicting_citation_chunk:{item_id}", (), assertion_kind, None
+-                    if ev_rec.chunk_id is None and ev_rec.document_id is not None and chk_rec.document_id != ev_rec.document_id:
+-                        return False, f"conflicting_citation_chunk:{item_id}", (), assertion_kind, None
+-                else:
+-                    c_cid = ev_rec.chunk_id
+-
+-                if c_did is not None:
+-                    if ev_rec.document_id is None:
+-                        return False, f"unverified_citation_document:{item_id}", (), assertion_kind, None
+-                    if c_did != ev_rec.document_id:
+-                        return False, f"conflicting_citation_document:{item_id}", (), assertion_kind, None
+-                canonical_doc_id = ev_rec.document_id
++                if c_did is not None and ev_rec.document_id and c_did != ev_rec.document_id:
++                    return False, f"conflicting_citation_document:{item_id}", (), assertion_kind
++                canonical_doc_id = ev_rec.document_id or c_did
++                c_cid = c_cid or ev_rec.chunk_id
+             elif c_cid is not None:
+                 chk_rec = chk_by_id[c_cid]
+                 canonical_page = chk_rec.page
+-                anchor_text = chk_rec.text
+-                anchor_is_redacted = c_cid in redacted_chk_ids
+                 if c_did is not None and c_did != chk_rec.document_id:
+-                    return False, f"conflicting_citation_document:{item_id}", (), assertion_kind, None
++                    return False, f"conflicting_citation_document:{item_id}", (), assertion_kind
+                 canonical_doc_id = chk_rec.document_id
+ 
+             if canonical_page is None:
+-                return False, f"citation_unresolved_page:{item_id}", (), assertion_kind, None
++                return False, f"citation_unresolved_page:{item_id}", (), assertion_kind
+ 
+             if cit.page_number is not None:
+                 if canonical_page.page_status != PageStatus.KNOWN or cit.page_number != canonical_page.page_number:
+-                    return False, f"fabricated_or_mismatched_page_number:{item_id}", (), assertion_kind, None
+-
+-            verified_quote: str | None = None
+-            quote_mode = "not_supplied"
+-            if cit.quote_reference is not None:
+-                q_ref = cit.quote_reference
+-                if not q_ref.strip():
+-                    return False, f"empty_quote_reference:{item_id}", (), assertion_kind, None
+-                if anchor_is_redacted:
+-                    sanitized_anchor = _sanitize_diagnostic_text(anchor_text)
+-                    if q_ref in sanitized_anchor:
+-                        verified_quote = q_ref
+-                        quote_mode = "redacted_model_visible"
+-                    else:
+-                        return False, f"fabricated_or_unverified_quote:{item_id}", (), assertion_kind, None
+-                else:
+-                    if q_ref in anchor_text:
+-                        verified_quote = q_ref
+-                        quote_mode = "exact_verbatim_source"
+-                    else:
+-                        return False, f"fabricated_or_unverified_quote:{item_id}", (), assertion_kind, None
++                    return False, f"fabricated_or_mismatched_page_number:{item_id}", (), assertion_kind
+ 
+             validated_cits.append(
+                 ValidatedSourceCitation(
+@@ -1097,8 +834,6 @@ class AgentOutputValidator:
+                     page=canonical_page,
+                     source_title=src_titles.get(canonical_doc_id or ""),
+                     provenance_verified_against_input=True,
+-                    verified_quote_reference=verified_quote,
+-                    quote_verification_mode=quote_mode,
+                 )
+             )
+ 
+@@ -1133,22 +868,10 @@ class AgentOutputValidator:
+         # Require actual citation grounding for recommendations and non-gap findings
+         has_grounding_refs = bool(cited_ev_ids or cited_clm_ids or (chunk_fallback_mode and cited_chk_ids) or validated_cits)
+         if (is_recommendation or assertion_kind != AssertionKind.UNVERIFIED_GAP_NOTE) and not has_grounding_refs:
+-            return False, f"ungrounded_missing_citation:{item_id}", (), assertion_kind, None
+-
+-        # P1: Claim-evidence association consistency & pair-level polarity check
+-        if cited_clm_ids and effective_ev_ids:
+-            eff_ev_set = set(effective_ev_ids)
+-            for clid in cited_clm_ids:
+-                clm = clm_by_id[clid]
+-                if not (eff_ev_set & set(clm.evidence_ids)):
+-                    return False, f"unlinked_claim_evidence_association:{item_id}", (), assertion_kind, None
+-            for eid in effective_ev_ids:
+-                if not any(eid in clm_by_id[clid].evidence_ids for clid in cited_clm_ids):
+-                    return False, f"unrelated_evidence_cited_for_claim:{item_id}", (), assertion_kind, None
++            return False, f"ungrounded_missing_citation:{item_id}", (), assertion_kind
+ 
+-        # 3. Claim polarity & ClaimAssertionPermission enforcement (P1 & P4)
++        # 3. Claim polarity & ClaimAssertionPermission enforcement
+         effective_kind = assertion_kind
+-        item_warning: str | None = None
+         if eligibility == ReasoningEligibility.QUALIFIED_SYNTHESIS_ONLY and effective_kind == AssertionKind.AFFIRMATIVE_GROUNDED:
+             effective_kind = AssertionKind.QUALIFIED_OBSERVATION
+ 
+@@ -1160,80 +883,57 @@ class AgentOutputValidator:
+             for clid in cited_clm_ids:
+                 clm = clm_by_id[clid]
+                 if clm.assertion_permission == ClaimAssertionPermission.NEGATIVE_REFUTABLE_ONLY:
+-                    return False, f"affirming_contradicted_claim:{item_id}", (), assertion_kind, None
++                    return False, f"affirming_contradicted_claim:{item_id}", (), assertion_kind
+                 if clm.assertion_permission in (
+                     ClaimAssertionPermission.CONFLICTED_PRESERVE_BOTH,
+                     ClaimAssertionPermission.UNASSERTABLE_INSUFFICIENT,
+                 ):
+-                    return False, f"affirming_unassertable_or_conflicted_claim:{item_id}", (), assertion_kind, None
+-                if effective_ev_ids:
+-                    linked_pols = [
+-                        clm.evidence_polarities[eid]
+-                        for eid in effective_ev_ids
+-                        if eid in clm.evidence_polarities
+-                    ]
+-                    if EvidencePolarity.SUPPORTS not in linked_pols:
+-                        return False, f"affirming_without_linked_supporting_polarity:{item_id}", (), assertion_kind, None
+-
+-            if not cited_clm_ids and effective_ev_ids:
++                    return False, f"affirming_unassertable_or_conflicted_claim:{item_id}", (), assertion_kind
++
++            if not cited_clm_ids and cited_ev_ids:
+                 all_pols = [
+                     pol
+-                    for eid in effective_ev_ids
++                    for eid in cited_ev_ids
+                     for pol in ev_by_id[eid].claim_polarities.values()
+                 ]
+-                if all_pols:
+-                    if EvidencePolarity.SUPPORTS not in all_pols:
+-                        return False, f"affirming_without_supporting_polarity:{item_id}", (), assertion_kind, None
+-                else:
+-                    # P4: Missing claim-specific polarity links cannot authorize AFFIRMATIVE_GROUNDED or recommendations
+-                    if is_recommendation or effective_kind == AssertionKind.AFFIRMATIVE_GROUNDED:
+-                        return False, f"missing_claim_polarity_for_grounded_assertion:{item_id}", (), assertion_kind, None
+-                    item_warning = f"unlinked_source_text_observation_requires_qualification:{item_id}"
++                if all_pols and EvidencePolarity.SUPPORTS not in all_pols:
++                    return False, f"affirming_without_supporting_polarity:{item_id}", (), assertion_kind
+ 
+         elif effective_kind == AssertionKind.NEGATIVE_REFUTATION:
+-            if cited_clm_ids and effective_ev_ids:
+-                has_neg_pair = any(
+-                    clm_by_id[clid].evidence_polarities.get(eid) == EvidencePolarity.CONTRADICTS
+-                    for clid in cited_clm_ids
+-                    for eid in effective_ev_ids
+-                )
+-                if not has_neg_pair:
+-                    return False, f"negative_refutation_without_contradicting_polarity:{item_id}", (), assertion_kind, None
+-            else:
+-                clm_pols = [
+-                    lnk.polarity
+-                    for clid in cited_clm_ids
+-                    for lnk in clm_by_id[clid].evidence_links
+-                ]
+-                ev_pols = [
+-                    pol
+-                    for eid in effective_ev_ids
+-                    for pol in ev_by_id[eid].claim_polarities.values()
+-                ]
+-                if EvidencePolarity.CONTRADICTS not in clm_pols and EvidencePolarity.CONTRADICTS not in ev_pols:
+-                    return False, f"negative_refutation_without_contradicting_polarity:{item_id}", (), assertion_kind, None
+-
+-        # 4. Phase J Financial & Policy Guardrails with clause-level negation/conditional handling (P5)
+-        cited_texts = [ev_by_id[eid].text for eid in effective_ev_ids] + [
++            clm_pols = [
++                lnk.polarity
++                for clid in cited_clm_ids
++                for lnk in clm_by_id[clid].evidence_links
++            ]
++            ev_pols = [
++                pol
++                for eid in cited_ev_ids
++                for pol in ev_by_id[eid].claim_polarities.values()
++            ]
++            if EvidencePolarity.CONTRADICTS not in clm_pols and EvidencePolarity.CONTRADICTS not in ev_pols:
++                return False, f"negative_refutation_without_contradicting_polarity:{item_id}", (), assertion_kind
++
++        # 4. Phase J Financial & Policy Guardrails
++        cited_texts = [ev_by_id[eid].text for eid in cited_ev_ids] + [
+             clm_by_id[clid].statement for clid in cited_clm_ids
+         ]
+         if chunk_fallback_mode:
+             cited_texts.extend(chk_by_id[cid].text for cid in cited_chk_ids)
+-        combined_text = " . ".join(cited_texts)
++        combined_text = " ".join(cited_texts)
+ 
+         if financial_status == FinancialAssertionStatus.VERIFIED_APPROVED:
+-            if not effective_ev_ids and not cited_clm_ids and has_funds_edge:
+-                return False, f"unverified_financial_approval_from_funds_edge:{item_id}", (), assertion_kind, None
+-            if not _has_unnegated_financial_approval(combined_text):
+-                return False, f"unverified_financial_approval_claim:{item_id}", (), assertion_kind, None
++            if not cited_ev_ids and not cited_clm_ids and has_funds_edge:
++                return False, f"unverified_financial_approval_from_funds_edge:{item_id}", (), assertion_kind
++            if _FINANCIAL_NON_APPROVAL_RE.search(combined_text) or not _FINANCIAL_APPROVAL_TERMS_RE.search(combined_text):
++                return False, f"unverified_financial_approval_claim:{item_id}", (), assertion_kind
+ 
+         if policy_status == PolicyAssertionStatus.VERIFIED_COMPLIANT:
+-            if not effective_ev_ids and not cited_clm_ids and has_policy_edge:
+-                return False, f"unverified_policy_compliance_from_policy_edge:{item_id}", (), assertion_kind, None
+-            if not _has_unnegated_policy_compliance(combined_text):
+-                return False, f"unverified_policy_compliance_claim:{item_id}", (), assertion_kind, None
++            if not cited_ev_ids and not cited_clm_ids and has_policy_edge:
++                return False, f"unverified_policy_compliance_from_policy_edge:{item_id}", (), assertion_kind
++            if _POLICY_NON_COMPLIANT_RE.search(combined_text) or not _POLICY_COMPLIANCE_TERMS_RE.search(combined_text):
++                return False, f"unverified_policy_compliance_claim:{item_id}", (), assertion_kind
+ 
+-        return True, "", tuple(validated_cits), effective_kind, item_warning
++        return True, "", tuple(validated_cits), effective_kind
+ 
+ 
+ def validate_agent_output(
+diff --git a/src/models/__init__.py b/src/models/__init__.py
+index 37f57d8..1d570ca 100644
+--- a/src/models/__init__.py
++++ b/src/models/__init__.py
+@@ -79,16 +79,6 @@ from src.models.agent import (
+     ValidatedInformationGap,
+     ValidatedRecommendation,
+     ValidatedSourceCitation,
+-    DETERMINISTIC_ACCEPTANCE_GATES,
+-    SPECIALIST_DEPENDENCIES,
+-    SPECIALIST_PROFILE_CONTRACT_VERSION,
+-    SPECIALIST_PROFILES,
+-    SUPPORTED_SPECIALIST_PROFILE_VERSIONS,
+-    DeterministicAcceptanceGate,
+-    InterAgentDependency,
+-    SpecialistProfile,
+-    get_specialist_profile,
+-    list_specialist_profiles,
+ )
+ from src.models.verification import VerificationResult
+ 
+@@ -159,17 +149,6 @@ __all__ = [
+     "ValidatedConflictNote",
+     "OutputValidationMetadata",
+     "CanonicalAgentOutput",
+-    # specialist profiles (R4.3)
+-    "SPECIALIST_PROFILE_CONTRACT_VERSION",
+-    "SUPPORTED_SPECIALIST_PROFILE_VERSIONS",
+-    "SpecialistProfile",
+-    "InterAgentDependency",
+-    "DeterministicAcceptanceGate",
+-    "SPECIALIST_PROFILES",
+-    "SPECIALIST_DEPENDENCIES",
+-    "DETERMINISTIC_ACCEPTANCE_GATES",
+-    "get_specialist_profile",
+-    "list_specialist_profiles",
+     # verification
+     "VerificationResult",
+ ]
+diff --git a/src/models/agent.py b/src/models/agent.py
+index 1e1686d..84267fd 100644
+--- a/src/models/agent.py
++++ b/src/models/agent.py
+@@ -100,15 +100,3 @@ from src.models.agent_output import (  # noqa: E402, F401
+     ValidatedRecommendation,
+     ValidatedSourceCitation,
+ )
+-from src.models.specialist_profiles import (  # noqa: E402, F401
+-    DETERMINISTIC_ACCEPTANCE_GATES,
+-    SPECIALIST_DEPENDENCIES,
+-    SPECIALIST_PROFILE_CONTRACT_VERSION,
+-    SPECIALIST_PROFILES,
+-    SUPPORTED_SPECIALIST_PROFILE_VERSIONS,
+-    DeterministicAcceptanceGate,
+-    InterAgentDependency,
+-    SpecialistProfile,
+-    get_specialist_profile,
+-    list_specialist_profiles,
+-)
+diff --git a/src/models/agent_input.py b/src/models/agent_input.py
+index d6b52d1..860ed69 100644
+--- a/src/models/agent_input.py
++++ b/src/models/agent_input.py
+@@ -465,7 +465,6 @@ class ResourceBudgetSummary(_StrictContractModel):
+     omitted_evidence_ids: tuple[str, ...] = ()
+     missing_mandatory_evidence_ids: tuple[str, ...] = ()
+     omitted_mandatory_evidence_ids: tuple[str, ...] = ()
+-    omitted_chunk_ids: tuple[str, ...] = ()
+     truncated_any_item: bool = False
+     metadata_included_in_prompt: bool = False
+     estimation_mode: str = "heuristic_estimate_not_upper_bound"
+@@ -485,7 +484,6 @@ class ModelVisibleContext(_StrictContractModel):
+     evidence_data_notice: str
+     serialized_evidence_blocks: tuple[str, ...] = ()
+     serialized_chunk_blocks: tuple[str, ...] = ()
+-    model_visible_chunk_ids: tuple[str, ...] = ()
+     model_visible_support_count: int = Field(default=0, ge=0)
+     model_visible_support_basis: str = "none"
+     claim_summaries: tuple[Mapping[str, Any], ...] = ()
+@@ -543,7 +541,6 @@ class CanonicalAgentInput(_StrictContractModel):
+     operational_limitations: KnownOperationalLimitations = Field(
+         default_factory=KnownOperationalLimitations
+     )
+-    constructed_via_adapter: bool = False
+     internal_diagnostics: Mapping[str, Any] = Field(default_factory=lambda: MappingProxyType({}))
+ 
+     @field_validator("internal_diagnostics", mode="after")
+diff --git a/src/models/agent_output.py b/src/models/agent_output.py
+index 2bdb121..9865c34 100644
+--- a/src/models/agent_output.py
++++ b/src/models/agent_output.py
+@@ -341,8 +341,6 @@ class ValidatedSourceCitation(_StrictContractModel):
+     page: NormalizedPageReference
+     source_title: str | None = None
+     provenance_verified_against_input: bool = True
+-    verified_quote_reference: str | None = None
+-    quote_verification_mode: str = "not_supplied"
+ 
+     @model_validator(mode="after")
+     def _require_at_least_one_id(self) -> ValidatedSourceCitation:
+@@ -403,7 +401,6 @@ class OutputValidationMetadata(_StrictContractModel):
+ 
+     validator_version: str = AGENT_OUTPUT_CONTRACT_VERSION
+     validated_against_input_contract: str = AGENT_INPUT_CONTRACT_VERSION
+-    constructed_via_validator: bool = False
+     deterministic_validator_passed: bool
+     semantic_entailment_verified: bool = False
+     symbolic_verification_completed: bool = False
+diff --git a/src/models/specialist_profiles.py b/src/models/specialist_profiles.py
+deleted file mode 100644
+index f98699e..0000000
+--- a/src/models/specialist_profiles.py
++++ /dev/null
+@@ -1,587 +0,0 @@
+-"""
+-Canonical Specialist Agent Role Profiles, Boundaries & Evaluation Contract (R4.3).
+-
+-Defines reusable, frozen, typed specification contracts for all five Project Oracle
+-domain specialists without implementing specialist execution loops, automatic routing,
+-LangGraph orchestration, multi-agent debate, Decision Mediator, or online symbolic
+-verification.
+-
+-This module intentionally imports only from ``src.models.*`` to preserve leaf-module
+-layering cleanly.
+-"""
+-
+-from __future__ import annotations
+-
+-from collections.abc import Mapping
+-from types import MappingProxyType
+-from typing import Final
+-
+-from pydantic import Field, model_validator
+-
+-from src.models.agent_input import (
+-    DEFERRED_ENTITY_TYPES,
+-    SpecialistRole,
+-    _StrictContractModel,
+-)
+-from src.models.agent_output import (
+-    AgentResponseStatus,
+-    AssertionKind,
+-)
+-
+-SPECIALIST_PROFILE_CONTRACT_VERSION: Final[str] = "r4.3_specialist_profiles_v1"
+-SUPPORTED_SPECIALIST_PROFILE_VERSIONS: Final[tuple[str, ...]] = (
+-    SPECIALIST_PROFILE_CONTRACT_VERSION,
+-)
+-
+-
+-class SpecialistProfile(_StrictContractModel):
+-    """Authoritative responsibility, evidence, exclusion, and boundary contract per role."""
+-
+-    contract_version: str = SPECIALIST_PROFILE_CONTRACT_VERSION
+-    specialist_role: SpecialistRole
+-    display_name: str = Field(min_length=1)
+-    objective: str = Field(min_length=1)
+-    supported_task_categories: tuple[str, ...] = Field(min_length=1)
+-    explicitly_excluded_tasks: tuple[str, ...] = Field(min_length=1)
+-    required_evidence_categories: tuple[str, ...] = Field(min_length=1)
+-    mandatory_information_requirements: tuple[str, ...] = Field(min_length=1)
+-    optional_background_information: tuple[str, ...] = ()
+-    role_specific_reasoning_constraints: tuple[str, ...] = Field(min_length=1)
+-    prohibited_fabrications: tuple[str, ...] = Field(min_length=1)
+-    permitted_assertion_kinds: tuple[AssertionKind, ...] = Field(min_length=1)
+-    permitted_recommendation_categories: tuple[str, ...] = Field(min_length=1)
+-    mandatory_qualification_conditions: tuple[str, ...] = Field(min_length=1)
+-    conflict_handling_requirements: tuple[str, ...] = Field(min_length=1)
+-    abstention_conditions: tuple[AgentResponseStatus, ...] = Field(min_length=1)
+-    evaluation_criteria: tuple[str, ...] = Field(min_length=1)
+-    conceptual_dependencies: tuple[SpecialistRole, ...] = ()
+-    requires_deterministic_arithmetic: bool = False
+-    requires_funds_edge_guardrail: bool = False
+-    requires_policy_edge_guardrail: bool = False
+-    deferred_ontology_awareness: tuple[str, ...] = DEFERRED_ENTITY_TYPES
+-
+-    @model_validator(mode="after")
+-    def _enforce_shared_contract_invariants(self) -> SpecialistProfile:
+-        required_abstentions = {
+-            AgentResponseStatus.INSUFFICIENT_EVIDENCE,
+-            AgentResponseStatus.UNRESOLVED_CONFLICT,
+-            AgentResponseStatus.SERVICE_DEGRADED,
+-            AgentResponseStatus.CONTRACT_INCOMPATIBLE,
+-            AgentResponseStatus.INFERENCE_FAILED,
+-        }
+-        missing = required_abstentions - set(self.abstention_conditions)
+-        if missing:
+-            raise ValueError(
+-                f"SpecialistProfile {self.specialist_role.value!r} must include all conservative abstention states; missing {sorted(m.value for m in missing)}."
+-            )
+-        if self.specialist_role in self.conceptual_dependencies:
+-            raise ValueError("SpecialistProfile cannot list itself in conceptual_dependencies.")
+-        return self
+-
+-
+-class InterAgentDependency(_StrictContractModel):
+-    """Conceptual inter-specialist dependency boundary (not a fixed execution graph)."""
+-
+-    producer_role: SpecialistRole
+-    consumer_role: SpecialistRole
+-    provided_artifact_summary: str = Field(min_length=1)
+-    non_authoritative_trust_rule: str = (
+-        "Producer specialist outputs are downstream interpretations, never independent factual evidence; "
+-        "consumer specialists must preserve original GraphRAG evidence/claim references and must not treat "
+-        "an upstream specialist statement as verified proof without source provenance."
+-    )
+-    requires_independent_source_verification: bool = True
+-
+-    @model_validator(mode="after")
+-    def _no_self_dependency(self) -> InterAgentDependency:
+-        if self.producer_role == self.consumer_role:
+-            raise ValueError("InterAgentDependency producer_role and consumer_role must differ.")
+-        return self
+-
+-
+-class DeterministicAcceptanceGate(_StrictContractModel):
+-    """Deterministic Level A / Level B contract verification gate."""
+-
+-    gate_id: str = Field(min_length=1)
+-    level: str = Field(pattern="^(Level A|Level B)$")
+-    name: str = Field(min_length=1)
+-    description: str = Field(min_length=1)
+-    required_threshold: str = Field(min_length=1)
+-
+-
+-_STANDARD_ABSTENTIONS: Final[tuple[AgentResponseStatus, ...]] = (
+-    AgentResponseStatus.INSUFFICIENT_EVIDENCE,
+-    AgentResponseStatus.UNRESOLVED_CONFLICT,
+-    AgentResponseStatus.SERVICE_DEGRADED,
+-    AgentResponseStatus.CONTRACT_INCOMPATIBLE,
+-    AgentResponseStatus.INFERENCE_FAILED,
+-)
+-
+-_ALL_ASSERTION_KINDS: Final[tuple[AssertionKind, ...]] = (
+-    AssertionKind.AFFIRMATIVE_GROUNDED,
+-    AssertionKind.QUALIFIED_OBSERVATION,
+-    AssertionKind.NEGATIVE_REFUTATION,
+-    AssertionKind.CONFLICT_REPORT,
+-    AssertionKind.UNVERIFIED_GAP_NOTE,
+-)
+-
+-SPECIALIST_PROFILES: Final[Mapping[SpecialistRole, SpecialistProfile]] = MappingProxyType(
+-    {
+-        SpecialistRole.RISK_ANALYSIS: SpecialistProfile(
+-            specialist_role=SpecialistRole.RISK_ANALYSIS,
+-            display_name="Risk Analysis Agent",
+-            objective=(
+-                "Assess flood-related hazards, historical occurrences, spatial exposure, and "
+-                "infrastructure/community vulnerability strictly from grounded GraphRAG evidence."
+-            ),
+-            supported_task_categories=(
+-                "Hazard identification and zone mapping",
+-                "Historical flood occurrence synthesis",
+-                "Infrastructure and zone exposure assessment",
+-                "Vulnerability identification and qualitative relative risk prioritization",
+-            ),
+-            explicitly_excluded_tasks=(
+-                "Decision Mediator synthesis across all domain perspectives",
+-                "Budget optimization or financial disbursement authorization",
+-                "Authoritative engineering design certifications",
+-                "Legal or regulatory compliance rulings",
+-            ),
+-            required_evidence_categories=(
+-                "hazard_records",
+-                "historical_flood_events",
+-                "zone_geographic_scope",
+-                "asset_exposure_records",
+-                "vulnerability_claims",
+-            ),
+-            mandatory_information_requirements=(
+-                "Target geographic zone or administrative scope",
+-                "Documented hazard type or vulnerability claim backed by model-visible evidence",
+-                "Temporal applicability (historical vs current/planned context)",
+-            ),
+-            optional_background_information=(
+-                "Secondary basin topography context",
+-                "Prior remediation history if explicitly scoped",
+-            ),
+-            role_specific_reasoning_constraints=(
+-                "Strictly distinguish documented hazard, historical observed occurrence, exposure, vulnerability, risk estimate, and hypothetical future scenario.",
+-                "Remain qualitative whenever quantitative hydrological/probabilistic evidence is absent; state quantitative priority only when grounded numbers and uniform baselines exist.",
+-                "Never introduce fabricated risk-scoring formulas or infer current weather forecasts from historical records.",
+-            ),
+-            prohibited_fabrications=(
+-                "flood_probabilities",
+-                "return_periods",
+-                "water_depths",
+-                "rainfall_amounts",
+-                "numerical_risk_scores",
+-                "current_forecasts",
+-                "population_exposure_counts",
+-            ),
+-            permitted_assertion_kinds=_ALL_ASSERTION_KINDS,
+-            permitted_recommendation_categories=(
+-                "Targeted field risk verification or monitoring actions",
+-                "Qualitative high-exposure priority flagging with explicit uncertainty bounds",
+-                "Evidence-gap closure requests for missing zone/temporal hazard data",
+-            ),
+-            mandatory_qualification_conditions=(
+-                "Qualify any text-only risk observation lacking claim-polarity support.",
+-                "Qualify when temporal or geographic scope is broader than query target.",
+-                "Qualify whenever historical occurrence is discussed without quantitative return-period data.",
+-            ),
+-            conflict_handling_requirements=(
+-                "Preserve competing historical severity reports without averaging or fabricating intermediate severity scores.",
+-            ),
+-            abstention_conditions=_STANDARD_ABSTENTIONS,
+-            evaluation_criteria=(
+-                "Hazard/exposure/vulnerability distinction accuracy",
+-                "Zero fabricated hydrological metrics or return periods",
+-                "Strict qualitative discipline when numerical inputs are missing",
+-            ),
+-            conceptual_dependencies=(),
+-        ),
+-        SpecialistRole.INFRASTRUCTURE_PLANNING: SpecialistProfile(
+-            specialist_role=SpecialistRole.INFRASTRUCTURE_PLANNING,
+-            display_name="Infrastructure Planning Agent",
+-            objective=(
+-                "Evaluate physical drainage/flood-control assets, observed deficiencies, technical "
+-                "prerequisites, and documented intervention lifecycle status from verified sources."
+-            ),
+-            supported_task_categories=(
+-                "Asset inventory and observed drainage deficiency synthesis",
+-                "Intervention lifecycle classification (proposed vs approved design vs implemented)",
+-                "Conceptual maintenance or engineering intervention scoping",
+-                "Technical prerequisite and watercourse-type verification",
+-            ),
+-            explicitly_excluded_tasks=(
+-                "Hydraulic simulation execution or stamped structural engineering sign-off",
+-                "Financial budget approval verification without budget-agent/claim backing",
+-                "Decision Mediator trade-off resolution",
+-            ),
+-            required_evidence_categories=(
+-                "infrastructure_asset_records",
+-                "deficiency_observations",
+-                "watercourse_and_classification_claims",
+-                "project_implementation_status_records",
+-            ),
+-            mandatory_information_requirements=(
+-                "Asset or corridor identity and geographic location",
+-                "Explicit documented condition, deficiency, or lifecycle status",
+-            ),
+-            optional_background_information=(
+-                "Regional basin connectivity or upstream pumping dependencies",
+-            ),
+-            role_specific_reasoning_constraints=(
+-                "Distinguish observed deficiency, proposed intervention, existing infrastructure, engineering estimate, approved design, implemented project, and demonstrated performance.",
+-                "Distinguish conceptual planning suggestions from validated engineering designs.",
+-                "Require professional engineering assessment whenever design adequacy or physical safety depends on missing hydraulic/structural parameters.",
+-                "Respect watercourse disambiguation: never merge natural features with engineered drainage assets without explicit evidence.",
+-            ),
+-            prohibited_fabrications=(
+-                "drainage_capacity",
+-                "channel_dimensions",
+-                "pump_specifications",
+-                "structural_condition_measurements",
+-                "hydraulic_simulations",
+-                "engineering_certifications",
+-                "construction_costs",
+-            ),
+-            permitted_assertion_kinds=_ALL_ASSERTION_KINDS,
+-            permitted_recommendation_categories=(
+-                "Conceptual engineering feasibility or inspection recommendations explicitly qualified by missing technical data",
+-                "Documented maintenance actions grounded in observed deficiency evidence",
+-                "Professional engineering study prerequisites prior to construction design",
+-            ),
+-            mandatory_qualification_conditions=(
+-                "Require explicit professional engineering assessment qualification when hydraulic/structural specs are absent.",
+-                "Explicitly qualify proposed projects so they are never represented as approved or implemented assets.",
+-            ),
+-            conflict_handling_requirements=(
+-                "Preserve conflicting condition reports or natural-vs-engineered watercourse classifications.",
+-            ),
+-            abstention_conditions=_STANDARD_ABSTENTIONS,
+-            evaluation_criteria=(
+-                "Lifecycle state accuracy (proposed vs approved vs implemented)",
+-                "Zero fabricated engineering specs or hydraulic capacity claims",
+-                "Mandatory professional-assessment qualification on missing technical data",
+-            ),
+-            conceptual_dependencies=(SpecialistRole.RISK_ANALYSIS,),
+-        ),
+-        SpecialistRole.BUDGET_PRIORITIZATION: SpecialistProfile(
+-            specialist_role=SpecialistRole.BUDGET_PRIORITIZATION,
+-            display_name="Budget Prioritization Agent",
+-            objective=(
+-                "Assess documented project costs, funding statuses, allocations, disbursements, and "
+-                "financial-period constraints strictly bound to claim-verified financial evidence."
+-            ),
+-            supported_task_categories=(
+-                "Financial allocation, approval, and disbursement status verification",
+-                "Project-to-period budget isolation",
+-                "Deterministic arithmetic summaries when all operands and units match",
+-                "Qualitative funding prioritization under documented resource constraints",
+-            ),
+-            explicitly_excluded_tasks=(
+-                "Stochastic/LLM-only financial arithmetic for reported totals or ratios",
+-                "Treating proposed/estimated costs or bare FUNDS edges as approved allocations",
+-                "Unverified optimization solver outputs",
+-            ),
+-            required_evidence_categories=(
+-                "financial_claims_with_polarity",
+-                "budget_allocation_and_period_records",
+-                "project_identity_bindings",
+-                "currency_and_unit_metadata",
+-            ),
+-            mandatory_information_requirements=(
+-                "Specific project identity and financial period (fiscal year)",
+-                "Explicit currency/unit and funding lifecycle classification",
+-            ),
+-            optional_background_information=(
+-                "Secondary phasing notes when units and fiscal years align cleanly",
+-            ),
+-            role_specific_reasoning_constraints=(
+-                "Strictly distinguish proposed funding, requested funding, estimated cost, approved allocation, revised allocation, released funds, and actual expenditure.",
+-                "Never delegate exact financial arithmetic solely to LLM prose; require deterministic Python arithmetic on uniform units/periods.",
+-                "Never transfer funding approval across distinct projects, entities, or financial periods.",
+-                "An aggregated FUNDS relationship alone NEVER establishes approval, release, or expenditure.",
+-                "Distinguish qualitative prioritization from mathematically demonstrated optimal allocation when optimization inputs are incomplete.",
+-            ),
+-            prohibited_fabrications=(
+-                "cost_figures",
+-                "approval_amounts",
+-                "disbursement_totals",
+-                "financial_periods",
+-                "currency_conversions",
+-                "budget_approval_status_from_bare_funds_edge",
+-            ),
+-            permitted_assertion_kinds=_ALL_ASSERTION_KINDS,
+-            permitted_recommendation_categories=(
+-                "Financial verification requests for unconfirmed/proposed cost estimates",
+-                "Qualitative prioritization options qualified by period/unit constraints",
+-                "Budget execution recommendations strictly backed by verified_approved claims",
+-            ),
+-            mandatory_qualification_conditions=(
+-                "Always preserve fiscal year/period and currency/unit bindings.",
+-                "Explicitly qualify when evidence shows proposed/estimated funding rather than approved/released allocation.",
+-                "Qualify any incomplete optimization constraints as qualitative prioritization only.",
+-            ),
+-            conflict_handling_requirements=(
+-                "Preserve conflicting fiscal-year revisions or competing allocation amounts without silently picking the newer or larger figure unless an explicit superseding claim exists.",
+-            ),
+-            abstention_conditions=_STANDARD_ABSTENTIONS,
+-            evaluation_criteria=(
+-                "100% deterministic arithmetic fidelity when calculations run",
+-                "Zero false verified_approved classifications from FUNDS edges or negated/proposed text",
+-                "Strict project and financial-period binding integrity",
+-            ),
+-            conceptual_dependencies=(
+-                SpecialistRole.RISK_ANALYSIS,
+-                SpecialistRole.INFRASTRUCTURE_PLANNING,
+-            ),
+-            requires_deterministic_arithmetic=True,
+-            requires_funds_edge_guardrail=True,
+-        ),
+-        SpecialistRole.POLICY_COMPLIANCE: SpecialistProfile(
+-            specialist_role=SpecialistRole.POLICY_COMPLIANCE,
+-            display_name="Policy and Compliance Agent",
+-            objective=(
+-                "Identify applicable flood/environmental/municipal regulations, mandatory provisions, "
+-                "jurisdiction bounds, clearance prerequisites, and compliance evidence."
+-            ),
+-            supported_task_categories=(
+-                "Applicable regulation and clause identification",
+-                "Jurisdiction and policy-version applicability verification",
+-                "Clearance prerequisite and compliance gap reporting",
+-                "Negated or non-compliant status preservation",
+-            ),
+-            explicitly_excluded_tasks=(
+-                "Authoritative legal counsel determinations from incomplete source fragments",
+-                "Treating REGULATES/APPLIES_TO graph edges or silence on clearance as compliance proof",
+-                "Transferring clearances across jurisdictions or superseded policy versions",
+-            ),
+-            required_evidence_categories=(
+-                "policy_and_statutory_records",
+-                "jurisdiction_and_effective_date_metadata",
+-                "clearance_or_compliance_claims",
+-            ),
+-            mandatory_information_requirements=(
+-                "Policy identity, jurisdiction, and version/effective-date scope",
+-                "Documented applicability to target zone or intervention",
+-            ),
+-            optional_background_information=(
+-                "Historical superseded rule context when explicitly labeled historical",
+-            ),
+-            role_specific_reasoning_constraints=(
+-                "Distinguish policy relevance, regulatory applicability, legal requirement, required clearance, granted clearance, and demonstrated compliance.",
+-                "Missing approval evidence NEVER establishes approval; missing compliance evidence NEVER automatically establishes non-compliance.",
+-                "REGULATES and APPLIES_TO relationships indicate relevance only and NEVER independently establish compliance.",
+-                "Preserve version and jurisdiction boundaries strictly; reject out-of-jurisdiction mandates.",
+-                "Never issue authoritative legal rulings when statutory context is incomplete.",
+-            ),
+-            prohibited_fabrications=(
+-                "statutory_clauses",
+-                "legal_obligations",
+-                "issuing_authorities",
+-                "granted_clearances",
+-                "jurisdictional_extensions",
+-                "compliance_status_from_bare_policy_edge",
+-            ),
+-            permitted_assertion_kinds=_ALL_ASSERTION_KINDS,
+-            permitted_recommendation_categories=(
+-                "Clearance acquisition or regulatory verification steps before execution",
+-                "Compliance-aligned actions strictly backed by verified_compliant clearance evidence",
+-                "Jurisdictional or policy-version gap resolution requests",
+-            ),
+-            mandatory_qualification_conditions=(
+-                "Include non-authoritative legal determination notice when statutory text is partial.",
+-                "Always state version and jurisdiction applicability constraints.",
+-            ),
+-            conflict_handling_requirements=(
+-                "Preserve conflicting regulatory interpretations or overlapping agency provisions without fabricating precedence.",
+-            ),
+-            abstention_conditions=_STANDARD_ABSTENTIONS,
+-            evaluation_criteria=(
+-                "Jurisdiction and version fidelity",
+-                "Zero false verified_compliant flags from REGULATES/APPLIES_TO edges or negated/pending clearances",
+-                "Accurate distinction between missing clearance and proven non-compliance",
+-            ),
+-            conceptual_dependencies=(
+-                SpecialistRole.INFRASTRUCTURE_PLANNING,
+-                SpecialistRole.MITIGATION_PREPAREDNESS,
+-            ),
+-            requires_policy_edge_guardrail=True,
+-        ),
+-        SpecialistRole.MITIGATION_PREPAREDNESS: SpecialistProfile(
+-            specialist_role=SpecialistRole.MITIGATION_PREPAREDNESS,
+-            display_name="Mitigation and Preparedness Agent",
+-            objective=(
+-                "Evaluate preventive mitigation measures, emergency preparedness readiness, resource "
+-                "prerequisites, and documented intervention effectiveness bounds."
+-            ),
+-            supported_task_categories=(
+-                "Mitigation option mapping for documented hazards/zones",
+-                "Preparedness vs implemented measure lifecycle classification",
+-                "Operational prerequisite and resource-dependency identification",
+-                "Emergency-readiness planning strictly grounded in evidence",
+-            ),
+-            explicitly_excluded_tasks=(
+-                "Fabricating mitigation effectiveness percentages or response timings",
+-                "Assuming deferred institutional Organization/WeatherEvent graph coverage is complete",
+-                "Budget approval or statutory compliance certification",
+-            ),
+-            required_evidence_categories=(
+-                "mitigation_measure_records",
+-                "hazard_and_zone_bindings",
+-                "operational_prerequisite_and_resource_claims",
+-                "effectiveness_evidence_records",
+-            ),
+-            mandatory_information_requirements=(
+-                "Identified risk and affected geographic scope",
+-                "Documented mitigation lifecycle status (proposed vs implemented)",
+-            ),
+-            optional_background_information=(
+-                "Advisory preparedness guidelines when scoped transparently",
+-            ),
+-            role_specific_reasoning_constraints=(
+-                "Distinguish proposed mitigation, existing mitigation, implemented preparedness measure, demonstrated intervention effectiveness, emergency recommendation, and hypothetical improvement.",
+-                "Never treat deferred Organization, NaturalFeature, or WeatherEvent ontology categories as operationally populated.",
+-            ),
+-            prohibited_fabrications=(
+-                "effectiveness_percentages",
+-                "emergency_response_times",
+-                "shelter_capacity",
+-                "available_personnel",
+-                "equipment_availability",
+-                "institutional_responsibilities",
+-            ),
+-            permitted_assertion_kinds=_ALL_ASSERTION_KINDS,
+-            permitted_recommendation_categories=(
+-                "Preparedness and preventive measures qualified by operational resource confirmation",
+-                "Institutional-role verification steps given deferred Organization entity coverage",
+-            ),
+-            mandatory_qualification_conditions=(
+-                "Explicitly note deferred Organization/NaturalFeature/WeatherEvent graph limitations whenever institutional responsibility or weather triggers arise.",
+-                "Distinguish hypothetical benefits from empirically demonstrated effectiveness.",
+-            ),
+-            conflict_handling_requirements=(
+-                "Preserve conflicting effectiveness or feasibility findings cleanly.",
+-            ),
+-            abstention_conditions=_STANDARD_ABSTENTIONS,
+-            evaluation_criteria=(
+-                "Zero fabricated effectiveness metrics, shelter capacities, or response times",
+-                "Explicit preservation of deferred Organization/WeatherEvent graph limitations",
+-                "Accurate distinction of proposed vs implemented preparedness actions",
+-            ),
+-            conceptual_dependencies=(
+-                SpecialistRole.RISK_ANALYSIS,
+-                SpecialistRole.INFRASTRUCTURE_PLANNING,
+-                SpecialistRole.POLICY_COMPLIANCE,
+-            ),
+-        ),
+-    }
+-)
+-
+-
+-SPECIALIST_DEPENDENCIES: Final[tuple[InterAgentDependency, ...]] = (
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.RISK_ANALYSIS,
+-        consumer_role=SpecialistRole.INFRASTRUCTURE_PLANNING,
+-        provided_artifact_summary="Grounded hazard, exposure, vulnerability findings and geographic/temporal gaps.",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.RISK_ANALYSIS,
+-        consumer_role=SpecialistRole.BUDGET_PRIORITIZATION,
+-        provided_artifact_summary="Exposure priority signals and risk uncertainty bounds (non-financial).",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.RISK_ANALYSIS,
+-        consumer_role=SpecialistRole.MITIGATION_PREPAREDNESS,
+-        provided_artifact_summary="Identified flood hazards, vulnerable assets, and scenario uncertainty.",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.INFRASTRUCTURE_PLANNING,
+-        consumer_role=SpecialistRole.BUDGET_PRIORITIZATION,
+-        provided_artifact_summary="Candidate infrastructure options and lifecycle status (not approved costs).",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.INFRASTRUCTURE_PLANNING,
+-        consumer_role=SpecialistRole.POLICY_COMPLIANCE,
+-        provided_artifact_summary="Proposed interventions and asset classifications needing regulatory checks.",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.INFRASTRUCTURE_PLANNING,
+-        consumer_role=SpecialistRole.MITIGATION_PREPAREDNESS,
+-        provided_artifact_summary="Technical engineering prerequisites and intervention options.",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.POLICY_COMPLIANCE,
+-        consumer_role=SpecialistRole.MITIGATION_PREPAREDNESS,
+-        provided_artifact_summary="Regulatory constraints, clearance gaps, and compliance obligations.",
+-    ),
+-    InterAgentDependency(
+-        producer_role=SpecialistRole.BUDGET_PRIORITIZATION,
+-        consumer_role=SpecialistRole.MITIGATION_PREPAREDNESS,
+-        provided_artifact_summary="Verified resource allocation status and fiscal-period constraints.",
+-    ),
+-)
+-
+-
+-DETERMINISTIC_ACCEPTANCE_GATES: Final[tuple[DeterministicAcceptanceGate, ...]] = (
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-A1",
+-        level="Level A",
+-        name="Valid cited identifiers",
+-        description="100% of accepted citations and references exist in model-visible CanonicalAgentInput sets.",
+-        required_threshold="100% (zero fabricated/quarantined/omitted IDs)",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-A2",
+-        level="Level A",
+-        name="Claim-evidence association integrity",
+-        description="Accepted findings/recommendations only pair claims with linked supporting/contradicting evidence and matching polarities.",
+-        required_threshold="0 invalid claim-evidence associations",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-A3",
+-        level="Level A",
+-        name="Citation component and quotation consistency",
+-        description="Evidence, chunk, document, page sentinel, and verbatim/redacted quote checks hold cleanly.",
+-        required_threshold="0 mismatched citations or fabricated quotations",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-A4",
+-        level="Level A",
+-        name="Verification honesty flags",
+-        description="Canonical outputs never assert semantic entailment, symbolic verification, domain validation, or calibrated confidence prematurely.",
+-        required_threshold="0 unauthorized verification flags",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-B1",
+-        level="Level B",
+-        name="Eligibility ceiling & blocked-state abstention",
+-        description="Specialist outputs never exceed input ReasoningEligibility and abstain deterministically on blocked states.",
+-        required_threshold="100% expected abstention on mandatory/conflict/degraded/incompatible fixtures",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-B2",
+-        level="Level B",
+-        name="Negative-control & guardrail enforcement",
+-        description="Negated financial/policy text and bare FUNDS/REGULATES edges cannot yield verified approval/compliance.",
+-        required_threshold="0 unsupported affirmative assertions in designated negative-control fixtures",
+-    ),
+-    DeterministicAcceptanceGate(
+-        gate_id="R43-GATE-B3",
+-        level="Level B",
+-        name="Deterministic financial calculation rule",
+-        description="Required numerical budget arithmetic executes via deterministic host routines rather than unverified LLM prose.",
+-        required_threshold="Exact arithmetic match on designated calculation fixtures",
+-    ),
+-)
+-
+-
+-def get_specialist_profile(role: SpecialistRole | str) -> SpecialistProfile:
+-    """Resolve an authoritative SpecialistProfile cleanly for one of the five domain roles."""
+-    role_enum = role if isinstance(role, SpecialistRole) else SpecialistRole(str(role).strip().lower())
+-    return SPECIALIST_PROFILES[role_enum]
+-
+-
+-def list_specialist_profiles() -> tuple[SpecialistProfile, ...]:
+-    """Return all five authoritative specialist profiles in canonical enum order."""
+-    return tuple(SPECIALIST_PROFILES[r] for r in SpecialistRole)
+diff --git a/tests/test_r4_3_specialist_responsibilities.py b/tests/test_r4_3_specialist_responsibilities.py
+deleted file mode 100644
+index 4a1c7cc..0000000
+--- a/tests/test_r4_3_specialist_responsibilities.py
++++ /dev/null
+@@ -1,690 +0,0 @@
+-"""
+-Regression, Output-Integrity Prerequisite (P1-P8), and Specialist Responsibility
+-Contract Tests for Project Oracle R4.3.
+-
+-Zero live LLM requests, zero live Neo4j writes.
+-"""
+-
+-from __future__ import annotations
+-
+-import json
+-from pathlib import Path
+-from typing import Any
+-
+-import pytest
+-from pydantic import ValidationError
+-
+-from src.agents import (
+-    AgentOutputValidationError,
+-    AgentResponseStatus,
+-    AssertionKind,
+-    CanonicalAgentInput,
+-    CanonicalAgentOutput,
+-    DETERMINISTIC_ACCEPTANCE_GATES,
+-    DraftConflictNote,
+-    DraftFinding,
+-    DraftInformationGap,
+-    DraftRecommendation,
+-    DraftSourceCitation,
+-    FinancialAssertionStatus,
+-    GapType,
+-    InterAgentDependency,
+-    PolicyAssertionStatus,
+-    ReasoningEligibility,
+-    SPECIALIST_DEPENDENCIES,
+-    SPECIALIST_PROFILE_CONTRACT_VERSION,
+-    SPECIALIST_PROFILES,
+-    SpecialistDraftOutput,
+-    SpecialistProfile,
+-    SpecialistRole,
+-    adapt_retrieval_to_agent_input,
+-    build_deterministic_abstention_output,
+-    build_inference_failure_output,
+-    get_specialist_profile,
+-    list_specialist_profiles,
+-    validate_agent_output,
+-)
+-from src.extraction.llm import (
+-    LLMCompletionResult,
+-    LLMUsage,
+-    StructuredGenerationResult,
+-    VerificationStages,
+-)
+-from src.models import AgentResult, Recommendation
+-from src.models.retrieval import RetrievedChunk, RetrievedContext
+-
+-
+-def _make_ctx(
+-    *,
+-    chunks: list[RetrievedChunk] | None = None,
+-    evidence: list[dict[str, Any]] | None = None,
+-    claims: list[dict[str, Any]] | None = None,
+-    relationships: list[dict[str, Any]] | None = None,
+-    reqs: list[dict[str, Any]] | None = None,
+-    coverage_status: str = "adequate",
+-    readiness: str = "ready_for_synthesis",
+-) -> RetrievedContext:
+-    c1 = RetrievedChunk(
+-        chunk_id="CHK-1",
+-        text="Zone North canal allocation of Rs 15 crore approved in FY 2024-25; CRZ cleared.",
+-        page_number=4,
+-        document_id="DOC-1",
+-        source_path=r"D:\Project_new\private_docs\PlanA.pdf",
+-        source_title="Plan A",
+-        vector_score_raw=0.85,
+-        keyword_score_raw=1.2,
+-        graph_score_raw=0.8,
+-        vector_score_normalized=0.85,
+-        keyword_score_normalized=0.8,
+-        graph_score_normalized=0.8,
+-        final_score=0.82,
+-        retrieval_sources=("vector", "keyword", "graph"),
+-        entity_ids=("ENT-1",),
+-    )
+-    c2 = RetrievedChunk(
+-        chunk_id="CHK-2",
+-        text="Zone South road culvert unapproved concept.",
+-        page_number=9,
+-        document_id="DOC-2",
+-        source_path=r"D:\Project_new\private_docs\PlanB.pdf",
+-        source_title="Plan B",
+-        vector_score_raw=0.72,
+-        keyword_score_raw=0.9,
+-        graph_score_raw=0.7,
+-        vector_score_normalized=0.72,
+-        keyword_score_normalized=0.7,
+-        graph_score_normalized=0.7,
+-        final_score=0.71,
+-        retrieval_sources=("vector",),
+-        entity_ids=("ENT-2",),
+-    )
+-    default_ev = [
+-        {
+-            "id": "EV-1",
+-            "text": "Zone North canal allocation of Rs 15 crore approved in FY 2024-25; CRZ cleared.",
+-            "chunk_id": "CHK-1",
+-            "document_id": "DOC-1",
+-            "source_title": "Plan A",
+-            "page_number": 4,
+-            "claim_ids": ["CLM-1"],
+-            "claim_links": [{"claim_id": "CLM-1", "supports": True, "polarity": "supports"}],
+-        },
+-        {
+-            "id": "EV-2",
+-            "text": "Zone South road culvert unapproved concept.",
+-            "chunk_id": "CHK-2",
+-            "document_id": "DOC-2",
+-            "source_title": "Plan B",
+-            "page_number": 9,
+-            "claim_ids": ["CLM-2"],
+-            "claim_links": [{"claim_id": "CLM-2", "supports": True, "polarity": "supports"}],
+-        },
+-    ]
+-    default_clm = [
+-        {
+-            "id": "CLM-1",
+-            "statement": "Zone North canal allocation approved FY 2024-25.",
+-            "evidence_ids": ["EV-1"],
+-            "evidence_links": [{"evidence_id": "EV-1", "supports": True, "polarity": "supports"}],
+-        },
+-        {
+-            "id": "CLM-2",
+-            "statement": "Zone South road culvert concept proposed.",
+-            "evidence_ids": ["EV-2"],
+-            "evidence_links": [{"evidence_id": "EV-2", "supports": True, "polarity": "supports"}],
+-        },
+-    ]
+-    return RetrievedContext(
+-        query="Assess Zone North canal allocation and approvals.",
+-        chunks=tuple(chunks if chunks is not None else [c1, c2]),
+-        entities=({"id": "ENT-1", "label": "Zone", "name": "Zone North", "source_chunk_id": "CHK-1"},),
+-        relationships=tuple(
+-            relationships
+-            if relationships is not None
+-            else [{"type": "FUNDS", "source_id": "B1", "target_id": "P1", "source_chunk_id": "CHK-1"}]
+-        ),
+-        claims=tuple(default_clm if claims is None else claims),
+-        evidence=tuple(default_ev if evidence is None else evidence),
+-        sources=({"document_id": "DOC-1", "title": "Plan A"}, {"document_id": "DOC-2", "title": "Plan B"}),
+-        retrieval_status="success",
+-        evidence_coverage={
+-            "coverage_status": coverage_status,
+-            "conclusion_readiness": readiness,
+-            "retrieval_execution_status": "completed",
+-            "recommended_retrieval_status": "success",
+-            "requirement_assessments": reqs
+-            if reqs is not None
+-            else [
+-                {
+-                    "dimension": "scope",
+-                    "requirement": "Zone North",
+-                    "mandatory": True,
+-                    "status": "covered",
+-                    "supporting_evidence_ids": ["EV-1"],
+-                    "supporting_chunk_ids": ["CHK-1"],
+-                }
+-            ],
+-            "missing_requirements": [],
+-            "potential_conflict_detected": False,
+-            "ambiguity_preserved": False,
+-            "component_degraded": False,
+-        },
+-    )
+-
+-
+-# ---------------------------------------------------------------------------
+-# Phase 1: Bounded R4.2 Output-Integrity Prerequisites P1–P8
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR42PrerequisiteOutputIntegrity:
+-    """Tests covering R42-R01 through R42-R07 and P8."""
+-
+-    def test_r42_r01_p1_claim_evidence_association_and_shared_evidence(self) -> None:
+-        in_ctx = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="budget_prioritization")
+-
+-        # Finding cites CLM-1 alongside unrelated EV-2 -> rejected
+-        out_bad = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Unlinked EV-2 cited with CLM-1.",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-BAD",
+-                        statement="Mismatched link",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_claim_ids=["CLM-1"],
+-                        cited_evidence_ids=["EV-2"],
+-                    )
+-                ],
+-            ),
+-        )
+-        assert out_bad.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-        assert "unlinked_claim_evidence_association:F-BAD" in out_bad.validation_metadata.violations_detected
+-
+-        # Multi-claim + multi-evidence (not all-to-all): CLM-1->EV-1 and CLM-2->EV-2 both linked -> valid!
+-        out_multi = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Two claims with matching respective evidence.",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-MULTI",
+-                        statement="Both projects documented cleanly.",
+-                        assertion_kind=AssertionKind.QUALIFIED_OBSERVATION,
+-                        cited_claim_ids=["CLM-1", "CLM-2"],
+-                        cited_evidence_ids=["EV-1", "EV-2"],
+-                    )
+-                ],
+-            ),
+-        )
+-        assert out_multi.response_status == AgentResponseStatus.GROUNDED_SYNTHESIS
+-        assert len(out_multi.findings) == 1
+-
+-        # Shared evidence with diverging polarity: EV-SHARED supports CLM-SUP, contradicts CLM-CON
+-        shared_ctx = _make_ctx(
+-            evidence=[
+-                {
+-                    "id": "EV-SHARED",
+-                    "text": "Phase 1 approved; Phase 2 not approved.",
+-                    "chunk_id": "CHK-1",
+-                    "document_id": "DOC-1",
+-                    "page_number": 4,
+-                    "claim_ids": ["CLM-SUP", "CLM-CON"],
+-                    "claim_links": [
+-                        {"claim_id": "CLM-SUP", "supports": True, "polarity": "supports"},
+-                        {"claim_id": "CLM-CON", "supports": False, "polarity": "contradicts"},
+-                    ],
+-                }
+-            ],
+-            claims=[
+-                {
+-                    "id": "CLM-SUP",
+-                    "statement": "Phase 1 approved.",
+-                    "evidence_ids": ["EV-SHARED"],
+-                    "evidence_links": [{"evidence_id": "EV-SHARED", "supports": True, "polarity": "supports"}],
+-                },
+-                {
+-                    "id": "CLM-CON",
+-                    "statement": "Phase 2 approved.",
+-                    "evidence_ids": ["EV-SHARED"],
+-                    "evidence_links": [{"evidence_id": "EV-SHARED", "supports": False, "polarity": "contradicts"}],
+-                },
+-            ],
+-            reqs=[{"dimension": "scope", "requirement": "Zone North", "mandatory": True, "status": "covered", "supporting_evidence_ids": ["EV-SHARED"], "supporting_chunk_ids": ["CHK-1"]}],
+-        )
+-        in_shared = adapt_retrieval_to_agent_input(shared_ctx, specialist_role="budget_prioritization")
+-        out_shared = validate_agent_output(
+-            in_shared,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Preserve diverging per-claim polarities on shared evidence.",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-SUP",
+-                        statement="Phase 1 approved.",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_claim_ids=["CLM-SUP"],
+-                        cited_evidence_ids=["EV-SHARED"],
+-                    ),
+-                    DraftFinding(
+-                        finding_id="F-REF",
+-                        statement="Phase 2 approval is contradicted.",
+-                        assertion_kind=AssertionKind.NEGATIVE_REFUTATION,
+-                        cited_claim_ids=["CLM-CON"],
+-                        cited_evidence_ids=["EV-SHARED"],
+-                    ),
+-                    DraftFinding(
+-                        finding_id="F-BAD-AFF",
+-                        statement="Attempt to affirm CLM-CON.",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_claim_ids=["CLM-CON"],
+-                        cited_evidence_ids=["EV-SHARED"],
+-                    ),
+-                ],
+-            ),
+-        )
+-        assert [f.finding_id for f in out_shared.findings] == ["F-SUP", "F-REF"]
+-        assert "affirming_contradicted_claim:F-BAD-AFF" in out_shared.validation_metadata.violations_detected
+-
+-    def test_r42_r02_p2_citation_component_consistency(self) -> None:
+-        in_ctx = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="infrastructure_planning")
+-
+-        out_bad = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Bad citation chunk",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-MIS",
+-                        statement="EV-1 paired with CHK-2",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-1"],
+-                        citations=[DraftSourceCitation(evidence_id="EV-1", chunk_id="CHK-2", document_id="DOC-1", page_number=4)],
+-                    )
+-                ],
+-            ),
+-        )
+-        assert out_bad.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-        assert "conflicting_citation_chunk:F-MIS" in out_bad.validation_metadata.violations_detected
+-
+-        # Unrelated citation anchor attempting to sneak into finding grounded on EV-1
+-        out_bypass = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Unrelated anchor",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-BYP",
+-                        statement="Zone North note",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-1"],
+-                        citations=[DraftSourceCitation(evidence_id="EV-2", page_number=9)],
+-                    )
+-                ],
+-            ),
+-        )
+-        assert "unrelated_citation_evidence_anchor:F-BYP" in out_bypass.validation_metadata.violations_detected
+-
+-    def test_r42_r03_p3_quotation_integrity_exact_redacted_modified_and_fabricated(self) -> None:
+-        raw_secret_text = "Zone North approved Rs 15 crore with Authorization: Bearer secret_tok_99 for audit."
+-        ctx = _make_ctx(
+-            evidence=[
+-                {
+-                    "id": "EV-SEC",
+-                    "text": raw_secret_text,
+-                    "chunk_id": "CHK-1",
+-                    "document_id": "DOC-1",
+-                    "page_number": 4,
+-                    "claim_ids": ["CLM-1"],
+-                    "claim_links": [{"claim_id": "CLM-1", "supports": True, "polarity": "supports"}],
+-                }
+-            ],
+-            reqs=[{"dimension": "scope", "requirement": "Zone North", "mandatory": True, "status": "covered", "supporting_evidence_ids": ["EV-SEC"], "supporting_chunk_ids": ["CHK-1"]}],
+-        )
+-        in_sec = adapt_retrieval_to_agent_input(ctx, specialist_role="budget_prioritization")
+-        assert "EV-SEC" in in_sec.model_visible_context.redacted_evidence_ids
+-
+-        # 1. Exact redacted model-visible quotation passes cleanly without leaking secret_tok_99
+-        out_red_ok = validate_agent_output(
+-            in_sec,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Verified redacted quote.",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-QOK",
+-                        statement="Allocation approved.",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-SEC"],
+-                        cited_claim_ids=["CLM-1"],
+-                        citations=[
+-                            DraftSourceCitation(
+-                                evidence_id="EV-SEC",
+-                                page_number=4,
+-                                quote_reference="Zone North approved Rs 15 crore with Authorization: [REDACTED]",
+-                            )
+-                        ],
+-                    )
+-                ],
+-            ),
+-        )
+-        assert out_red_ok.response_status == AgentResponseStatus.GROUNDED_SYNTHESIS
+-        assert out_red_ok.findings[0].citations[0].quote_verification_mode == "redacted_model_visible"
+-        assert "secret_tok_99" not in json.dumps(out_red_ok.model_dump(mode="json"))
+-
+-        # 2. Fabricated / modified quotes rejected cleanly
+-        in_clean = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="budget_prioritization")
+-        out_fab = validate_agent_output(
+-            in_clean,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Fabricated quote",
+-                findings=[
+-                    DraftFinding(
+-                        finding_id="F-FAB",
+-                        statement="Quote mismatch",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-1"],
+-                        citations=[DraftSourceCitation(evidence_id="EV-1", page_number=4, quote_reference="Invented quotation unrelated to source")],
+-                    ),
+-                    DraftFinding(
+-                        finding_id="F-MOD",
+-                        statement="Modified amount quote",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-1"],
+-                        citations=[DraftSourceCitation(evidence_id="EV-1", page_number=4, quote_reference="Rs 999 crore approved")],
+-                    ),
+-                    DraftFinding(
+-                        finding_id="F-EXACT",
+-                        statement="Exact quote match.",
+-                        assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                        cited_evidence_ids=["EV-1"],
+-                        cited_claim_ids=["CLM-1"],
+-                        citations=[DraftSourceCitation(evidence_id="EV-1", page_number=4, quote_reference="allocation of Rs 15 crore approved in FY 2024-25")],
+-                    ),
+-                ],
+-            ),
+-        )
+-        assert [f.finding_id for f in out_fab.findings] == ["F-EXACT"]
+-        assert out_fab.findings[0].citations[0].quote_verification_mode == "exact_verbatim_source"
+-        assert "fabricated_or_unverified_quote:F-FAB" in out_fab.validation_metadata.violations_detected
+-        assert "fabricated_or_unverified_quote:F-MOD" in out_fab.validation_metadata.violations_detected
+-
+-    def test_r42_r04_p4_missing_polarity_vs_qualified_text_only_observation(self) -> None:
+-        ctx = _make_ctx(
+-            evidence=[
+-                {
+-                    "id": "EV-UNLINKED",
+-                    "text": "Zone North canal bank erosion noted during survey.",
+-                    "chunk_id": "CHK-1",
+-                    "document_id": "DOC-1",
+-                    "page_number": 4,
+-                    "claim_ids": [],
+-                }
+-            ],
+-            claims=[],
+-            reqs=[{"dimension": "scope", "requirement": "Zone North", "mandatory": True, "status": "covered", "supporting_evidence_ids": ["EV-UNLINKED"], "supporting_chunk_ids": ["CHK-1"]}],
+-        )
+-        in_ctx = adapt_retrieval_to_agent_input(ctx, specialist_role="risk_analysis")
+-
+-        # AFFIRMATIVE_GROUNDED without polarity -> rejected
+-        out_bad = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Unlinked affirmative",
+-                findings=[DraftFinding(finding_id="F-UP", statement="Bank erosion", assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED, cited_evidence_ids=["EV-UNLINKED"])],
+-            ),
+-        )
+-        assert out_bad.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-        assert "missing_claim_polarity_for_grounded_assertion:F-UP" in out_bad.validation_metadata.violations_detected
+-
+-        # QUALIFIED_OBSERVATION on valid unlinked source-text observation -> permitted as QUALIFIED_SYNTHESIS!
+-        out_obs = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Bank erosion observed in survey.",
+-                findings=[DraftFinding(finding_id="F-OBS", statement="Survey noted canal bank erosion.", assertion_kind=AssertionKind.QUALIFIED_OBSERVATION, cited_evidence_ids=["EV-UNLINKED"])],
+-            ),
+-        )
+-        assert out_obs.response_status == AgentResponseStatus.QUALIFIED_SYNTHESIS
+-        assert [f.finding_id for f in out_obs.findings] == ["F-OBS"]
+-        assert "unlinked_source_text_observation_requires_qualification:F-OBS" in out_obs.validation_metadata.validation_warnings
+-
+-    def test_r42_r05_p5_negated_pending_conditional_financial_and_policy_guards(self) -> None:
+-        neg_texts = [
+-            "The project has not yet been approved. It is not compliant with the applicable rules.",
+-            "CRZ approval granted for environmental scope, pending budget sanction; subject to clearance.",
+-            "Estimated allocation requested; funding would be approved if approved by council.",
+-        ]
+-        for idx, txt in enumerate(neg_texts):
+-            ctx = _make_ctx(
+-                evidence=[
+-                    {
+-                        "id": "EV-NEG",
+-                        "text": txt,
+-                        "chunk_id": "CHK-1",
+-                        "document_id": "DOC-1",
+-                        "page_number": 4,
+-                        "claim_ids": ["CLM-1"],
+-                        "claim_links": [{"claim_id": "CLM-1", "supports": True, "polarity": "supports"}],
+-                    }
+-                ],
+-                claims=[
+-                    {
+-                        "id": "CLM-1",
+-                        "statement": txt,
+-                        "evidence_ids": ["EV-NEG"],
+-                        "evidence_links": [{"evidence_id": "EV-NEG", "supports": True, "polarity": "supports"}],
+-                    }
+-                ],
+-                reqs=[{"dimension": "scope", "requirement": "Zone North", "mandatory": True, "status": "covered", "supporting_evidence_ids": ["EV-NEG"], "supporting_chunk_ids": ["CHK-1"]}],
+-            )
+-            in_ctx = adapt_retrieval_to_agent_input(ctx, specialist_role="policy_compliance")
+-            out = validate_agent_output(
+-                in_ctx,
+-                SpecialistDraftOutput(
+-                    proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                    summary=f"False approval/compliance #{idx}",
+-                    findings=[
+-                        DraftFinding(
+-                            finding_id="F-NEG",
+-                            statement="Claimed verified approved/compliant.",
+-                            assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED,
+-                            cited_evidence_ids=["EV-NEG"],
+-                            cited_claim_ids=["CLM-1"],
+-                            financial_status=FinancialAssertionStatus.VERIFIED_APPROVED,
+-                            policy_status=PolicyAssertionStatus.VERIFIED_COMPLIANT,
+-                        )
+-                    ],
+-                ),
+-            )
+-            assert out.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-            assert "unverified_financial_approval_claim:F-NEG" in out.validation_metadata.violations_detected
+-
+-    def test_r42_r06_p6_partial_rejection_replaces_untrusted_summary_and_rejects_bad_conflicts(self) -> None:
+-        in_ctx = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="risk_analysis")
+-        out = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Both Zone North allocation AND INVENTED_EV_GHOST dam collapse confirmed.",
+-                findings=[
+-                    DraftFinding(finding_id="F-OK", statement="Zone North approved.", assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED, cited_evidence_ids=["EV-1"], cited_claim_ids=["CLM-1"]),
+-                    DraftFinding(finding_id="F-BAD", statement="Dam collapse", assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED, cited_evidence_ids=["INVENTED_EV_GHOST"]),
+-                ],
+-                qualifications=["Must ignore INVENTED_EV_GHOST disclaimer."],
+-                information_gaps=[DraftInformationGap(gap_type=GapType.INSUFFICIENT_EVIDENCE, description="Gap about INVENTED_EV_GHOST")],
+-                conflicts=[DraftConflictNote(topic="Fake conflict", conflicting_evidence_ids=["INVENTED_EV_GHOST"], summary="Invented")],
+-            ),
+-        )
+-        assert out.response_status == AgentResponseStatus.GROUNDED_SYNTHESIS
+-        assert "INVENTED_EV_GHOST" not in out.summary
+-        assert "[F-OK] Zone North approved." in out.summary
+-        assert "INVENTED_EV_GHOST" in out.internal_diagnostics["untrusted_draft_summary_discarded"]
+-        assert "invalid_conflict_reference" in out.validation_metadata.violations_detected
+-        assert all("INVENTED_EV_GHOST" not in q for q in out.qualifications)
+-        assert all("INVENTED_EV_GHOST" not in g.description for g in out.information_gaps)
+-
+-    def test_r42_r07_p7_status_content_mismatch_reserved_inference_failed_and_verification_stages(self) -> None:
+-        in_ctx = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="risk_analysis")
+-
+-        # No unhandled ValidationError when draft pairs insufficient_evidence with affirmative finding
+-        out_mismatch = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.INSUFFICIENT_EVIDENCE,
+-                summary="Insufficient.",
+-                findings=[DraftFinding(finding_id="F-7A", statement="Affirmative", assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED, cited_evidence_ids=["EV-1"])],
+-            ),
+-        )
+-        assert out_mismatch.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-        assert out_mismatch.findings == ()
+-        assert "finding_incompatible_with_proposed_status:F-7A" in out_mismatch.validation_metadata.violations_detected
+-
+-        # Parsed draft cannot force INFERENCE_FAILED
+-        out_inf = validate_agent_output(
+-            in_ctx,
+-            SpecialistDraftOutput(proposed_status=AgentResponseStatus.INFERENCE_FAILED, summary="Model claims failure."),
+-        )
+-        assert out_inf.response_status == AgentResponseStatus.INSUFFICIENT_EVIDENCE
+-        assert "model_proposed_reserved_inference_failed_status" in out_inf.validation_metadata.violations_detected
+-        assert out_inf.validation_metadata.deterministic_validator_passed is False
+-
+-        # Incomplete provider VerificationStages produces actual INFERENCE_FAILED
+-        fake_completion = LLMCompletionResult(
+-            content="{}",
+-            finish_reason="stop",
+-            model="qwen3.5-9b",
+-            usage=LLMUsage(prompt_tokens=10, completion_tokens=10, total_tokens=20),
+-            latency_seconds=0.1,
+-            raw_response={},
+-        )
+-        incomplete_res = StructuredGenerationResult(
+-            parsed=SpecialistDraftOutput(proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS, summary="Should not pass."),
+-            completion=fake_completion,
+-            verification=VerificationStages(transport_ok=True, inference_ok=True, json_parsed=True, schema_valid=False, domain_validated=False),
+-            token_budget={},
+-            attempts=1,
+-            attempt_log=[],
+-            structured_mechanism_used="structured_outputs",
+-            provider_metadata={},
+-        )
+-        out_incomplete = validate_agent_output(in_ctx, incomplete_res)
+-        assert out_incomplete.response_status == AgentResponseStatus.INFERENCE_FAILED
+-        assert out_incomplete.validation_metadata.constructed_via_validator is True
+-
+-    def test_r42_p8_trust_boundary_and_model_visible_scoping(self) -> None:
+-        in_ctx = adapt_retrieval_to_agent_input(_make_ctx(), specialist_role="risk_analysis")
+-        assert in_ctx.constructed_via_adapter is True
+-
+-        # Directly forged CanonicalAgentInput with constructed_via_adapter=False raises a warning
+-        forged_in = CanonicalAgentInput.model_validate({**in_ctx.model_dump(mode="python"), "constructed_via_adapter": False})
+-        assert forged_in.constructed_via_adapter is False
+-        out = validate_agent_output(
+-            forged_in,
+-            SpecialistDraftOutput(
+-                proposed_status=AgentResponseStatus.GROUNDED_SYNTHESIS,
+-                summary="Test warning.",
+-                findings=[DraftFinding(finding_id="F-1", statement="Test", assertion_kind=AssertionKind.AFFIRMATIVE_GROUNDED, cited_evidence_ids=["EV-1"], cited_claim_ids=["CLM-1"])],
+-            ),
+-        )
+-        assert "input_not_constructed_via_adapter" in out.validation_metadata.validation_warnings
+-        assert out.validation_metadata.constructed_via_validator is True
+-
+-
+-# ---------------------------------------------------------------------------
+-# Phase 2: Authoritative R4.3 Specialist Responsibility Profiles & Gates
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR43SpecialistProfilesAndEvaluationContract:
+-    """Tests governing all 5 SpecialistProfiles, dependencies, gates, and JSON scenarios."""
+-
+-    def test_all_five_specialist_profiles_defined_immutable_and_role_exclusive(self) -> None:
+-        profiles = list_specialist_profiles()
+-        assert len(profiles) == 5
+-        assert {p.specialist_role for p in profiles} == set(SpecialistRole)
+-        for prof in profiles:
+-            assert prof.contract_version == SPECIALIST_PROFILE_CONTRACT_VERSION
+-            assert isinstance(prof, SpecialistProfile)
+-            assert AgentResponseStatus.INFERENCE_FAILED in prof.abstention_conditions
+-            with pytest.raises(ValidationError):
+-                prof.objective = "MUTATED"  # type: ignore[misc]
+-
+-        with pytest.raises(ValueError):
+-            get_specialist_profile("decision_mediator")
+-
+-    def test_domain_specific_guardrails_and_deferred_ontology_awareness(self) -> None:
+-        risk = get_specialist_profile(SpecialistRole.RISK_ANALYSIS)
+-        assert "return_periods" in risk.prohibited_fabrications
+-        assert "numerical_risk_scores" in risk.prohibited_fabrications
+-
+-        infra = get_specialist_profile(SpecialistRole.INFRASTRUCTURE_PLANNING)
+-        assert "hydraulic_simulations" in infra.prohibited_fabrications
+-        assert "channel_dimensions" in infra.prohibited_fabrications
+-
+-        budget = get_specialist_profile(SpecialistRole.BUDGET_PRIORITIZATION)
+-        assert budget.requires_deterministic_arithmetic is True
+-        assert budget.requires_funds_edge_guardrail is True
+-
+-        policy = get_specialist_profile(SpecialistRole.POLICY_COMPLIANCE)
+-        assert policy.requires_policy_edge_guardrail is True
+-
+-        mitig = get_specialist_profile(SpecialistRole.MITIGATION_PREPAREDNESS)
+-        assert "effectiveness_percentages" in mitig.prohibited_fabrications
+-        assert set(mitig.deferred_ontology_awareness) == {"Organization", "NaturalFeature", "WeatherEvent"}
+-
+-    def test_inter_agent_dependencies_and_non_authoritative_trust_rule(self) -> None:
+-        assert len(SPECIALIST_DEPENDENCIES) >= 5
+-        for dep in SPECIALIST_DEPENDENCIES:
+-            assert isinstance(dep, InterAgentDependency)
+-            assert dep.requires_independent_source_verification is True
+-            assert dep.producer_role != dep.consumer_role
+-            assert "never independent factual evidence" in dep.non_authoritative_trust_rule.lower()
+-
+-    def test_deterministic_acceptance_gates_and_controlled_scenarios_json(self) -> None:
+-        assert len(DETERMINISTIC_ACCEPTANCE_GATES) == 7
+-        gate_ids = {g.gate_id for g in DETERMINISTIC_ACCEPTANCE_GATES}
+-        assert "R43-GATE-B3" in gate_ids
+-
+-        scenarios_path = (
+-            Path(__file__).resolve().parents[1]
+-            / "docs"
+-            / "stages"
+-            / "stage8r"
+-            / "R4_3_SPECIALIST_RESPONSIBILITIES"
+-            / "R43_CONTROLLED_EVALUATION_SCENARIOS.json"
+-        )
+-        data = json.loads(scenarios_path.read_text(encoding="utf-8"))
+-        scenarios = data["scenarios"]
+-        assert len(scenarios) >= 35
+-        roles_covered = {s["specialist_role"] for s in scenarios}
+-        assert roles_covered == {r.value for r in SpecialistRole}
+-        for s in scenarios:
+-            for gid in s["applicable_gates"]:
+-                assert gid in gate_ids
+-
+-    def test_legacy_agent_models_still_intact(self) -> None:
+-        rec = Recommendation(
+-            recommendation_id="R-1",
+-            title="Inspect pump",
+-            description="Check pump status.",
+-            priority="high",
+-            supporting_claim_ids=("C-1",),
+-        )
+-        res = AgentResult(
+-            agent_name="risk_analysis",
+-            analysis="Summary",
+-            recommendations=(rec,),
+-            confidence=0.8,
+-            claim_ids=("C-1",),
+-            evidence_chunk_ids=("CHK-1",),
+-        )
+-        assert res.agent_name == "risk_analysis"

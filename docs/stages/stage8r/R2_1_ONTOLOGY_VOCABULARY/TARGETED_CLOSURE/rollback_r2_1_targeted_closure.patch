@@ -1,0 +1,1009 @@
+diff --git a/src/extraction/cache.py b/src/extraction/cache.py
+index 1336515..c78b64e 100644
+--- a/src/extraction/cache.py
++++ b/src/extraction/cache.py
+@@ -20,15 +20,13 @@ from typing import Any, Mapping
+ 
+ from pydantic import ValidationError
+ 
+-from src.extraction.ontology import VOCABULARY_CONTRACT_VERSION
+-from src.extraction.prompts import PROMPT_FINGERPRINT
+ from src.extraction.schemas import DocumentExtractionSchema
+ 
+ logger = logging.getLogger(__name__)
+ 
+-EXTRACTION_ONTOLOGY_VERSION = VOCABULARY_CONTRACT_VERSION
+-EXTRACTION_PROMPT_VERSION = PROMPT_FINGERPRINT
+-EXTRACTION_PIPELINE_VERSION = "stage5.1-pipeline-1.2"
++EXTRACTION_ONTOLOGY_VERSION = "stage5.1-ontology-1.0"
++EXTRACTION_PROMPT_VERSION = "flood-extraction-prompt-1.0"
++EXTRACTION_PIPELINE_VERSION = "stage5.1-pipeline-1.1"
+ EXTRACTION_SCHEMA_VERSION = hashlib.sha256(
+     json.dumps(DocumentExtractionSchema.model_json_schema(), sort_keys=True).encode("utf-8")
+ ).hexdigest()[:16]
+diff --git a/src/extraction/ontology.py b/src/extraction/ontology.py
+index f68aed6..cb364bf 100644
+--- a/src/extraction/ontology.py
++++ b/src/extraction/ontology.py
+@@ -17,7 +17,7 @@ from __future__ import annotations
+ from dataclasses import dataclass, field
+ from enum import Enum
+ import re
+-from typing import Any, Final, Sequence
++from typing import Any, Final
+ import unicodedata
+ 
+ from src.models.knowledge_graph import (
+@@ -561,8 +561,8 @@ _WATERCOURSE_CANAL_PATTERN = re.compile(
+ _ENGINEERED_WATERCOURSE_CUES = re.compile(
+     r"\b("
+     r"stormwater\s+canal|drainage\s+canal|navigation\s+canal|irrigation\s+canal|"
+-    r"lined\s+canal|concrete\s+canal|concrete[\s-]+lined|lined\s+with|man[\s-]made|engineered|constructed|excavated|"
+-    r"retaining\s+wall|bund|sluice|culvert|outfall|embankment\w*|desilt\w*|pumping|rehabilitat\w*|widening"
++    r"lined\s+canal|concrete\s+canal|man[\s-]made|engineered|constructed|excavated|"
++    r"retaining\s+wall|bund|sluice|culvert|outfall|desilt\w*|pumping|rehabilitat\w*|widening"
+     r")\b",
+     re.IGNORECASE,
+ )
+@@ -575,70 +575,6 @@ _NATURAL_WATERCOURSE_CUES = re.compile(
+     re.IGNORECASE,
+ )
+ 
+-_NEGATION_PREFIX_RE = re.compile(
+-    r"\b(not|no|never|neither|nor|without|isn't|aren't|wasn't|weren't|non[-\s]|unlined)\b",
+-    re.IGNORECASE,
+-)
+-
+-_PROPOSED_OR_HYPOTHETICAL_CUE_RE = re.compile(
+-    r"\b("
+-    r"proposed|proposes|proposing|planned|plans?\s+to|planning\s+to|"
+-    r"to\s+be\s+(?:constructed|excavated|lined|widened|built|engineered|converted|rehabilitated)|"
+-    r"will\s+be\s+(?:constructed|excavated|lined|widened|built|engineered)|"
+-    r"would\s+be|could\s+be|may\s+be|might\s+be|should\s+be|"
+-    r"if\s+|under\s+consideration|feasibility|conceptual|hypothetical|envisioned|scheduled\s+to|intended\s+to"
+-    r")\b",
+-    re.IGNORECASE,
+-)
+-
+-_NAMED_WATERCOURSE_MENTION_RE = re.compile(
+-    r"\b(?:canal|channel|thodu)\s+[a-z0-9][a-z0-9-]*\b"
+-    r"|\b(?!(?:the|a|an|this|that|these|those|other|another|each|every|some|any|no|not|"
+-    r"natural|constructed|engineered|lined|unlined|excavated|stormwater|drainage|navigation|"
+-    r"irrigation|concrete|modified|hybrid)\b)[a-z0-9][a-z0-9-]*\s+(?:canal|channel|thodu|river|stream|creek|lake|wetland|backwater|estuary)\b",
+-    re.IGNORECASE,
+-)
+-
+-_ANAPHORIC_WATERCOURSE_START_RE = re.compile(
+-    r"^\s*(?:it|this\s+(?:canal|channel|watercourse)|the\s+(?:canal|channel|watercourse))\b",
+-    re.IGNORECASE,
+-)
+-
+-_NON_EVENT_FOLLOWER_WORDS: Final[frozenset[str]] = frozenset(
+-    {
+-        "risk", "risks", "hazard", "hazards", "warning", "warnings", "alert", "alerts",
+-        "surge", "surges", "damage", "damages", "impact", "impacts", "zone", "zones",
+-        "season", "seasons", "belt", "prone", "exposure", "vulnerability",
+-        "mitigation", "preparedness", "management", "plan", "planning",
+-        "shelter", "shelters", "evacuation", "forecast", "forecasts",
+-        "projection", "projections", "scenario", "scenarios", "model", "models",
+-        "modeling", "modelling", "event", "events", "activity", "frequency",
+-        "intensity", "track", "tracks", "wind", "winds", "rainfall",
+-        "flood", "floods", "flooding", "inundation", "storm", "storms",
+-        "system", "systems", "watch", "advisory", "threat", "threats",
+-        "protection", "resilience", "insurance", "policy", "code",
+-        "area", "areas", "region", "regions", "assessment", "map", "mapping",
+-        "category", "index", "related", "induced", "driven", "history", "data",
+-    }
+-)
+-
+-_GENERIC_MODIFIER_TITLE_TOKENS: Final[frozenset[str]] = frozenset(
+-    {
+-        "flood", "floods", "flooding", "flash", "monsoon", "coastal", "urban",
+-        "heavy", "extreme", "severe", "annual", "seasonal", "projected", "expected",
+-        "future", "hypothetical", "scenario", "risk", "hazard", "rain", "rainfall",
+-        "cyclone", "typhoon", "hurricane", "depression", "storm", "surge", "tidal",
+-        "sewer", "backflow", "dam", "levee", "river", "drainage", "stormwater",
+-        "waterlogging", "inundation", "weather", "historical", "observed",
+-    }
+-)
+-
+-_NAMED_MET_EVENT_CANDIDATE_RE = re.compile(
+-    r"\b(?:cyclone|typhoon|hurricane|depression)\s+([A-Za-z][A-Za-z0-9-]{1,30})\b"
+-)
+-
+-_HISTORICAL_PLACE_YEAR_MAX = 2026
+-
+ _WEATHER_PHENOMENON_PATTERN = re.compile(
+     r"\b("
+     r"rain|rainfall|heavy\s+rainfall|downpour|cloudburst|precipitation|"
+@@ -654,6 +590,11 @@ _HAZARD_TYPE_PATTERN = re.compile(
+     re.IGNORECASE,
+ )
+ 
++_NAMED_MET_EVENT_PATTERN = re.compile(
++    r"\b(cyclone|typhoon|hurricane|depression)\s+[a-z0-9][a-z0-9-]*\b",
++    re.IGNORECASE,
++)
++
+ _DATED_OR_MONTH_EVENT_PATTERN = re.compile(
+     r"("
+     r"\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+@@ -669,15 +610,10 @@ _EPISODE_KEYWORD_PATTERN = re.compile(
+     re.IGNORECASE,
+ )
+ 
+-_YEAR_LITERAL_PATTERN = re.compile(r"\b((?:19|20)\d{2})\b")
++_YEAR_LITERAL_PATTERN = re.compile(r"\b(?:19|20)\d{2}\b")
+ 
+ _HYPOTHETICAL_OR_PROJECTED_PATTERN = re.compile(
+-    r"\b(projected|hypothetical|scenario|modelled|modeled|expected|future|potential|return\s+period|\d+-year)\b",
+-    re.IGNORECASE,
+-)
+-
+-_EXPLICIT_RISK_CATEGORY_PATTERN = re.compile(
+-    r"\b(risk|hazard|vulnerability|exposure|assessment|zonation|mapping)\b",
++    r"\b(projected|hypothetical|scenario|modelled|modeled|expected|future|potential|return\s+period|\d+-year|risk|hazard)\b",
+     re.IGNORECASE,
+ )
+ 
+@@ -900,77 +836,14 @@ class WatercourseClassification:
+     reason: str
+ 
+ 
+-def _extract_target_watercourse_clauses(target_name: str, source_text: str | None) -> list[str]:
+-    """
+-    Extract only clauses/sentences associated with ``target_name`` (plus bounded
+-    single-previous-subject anaphora) so cues from sibling assets do not leak.
+-    """
+-    if not source_text or not source_text.strip() or not target_name.strip():
+-        return []
+-    target_norm = re.sub(r"\s+", " ", target_name.strip().lower())
+-    target_re = re.compile(rf"\b{re.escape(target_norm)}\b", re.IGNORECASE)
+-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", source_text) if s.strip()]
+-    selected: list[str] = []
+-    prev_sole_target = False
+-
+-    for sent in sentences:
+-        mentions_target = bool(target_re.search(sent))
+-        other_named = [
+-            m.group(0).strip().lower()
+-            for m in _NAMED_WATERCOURSE_MENTION_RE.finditer(sent)
+-            if re.sub(r"\s+", " ", m.group(0).strip().lower()) != target_norm
+-        ]
+-        if mentions_target:
+-            # Split into clauses if other named assets or semicolons/contrast connectives appear
+-            clauses = [
+-                c.strip()
+-                for c in re.split(r"\s*(?:;|,\s*(?:while|whereas|but|although|however|and)\b|\b(?:while|whereas|but|although|however)\b|,)\s*", sent)
+-                if c.strip()
+-            ]
+-            if len(clauses) > 1:
+-                for cl in clauses:
+-                    if target_re.search(cl):
+-                        selected.append(cl)
+-            else:
+-                selected.append(sent)
+-            prev_sole_target = not bool(other_named)
+-        elif prev_sole_target and not other_named and _ANAPHORIC_WATERCOURSE_START_RE.search(sent):
+-            selected.append(sent)
+-            # Keep allowing contiguous anaphora only if no new watercourse intervened
+-        else:
+-            prev_sole_target = False
+-
+-    return selected
+-
+-
+-def _has_affirmative_observed_cue(clauses: Sequence[str], cue_pattern: re.Pattern[str]) -> tuple[bool, bool]:
+-    """
+-    Inspect extracted clauses for affirmative existing cues vs negated/proposed/conditional cues.
+-
+-    Returns ``(has_affirmative_observed, has_negated_or_proposed_cue)``.
+-    """
+-    has_affirmative = False
+-    has_negated_or_proposed = False
+-    for clause in clauses:
+-        is_proposed = bool(_PROPOSED_OR_HYPOTHETICAL_CUE_RE.search(clause))
+-        for m in cue_pattern.finditer(clause):
+-            local_prefix = clause[: m.start()].split(",")[-1]
+-            window = local_prefix[-60:]
+-            if _NEGATION_PREFIX_RE.search(window) or is_proposed:
+-                has_negated_or_proposed = True
+-            else:
+-                has_affirmative = True
+-    return has_affirmative, has_negated_or_proposed
+-
+-
+ def assess_watercourse_classification(
+     name: str,
+     *,
+     source_text: str | None = None,
+ ) -> WatercourseClassification:
+     """
+-    Distinguish natural waterbodies from engineered drainage canals using
+-    entity-specific clause association and affirmative-vs-negated/proposed checks.
++    Distinguish natural waterbodies from engineered drainage canals without blindly
++    forcing ambiguous canals into either category.
+     """
+     cleaned = (name or "").strip()
+     if not cleaned:
+@@ -1003,49 +876,24 @@ def assess_watercourse_classification(
+         )
+ 
+     if _WATERCOURSE_CANAL_PATTERN.search(cleaned):
+-        # Evaluate target-specific clauses from source_text plus intrinsic name modifiers separately
+-        # so negated/proposed cues on the canal in source_text always take precedence over blind substring scans.
+-        target_clauses = _extract_target_watercourse_clauses(cleaned, source_text)
+-        name_eng = bool(_ENGINEERED_WATERCOURSE_CUES.search(cleaned))
+-        name_nat = bool(_NATURAL_WATERCOURSE_CUES.search(cleaned))
+-
+-        ctx_eng_aff, ctx_eng_neg_or_prop = _has_affirmative_observed_cue(
+-            target_clauses, _ENGINEERED_WATERCOURSE_CUES
+-        )
+-        ctx_nat_aff, ctx_nat_neg_or_prop = _has_affirmative_observed_cue(
+-            target_clauses, _NATURAL_WATERCOURSE_CUES
+-        )
+-
+-        # Affirmative engineering evidence exists only when affirmed for THIS canal (or in its name without conflicting/negated context)
+-        has_eng = (ctx_eng_aff or name_eng) and not (ctx_eng_neg_or_prop and not ctx_eng_aff)
+-        has_nat = (ctx_nat_aff or name_nat) and not (ctx_nat_neg_or_prop and not ctx_nat_aff)
+-
++        context = f"{cleaned} {source_text or ''}"
++        has_eng = bool(_ENGINEERED_WATERCOURSE_CUES.search(context))
++        has_nat = bool(_NATURAL_WATERCOURSE_CUES.search(context))
+         if has_nat and not has_eng:
+             return WatercourseClassification(
+                 name=cleaned,
+                 classification="natural_watercourse",
+                 compatible_with_infrastructure=False,
+                 requires_review=False,
+-                reason=f"Target-specific context characterizes {cleaned!r} as a natural watercourse rather than engineered Infrastructure.",
++                reason=f"Source context characterizes {cleaned!r} as a natural watercourse rather than engineered Infrastructure.",
+             )
+-        if has_eng and not has_nat and not ctx_eng_neg_or_prop:
++        if has_eng and not has_nat:
+             return WatercourseClassification(
+                 name=cleaned,
+                 classification="engineered_infrastructure",
+                 compatible_with_infrastructure=True,
+                 requires_review=False,
+-                reason=f"Target-specific context provides affirmative engineered drainage/canal evidence for {cleaned!r}.",
+-            )
+-        if ctx_eng_neg_or_prop and not ctx_eng_aff:
+-            return WatercourseClassification(
+-                name=cleaned,
+-                classification="ambiguous_watercourse",
+-                compatible_with_infrastructure=True,
+-                requires_review=True,
+-                reason=(
+-                    f"Engineering cues associated with {cleaned!r} are negated, proposed, or conditional; "
+-                    "cannot confirm existing engineered Infrastructure without review."
+-                ),
++                reason=f"Context provides engineered drainage/canal construction or maintenance evidence for {cleaned!r}.",
+             )
+         return WatercourseClassification(
+             name=cleaned,
+@@ -1054,7 +902,7 @@ def assess_watercourse_classification(
+             requires_review=True,
+             reason=(
+                 f"Watercourse {cleaned!r} cannot be definitively separated into engineered asset vs "
+-                "natural watercourse from target-associated evidence; preserve uncertainty and flag for review."
++                "natural watercourse from available evidence; preserve uncertainty and flag for review."
+             ),
+         )
+ 
+@@ -1072,40 +920,9 @@ class HazardEventClassification:
+     """Distinguish general/hypothetical flood Risks from specific time-bounded WeatherEvents."""
+ 
+     name: str
+-    classification: str  # general_or_hypothetical_hazard | observed_weather_event | uncertain_hazard_or_event | non_event_or_meteorological
++    classification: str  # general_or_hypothetical_hazard | observed_weather_event | non_event_or_meteorological
+     compatible_with_risk: bool
+     reason: str
+-    requires_review: bool = False
+-
+-
+-def _has_named_meteorological_event(text: str) -> str | None:
+-    """Return a proper storm/cyclone name only when not a generic hazard/risk noun."""
+-    for m in _NAMED_MET_EVENT_CANDIDATE_RE.finditer(text):
+-        follower = m.group(1)
+-        if follower.lower() in _NON_EVENT_FOLLOWER_WORDS:
+-            continue
+-        # Require proper-name capitalization or storm designation code (e.g., Ockhi, Katrina, BOB-03)
+-        if follower[0].isupper() or bool(re.match(r"^[A-Z]{2,}-\d+$", follower)):
+-            return follower
+-    return None
+-
+-
+-def _has_historical_place_year_event(text: str) -> bool:
+-    """
+-    Detect pattern-based historical event phrases like '2018 Kerala floods' or
+-    '2018 Kochi flood' without mistaking '2018 flood risk' or '2050 flood risk'.
+-    """
+-    years = [int(y) for y in _YEAR_LITERAL_PATTERN.findall(text)]
+-    if not years or not any(1900 <= y <= _HISTORICAL_PLACE_YEAR_MAX for y in years):
+-        return False
+-    tokens = re.findall(r"[A-Za-z]+", text)
+-    has_proper_place_or_entity = any(
+-        tok[0].isupper() and tok.lower() not in _GENERIC_MODIFIER_TITLE_TOKENS
+-        for tok in tokens
+-        if len(tok) >= 3
+-    )
+-    has_occurrence_noun = bool(_HAZARD_TYPE_PATTERN.search(text) or _WEATHER_PHENOMENON_PATTERN.search(text))
+-    return has_proper_place_or_entity and has_occurrence_noun
+ 
+ 
+ def classify_hazard_vs_event(
+@@ -1114,9 +931,9 @@ def classify_hazard_vs_event(
+     source_text: str | None = None,
+ ) -> HazardEventClassification:
+     """
+-    Separate standing/hypothetical flood Risk types (e.g. 'Cyclone risk', 'Projected cyclone risk',
+-    'Projected 2050 flood risk', 'Monsoon flooding') from specific observed meteorological/historical
+-    event candidates (e.g. 'Cyclone Ockhi 2017', 'August 2018 rainfall event', '2018 Kerala floods').
++    Separate standing/hypothetical flood Risk types (e.g. 'flash floods', '100-year flood hazard',
++    'projected 2050 sea-level flood risk') from specific observed meteorological/historical events
++    (e.g. 'Cyclone Ockhi 2017', 'August 2018 Kerala extreme rainfall event').
+     """
+     cleaned = (name or "").strip()
+     if not cleaned:
+@@ -1127,84 +944,46 @@ def classify_hazard_vs_event(
+             reason="Empty name.",
+         )
+ 
+-    named_storm = _has_named_meteorological_event(cleaned)
++    has_named_cyclone = bool(_NAMED_MET_EVENT_PATTERN.search(cleaned))
+     has_dated_month = bool(_DATED_OR_MONTH_EVENT_PATTERN.search(cleaned))
+     has_episode_word = bool(_EPISODE_KEYWORD_PATTERN.search(cleaned))
+-    years = [int(y) for y in _YEAR_LITERAL_PATTERN.findall(cleaned)]
+-    has_year = bool(years)
++    has_year = bool(_YEAR_LITERAL_PATTERN.search(cleaned))
+     has_weather_term = bool(_WEATHER_PHENOMENON_PATTERN.search(cleaned))
+     has_hazard_word = bool(_HAZARD_TYPE_PATTERN.search(cleaned))
+-    has_projected_framing = bool(_HYPOTHETICAL_OR_PROJECTED_PATTERN.search(cleaned))
+-    has_risk_category_framing = bool(_EXPLICIT_RISK_CATEGORY_PATTERN.search(cleaned))
+-
+-    # 1. Explicit projected/hypothetical or hazard-category framing without specific named/dated event
+-    if (has_projected_framing or has_risk_category_framing) and not named_storm and not has_dated_month:
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="general_or_hypothetical_hazard",
+-            compatible_with_risk=True,
+-            requires_review=False,
+-            reason="General, risk-category, or projected hazard framing compatible with Risk.",
++    is_projected_or_risk_framed = bool(
++        re.search(
++            r"\b(projected|hypothetical|scenario|modelled|modeled|expected|future|return\s+period|\d+-year)\b",
++            cleaned,
++            re.IGNORECASE,
+         )
++    ) or (
++        cleaned.lower().endswith((" risk", " hazard"))
++        and not has_dated_month
++        and not has_named_cyclone
++    )
+ 
+-    # 2. Specific named storm (e.g., 'Cyclone Ockhi 2017') or dated month+year ('August 2018 rainfall event')
+-    if named_storm or (has_dated_month and not has_projected_framing):
++    if has_named_cyclone or (has_dated_month and not is_projected_or_risk_framed):
+         return HazardEventClassification(
+             name=cleaned,
+             classification="observed_weather_event",
+             compatible_with_risk=False,
+-            requires_review=False,
+-            reason=f"{cleaned!r} matches a named or calendar-dated WeatherEvent candidate rather than a standing Risk category.",
++            reason=f"{cleaned!r} denotes a specific named or dated WeatherEvent episode rather than a general Risk category.",
+         )
+ 
+-    # 3. Explicit episode noun ('event', 'episode', 'deluge', 'cloudburst') with flood/weather/year context
+-    if (has_episode_word and (has_weather_term or has_year or has_hazard_word)) and not has_projected_framing:
++    if (has_episode_word and (has_weather_term or has_year or "flood" in cleaned.lower())) and not is_projected_or_risk_framed:
+         return HazardEventClassification(
+             name=cleaned,
+             classification="observed_weather_event",
+             compatible_with_risk=False,
+-            requires_review=False,
+-            reason=f"{cleaned!r} matches an episodic WeatherEvent candidate rather than a general Risk hazard type.",
++            reason=f"{cleaned!r} denotes a specific episodic WeatherEvent rather than a standing Risk hazard type.",
+         )
+ 
+-    # 4. Supported historical place/event + year pattern (e.g., '2018 Kerala floods')
+-    if _has_historical_place_year_event(cleaned):
++    if has_year and has_weather_term and not is_projected_or_risk_framed:
+         return HazardEventClassification(
+             name=cleaned,
+             classification="observed_weather_event",
+             compatible_with_risk=False,
+-            requires_review=False,
+-            reason=f"{cleaned!r} matches a year-and-place historical flood/weather event pattern rather than a general Risk type.",
+-        )
+-
+-    # 5. Year-qualified bare weather/flood term without explicit projected/risk or historical-place disambiguation
+-    if has_year and (has_weather_term or has_hazard_word):
+-        src_low = (source_text or "").lower()
+-        if _HYPOTHETICAL_OR_PROJECTED_PATTERN.search(src_low) or _EXPLICIT_RISK_CATEGORY_PATTERN.search(src_low):
+-            return HazardEventClassification(
+-                name=cleaned,
+-                classification="general_or_hypothetical_hazard",
+-                compatible_with_risk=True,
+-                requires_review=False,
+-                reason="Source context supplies projected/risk framing for year-qualified hazard.",
+-            )
+-        if re.search(r"\b(occurred|struck|hit|experienced|recorded)\b", src_low) and all(y <= _HISTORICAL_PLACE_YEAR_MAX for y in years):
+-            return HazardEventClassification(
+-                name=cleaned,
+-                classification="observed_weather_event",
+-                compatible_with_risk=False,
+-                requires_review=False,
+-                reason=f"Source context characterizes {cleaned!r} as an observed historical episode.",
+-            )
+-        return HazardEventClassification(
+-            name=cleaned,
+-            classification="uncertain_hazard_or_event",
+-            compatible_with_risk=True,
+-            requires_review=True,
+-            reason=(
+-                f"Year-qualified term {cleaned!r} lacks explicit projected-risk or observed-event context; "
+-                "preserve uncertainty and flag for review."
+-            ),
++            reason=f"{cleaned!r} binds a year to a weather phenomenon and represents an observed WeatherEvent rather than Risk.",
+         )
+ 
+     if has_weather_term and not has_hazard_word:
+@@ -1212,7 +991,6 @@ def classify_hazard_vs_event(
+             name=cleaned,
+             classification="non_event_or_meteorological",
+             compatible_with_risk=True,
+-            requires_review=False,
+             reason="Meteorological factor without flood-risk framing; verify context carefully.",
+         )
+ 
+@@ -1220,7 +998,6 @@ def classify_hazard_vs_event(
+         name=cleaned,
+         classification="general_or_hypothetical_hazard",
+         compatible_with_risk=True,
+-        requires_review=False,
+         reason="General or projected hazard/risk category compatible with Risk.",
+     )
+ 
+diff --git a/src/extraction/pipeline.py b/src/extraction/pipeline.py
+index 049b77c..9730f46 100644
+--- a/src/extraction/pipeline.py
++++ b/src/extraction/pipeline.py
+@@ -39,7 +39,6 @@ from src.extraction.ontology import (
+     check_entity_ontology_compatibility,
+     check_relationship_evidence_alignment,
+     check_relationship_ontology_compatibility,
+-    classify_hazard_vs_event,
+     match_evidence_quote,
+ )
+ from src.extraction.prompts import (
+@@ -735,7 +734,6 @@ class ExtractionPipeline:
+         entity_map: dict[str, str] = {}
+         entity_type_map: dict[str, str] = {}
+         rejected_entity_count = 0
+-        ambiguous_review_records = 0
+ 
+         for raw_ent in raw_extraction.entities:
+             ent_reasons = (
+@@ -770,39 +768,6 @@ class ExtractionPipeline:
+                 )
+                 continue
+ 
+-            # Ambiguous watercourse or year-qualified hazard/event requires human/domain review
+-            # before it can enter definitive Neo4j domain persistence.
+-            if self.enforce_quality_gate and raw_ent.entity_type == "Infrastructure":
+-                wc = assess_watercourse_classification(raw_ent.name, source_text=chunk.text)
+-                if wc.classification == "ambiguous_watercourse" and wc.requires_review:
+-                    msg = f"AMBIGUOUS_WATERCOURSE_CLASSIFICATION: {wc.reason}"
+-                    warnings.append(msg)
+-                    ambiguous_review_records += 1
+-                    quarantined.append(
+-                        QuarantinedRecord(
+-                            record_kind="entity",
+-                            summary=f"{raw_ent.name!r} ({raw_ent.entity_type}) [review_required]",
+-                            reasons=(msg,),
+-                            raw_record=raw_ent.model_dump(),
+-                        )
+-                    )
+-                    continue
+-            elif self.enforce_quality_gate and raw_ent.entity_type == "Risk":
+-                ev_cls = classify_hazard_vs_event(raw_ent.name, source_text=chunk.text)
+-                if ev_cls.classification == "uncertain_hazard_or_event" and ev_cls.requires_review:
+-                    msg = f"UNCERTAIN_HAZARD_OR_EVENT_CLASSIFICATION: {ev_cls.reason}"
+-                    warnings.append(msg)
+-                    ambiguous_review_records += 1
+-                    quarantined.append(
+-                        QuarantinedRecord(
+-                            record_kind="entity",
+-                            summary=f"{raw_ent.name!r} ({raw_ent.entity_type}) [review_required]",
+-                            reasons=(msg,),
+-                            raw_record=raw_ent.model_dump(),
+-                        )
+-                    )
+-                    continue
+-
+             normalized_name = self._normalize_entity_name(raw_ent.name)
+             if self._canonical_resolver is not None or jurisdiction is not None:
+                 resolver = self._canonical_resolver or CanonicalEntityResolver()
+@@ -823,6 +788,10 @@ class ExtractionPipeline:
+                 )
+                 canonical_name = normalized_name
+             if normalized_name not in entity_map:
++                if self.enforce_quality_gate and raw_ent.entity_type == "Infrastructure":
++                    wc = assess_watercourse_classification(raw_ent.name, source_text=chunk.text)
++                    if wc.classification == "ambiguous_watercourse" and wc.requires_review:
++                        warnings.append(f"AMBIGUOUS_WATERCOURSE_CLASSIFICATION: {wc.reason}")
+                 entity_map[normalized_name] = entity_id
+                 entity_type_map[normalized_name] = raw_ent.entity_type
+                 description = raw_ent.properties.get("description", "")
+@@ -1035,7 +1004,7 @@ class ExtractionPipeline:
+                     f"ENTITY_CLASSIFICATION_COLLAPSE: {rejected_entity_count}/{raw_ent_total} entities "
+                     "failed ontology validation (>50% threshold); rejecting entire chunk."
+                 )
+-            elif (raw_ent_total > 0 or raw_rel_total > 0) and not entities and not claims and ambiguous_review_records == 0:
++            elif (raw_ent_total > 0 or raw_rel_total > 0) and not entities and not claims:
+                 catastrophic_collapse = True
+                 chunk_violations.append(
+                     "NO_VALID_RECORDS_SURVIVED: All extracted records failed quality-gate checks."
+@@ -1047,7 +1016,7 @@ class ExtractionPipeline:
+             entities, relationships, claims, evidence = [], [], [], []
+             rel_spans = []
+             safe_for_persistence = False
+-        elif not entities and not relationships and not claims and not quarantined:
++        elif not entities and not relationships and not claims:
+             if self.enforce_quality_gate and relevance.is_likely_domain_relevant:
+                 gate_status = QualityGateStatus.REVIEW_REQUIRED
+                 completeness = CompletenessStatus.SUSPICIOUS_EMPTY
+diff --git a/src/extraction/prompts.py b/src/extraction/prompts.py
+index b1ff80c..8878e6b 100644
+--- a/src/extraction/prompts.py
++++ b/src/extraction/prompts.py
+@@ -15,9 +15,7 @@ and ``src/extraction/pipeline.py``.
+ 
+ from __future__ import annotations
+ 
+-import hashlib
+-import json
+-from typing import Any, Final, Sequence
++from typing import Any, Sequence
+ 
+ from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
+ 
+@@ -84,20 +82,6 @@ _FLOOD_SYSTEM_PROMPT_COMPACT = (
+     "Stated facts only; exact numbers/qualifiers; {} properties."
+ )
+ 
+-PROMPT_CONTENT_SHA256: Final[str] = hashlib.sha256(
+-    json.dumps(
+-        {
+-            "version": PROMPT_VERSION,
+-            "normal": _FLOOD_SYSTEM_PROMPT_NORMAL,
+-            "compact": _FLOOD_SYSTEM_PROMPT_COMPACT,
+-        },
+-        sort_keys=True,
+-        ensure_ascii=False,
+-    ).encode("utf-8")
+-).hexdigest()[:16]
+-
+-PROMPT_FINGERPRINT: Final[str] = f"{PROMPT_VERSION}@{PROMPT_CONTENT_SHA256}"
+-
+ 
+ def build_flood_extraction_messages(
+     text: str,
+diff --git a/tests/test_r2_1_ontology_vocabulary.py b/tests/test_r2_1_ontology_vocabulary.py
+index 91a09e0..0c54834 100644
+--- a/tests/test_r2_1_ontology_vocabulary.py
++++ b/tests/test_r2_1_ontology_vocabulary.py
+@@ -20,12 +20,6 @@ import pytest
+ from src.api.dependencies import get_graph_read_service
+ from src.api.main import app
+ from src.config.settings import Settings
+-from src.extraction.cache import (
+-    EXTRACTION_ONTOLOGY_VERSION,
+-    EXTRACTION_PROMPT_VERSION,
+-    ExtractionCacheIdentity,
+-    PersistentExtractionCache,
+-)
+ from src.extraction.llm import LLMProvider
+ from src.extraction.ontology import (
+     ALL_NODE_LABELS,
+@@ -45,8 +39,6 @@ from src.extraction.ontology import (
+ )
+ from src.extraction.pipeline import ExtractionPipeline
+ from src.extraction.prompts import (
+-    PROMPT_CONTENT_SHA256,
+-    PROMPT_FINGERPRINT,
+     PROMPT_VERSION,
+     build_flood_extraction_messages,
+     build_targeted_recovery_messages,
+@@ -59,8 +51,6 @@ from src.extraction.schemas import (
+     ExtractedRelationshipSchema,
+ )
+ from src.ingestion.controlled import GraphReadService
+-from src.ingestion.orchestrator import IngestionOrchestrator
+-from src.embeddings.embedder import EmbeddingModel
+ from src.knowledge_graph.canonical import CanonicalEntityResolver
+ from src.knowledge_graph.repository import (
+     BATCH_MERGE_ENTITY_QUERIES,
+@@ -82,7 +72,6 @@ from src.retrieval.entity_resolver import (
+     EntityResolver,
+     _DOMAIN_LABELS,
+ )
+-from src.retrieval.fusion import ResultFusionEngine
+ from src.retrieval.graph_retriever import GraphRetriever
+ 
+ PROJECT_ROOT = Path(__file__).resolve().parent.parent
+@@ -477,17 +466,16 @@ class TestDomainModelingDistinctions:
+ 
+ 
+ class TestIntegrationAndPreservation:
+-    def test_ont_t17_controlled_valid_extraction_output_and_ambiguous_canal_review_gate(self) -> None:
+-        # Part A: Clean engineered canal + unambiguous domain entities -> ACCEPTED & safe_for_persistence=True
+-        clean_src = (
+-            "Ward 12 has high monsoon flooding exposure near Edappally stormwater canal, "
++    def test_ont_t17_controlled_valid_extraction_output_and_ambiguous_canal_warning(self) -> None:
++        src = (
++            "Ward 12 has high monsoon flooding exposure near Champakkara Canal, "
+             "and Urban Flood Building Code regulates storm drains in Ward 12."
+         )
+-        clean_payload = DocumentExtractionSchema(
++        payload = DocumentExtractionSchema(
+             entities=[
+                 ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+                 ExtractedEntitySchema(name="monsoon flooding", entity_type="Risk", properties={}, confidence=0.85),
+-                ExtractedEntitySchema(name="Edappally stormwater canal", entity_type="Infrastructure", properties={}, confidence=0.9),
++                ExtractedEntitySchema(name="Champakkara Canal", entity_type="Infrastructure", properties={}, confidence=0.8),
+                 ExtractedEntitySchema(name="storm drains", entity_type="Infrastructure", properties={}, confidence=0.9),
+                 ExtractedEntitySchema(name="Urban Flood Building Code", entity_type="Policy", properties={}, confidence=0.9),
+             ],
+@@ -509,42 +497,15 @@ class TestIntegrationAndPreservation:
+                 )
+             ],
+         )
+-        clean_pipe = ExtractionPipeline(_StubLLMProvider(clean_payload))
+-        clean_out = clean_pipe.extract_from_chunk(DocumentChunk("C-R21-OK", "D-R21", "kochi.pdf", 1, 0, clean_src))
+-        clean_dec = clean_pipe.last_quality_gate_decision
+-        assert clean_dec is not None
+-        assert clean_dec.safe_for_persistence is True
+-        assert clean_dec.status.value == "ACCEPTED"
+-        assert len(clean_out["entities"]) == 5
+-        assert len(clean_out["claims"]) == 1
+-        assert len(clean_out["evidence"]) == 1
+-
+-        # Part B: Unqualified ambiguous canal -> quarantined for review, safe_for_persistence=False, legitimate partial records preserved
+-        amb_src = (
+-            "Ward 12 has high monsoon flooding exposure near Champakkara Canal, "
+-            "and Urban Flood Building Code regulates storm drains in Ward 12."
+-        )
+-        amb_payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="monsoon flooding", entity_type="Risk", properties={}, confidence=0.85),
+-                ExtractedEntitySchema(name="Champakkara Canal", entity_type="Infrastructure", properties={}, confidence=0.8),
+-                ExtractedEntitySchema(name="storm drains", entity_type="Infrastructure", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Urban Flood Building Code", entity_type="Policy", properties={}, confidence=0.9),
+-            ],
+-            relationships=[clean_payload.relationships[0]],
+-            claims=[clean_payload.claims[0]],
+-        )
+-        amb_pipe = ExtractionPipeline(_StubLLMProvider(amb_payload))
+-        amb_out = amb_pipe.extract_from_chunk(DocumentChunk("C-R21-AMB", "D-R21", "kochi.pdf", 2, 1, amb_src))
+-        amb_dec = amb_pipe.last_quality_gate_decision
+-        assert amb_dec is not None
+-        assert amb_dec.safe_for_persistence is False
+-        assert amb_dec.status.value == "REVIEW_REQUIRED"
+-        assert any("AMBIGUOUS_WATERCOURSE_CLASSIFICATION" in w for w in amb_dec.warnings)
+-        assert "champakkara canal" not in [e.name for e in amb_out["entities"]]
+-        assert len(amb_out["entities"]) == 4
+-        assert len(amb_out["claims"]) == 1
++        pipeline = ExtractionPipeline(_StubLLMProvider(payload))
++        out = pipeline.extract_from_chunk(DocumentChunk("C-R21", "D-R21", "kochi.pdf", 1, 0, src))
++        dec = pipeline.last_quality_gate_decision
++        assert dec is not None
++        assert dec.safe_for_persistence is True
++        assert len(out["entities"]) == 5
++        assert len(out["claims"]) == 1
++        assert len(out["evidence"]) == 1
++        assert any("AMBIGUOUS_WATERCOURSE_CLASSIFICATION" in w for w in dec.warnings)
+ 
+     def test_ont_t18_unsupported_extraction_output_quarantined(self) -> None:
+         src = (
+@@ -782,298 +743,3 @@ class TestIntegrationAndPreservation:
+         )
+         assert cov.recommended_retrieval_status == "insufficient_evidence"
+         assert cov.conclusion_readiness != "ready_for_synthesis"
+-
+-
+-# ---------------------------------------------------------------------------
+-# R2.1 Targeted Closure (R21-R01 .. R21-R07)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestTargetedClosureR21:
+-    """Focused verification of R21-R01..R21-R07 with independent expected outcomes."""
+-
+-    def test_r21_r01_entity_specific_watercourse_association_no_sibling_leakage(self) -> None:
+-        # Unrelated engineered canal in the same passage must NOT make Canal A engineered_infrastructure
+-        passage = "Canal A is beside a village. Canal B was excavated and lined."
+-        wc_a = assess_watercourse_classification("Canal A", source_text=passage)
+-        wc_b = assess_watercourse_classification("Canal B", source_text=passage)
+-        assert wc_a.classification == "ambiguous_watercourse"
+-        assert wc_a.requires_review is True
+-        assert wc_b.classification == "engineered_infrastructure"
+-        assert wc_b.requires_review is False
+-
+-        # Unrelated natural watercourse in the same passage must NOT taint engineered Canal A
+-        mixed = "Canal A was excavated and lined. River B is a natural watercourse."
+-        wc_a2 = assess_watercourse_classification("Canal A", source_text=mixed)
+-        assert wc_a2.classification == "engineered_infrastructure"
+-        assert wc_a2.requires_review is False
+-
+-        # Same-sentence clause split isolates opposite descriptions cleanly
+-        same_sent = "Canal A is a natural watercourse, whereas Canal B was excavated and lined."
+-        wc_s_a = assess_watercourse_classification("Canal A", source_text=same_sent)
+-        wc_s_b = assess_watercourse_classification("Canal B", source_text=same_sent)
+-        assert wc_s_a.classification == "natural_watercourse"
+-        assert wc_s_a.compatible_with_infrastructure is False
+-        assert wc_s_b.classification == "engineered_infrastructure"
+-        assert wc_s_b.requires_review is False
+-
+-        # Nearby unrelated infrastructure (culvert) in another clause/sentence does not leak into Canal A
+-        nearby = "Champakkara Canal lies near residential homes. A nearby culvert was upgraded."
+-        wc_near = assess_watercourse_classification("Champakkara Canal", source_text=nearby)
+-        assert wc_near.classification == "ambiguous_watercourse"
+-        assert wc_near.requires_review is True
+-
+-        # Bounded cross-sentence anaphora works when prior sentence had sole target, stops when interrupted
+-        anaphora_ok = "Edappally Canal crosses Ward 12. It was excavated and lined with concrete."
+-        assert assess_watercourse_classification("Edappally Canal", source_text=anaphora_ok).classification == "engineered_infrastructure"
+-
+-        anaphora_blocked = "Edappally Canal crosses Ward 12. Pumping Station X overlooks Vembanad Lake. It was excavated and lined."
+-        assert assess_watercourse_classification("Edappally Canal", source_text=anaphora_blocked).classification == "ambiguous_watercourse"
+-
+-    def test_r21_r02_negation_proposed_hypothetical_and_maintenance_distinctions(self) -> None:
+-        # Negated engineering must NOT yield engineered_infrastructure
+-        for neg_text in (
+-            "Canal A is not a constructed watercourse.",
+-            "Canal A is unlined and was never excavated.",
+-            "Canal A has no concrete lining or sluice gates.",
+-        ):
+-            wc = assess_watercourse_classification("Canal A", source_text=neg_text)
+-            assert wc.classification == "ambiguous_watercourse", neg_text
+-            assert wc.requires_review is True
+-
+-        # Proposed / conditional / hypothetical engineering must NOT prove existing built asset
+-        for prop_text in (
+-            "Canal A is proposed to be excavated and lined.",
+-            "Canal A is planned to be widened under the future drainage scheme.",
+-            "If Canal A were excavated and lined, peak waterlogging would drop.",
+-        ):
+-            wc = assess_watercourse_classification("Canal A", source_text=prop_text)
+-            assert wc.classification == "ambiguous_watercourse", prop_text
+-            assert wc.requires_review is True
+-
+-        # Conflicting natural + engineered cues -> preserve ambiguity / review_required
+-        conflict_text = "Canal A is a natural watercourse that was later lined with concrete embankments."
+-        wc_conf = assess_watercourse_classification("Canal A", source_text=conflict_text)
+-        assert wc_conf.classification == "ambiguous_watercourse"
+-        assert wc_conf.requires_review is True
+-
+-        # Positive maintenance control from existing corpus MUST remain engineered_infrastructure
+-        maint_text = "Perandoor Canal requires regular desilting before monsoon."
+-        wc_maint = assess_watercourse_classification("Perandoor Canal", source_text=maint_text)
+-        assert wc_maint.classification == "engineered_infrastructure"
+-        assert wc_maint.requires_review is False
+-
+-    def test_r21_r03_hazard_vs_observed_event_and_pipeline_integration(self) -> None:
+-        expected_cases = [
+-            ("Cyclone risk", "general_or_hypothetical_hazard", True, False),
+-            ("Cyclone hazard", "general_or_hypothetical_hazard", True, False),
+-            ("Projected cyclone risk", "general_or_hypothetical_hazard", True, False),
+-            ("Monsoon flooding", "general_or_hypothetical_hazard", True, False),
+-            ("Projected 2050 flood risk", "general_or_hypothetical_hazard", True, False),
+-            ("2018 flood risk", "general_or_hypothetical_hazard", True, False),
+-            ("2018 Kerala floods", "observed_weather_event", False, False),
+-            ("August 2018 rainfall event", "observed_weather_event", False, False),
+-            ("Cyclone Ockhi 2017", "observed_weather_event", False, False),
+-            ("2030 coastal flooding", "uncertain_hazard_or_event", True, True),
+-        ]
+-        for term, exp_cls, exp_compat, exp_review in expected_cases:
+-            res = classify_hazard_vs_event(term)
+-            assert res.classification == exp_cls, f"{term}: got {res}"
+-            assert res.compatible_with_risk is exp_compat, f"{term}: compat={res.compatible_with_risk}"
+-            assert res.requires_review is exp_review, f"{term}: review={res.requires_review}"
+-
+-        # Verify ExtractionPipeline preserves "Cyclone risk" / "Projected cyclone risk" and quarantines "2018 Kerala floods"
+-        src = "Zone A faces Projected cyclone risk, whereas 2018 Kerala floods caused severe damage."
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Zone A", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Projected cyclone risk", entity_type="Risk", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="2018 Kerala floods", entity_type="Risk", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[],
+-        )
+-        pipe = ExtractionPipeline(_StubLLMProvider(payload))
+-        out = pipe.extract_from_chunk(DocumentChunk("C-HAZ", "D-HAZ", "k.pdf", 1, 0, src))
+-        assert [e.name for e in out["entities"]] == ["zone a", "projected cyclone risk"]
+-        assert pipe.last_quality_gate_decision is not None
+-        assert pipe.last_quality_gate_decision.status.value == "REVIEW_REQUIRED"
+-        assert any("2018 Kerala floods" in q.summary for q in pipe.last_quality_gate_decision.quarantined_records)
+-
+-    def test_r21_r04_ambiguous_watercourse_blocked_from_cache_and_orchestrator_writes(self, tmp_path: Path) -> None:
+-        import pymupdf
+-
+-        pdf_path = tmp_path / "amb_canal.pdf"
+-        doc = pymupdf.open()
+-        page = doc.new_page()
+-        text = "Canal A is beside a village. Canal B was excavated and lined in Ward 12."
+-        page.insert_text((50, 50), text)
+-        doc.save(pdf_path)
+-        doc.close()
+-
+-        class _SimpleEmbedder(EmbeddingModel):
+-            @property
+-            def dimension(self) -> int:
+-                return 4
+-
+-            def embed_text(self, t: str) -> list[float]:
+-                return [0.5, 0.5, 0.5, 0.5]
+-
+-            def embed_batch(self, ts):
+-                return [[0.5, 0.5, 0.5, 0.5] for _ in ts]
+-
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Canal A", entity_type="Infrastructure", properties={}, confidence=0.8),
+-                ExtractedEntitySchema(name="Canal B", entity_type="Infrastructure", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[],
+-        )
+-        cache = PersistentExtractionCache(tmp_path / "ext_cache")
+-        conn = _RecordingMockConnection()
+-        orch = IngestionOrchestrator(
+-            KnowledgeGraphRepository(conn),  # type: ignore[arg-type]
+-            _SimpleEmbedder(),
+-            _StubLLMProvider(payload),
+-            extraction_cache=cache,
+-        )
+-        assert orch.process_document(pdf_path) is True
+-        dec = orch.extractor.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.status.value == "REVIEW_REQUIRED"
+-        assert dec.safe_for_persistence is False
+-        assert any("AMBIGUOUS_WATERCOURSE_CLASSIFICATION" in w for w in dec.warnings)
+-
+-        # PersistentExtractionCache refuses to cache unsafe REVIEW_REQUIRED result
+-        assert list((tmp_path / "ext_cache").rglob("*.json")) == []
+-
+-        # Recording connection proves Canal A was NOT persisted as :Infrastructure while Canal B & Ward 12 were
+-        inf_writes = [params["items"] for cypher, params in conn.calls if "MERGE (n:Infrastructure" in cypher]
+-        written_names = {item["name"] for batch in inf_writes for item in batch}
+-        assert "canal a" not in written_names
+-        assert "canal b" in written_names
+-
+-    def test_r21_r05_semantic_validation_bypass_blocked_across_ingestion_paths(self, tmp_path: Path) -> None:
+-        # Direct CanonicalEntityResolver is intentionally an identity-mapping utility;
+-        # semantic validation is owned by ExtractionPipeline and enforced before persistence.
+-        resolver = CanonicalEntityResolver()
+-        direct = resolver.resolve(label="Policy", raw_name="KSDMA", jurisdiction="Kerala")
+-        assert direct.entity_id.startswith("ENT-")
+-
+-        # Any attempt by LLM output or Orchestrator to persist KSDMA as Policy is blocked before DB write
+-        src = "KSDMA coordinated emergency flood preparedness in Ward 12."
+-        bad_payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="KSDMA", entity_type="Policy", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[],
+-        )
+-        pipe = ExtractionPipeline(_StubLLMProvider(bad_payload))
+-        out = pipe.extract_from_chunk(DocumentChunk("C-BYP", "D-BYP", "k.pdf", 1, 0, src))
+-        assert [e.name for e in out["entities"]] == ["ward 12"]
+-        dec = pipe.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.safe_for_persistence is False
+-        assert any("KSDMA" in q.summary and "OUT_OF_ONTOLOGY_ORGANIZATION" in r for q in dec.quarantined_records for r in q.reasons)
+-
+-    def test_r21_r06_prompt_and_ontology_fingerprints_invalidate_stale_cache(self, tmp_path: Path) -> None:
+-        assert PROMPT_VERSION == "oracle-flood-extraction-v3.1"
+-        assert PROMPT_FINGERPRINT == f"{PROMPT_VERSION}@{PROMPT_CONTENT_SHA256}"
+-        assert EXTRACTION_PROMPT_VERSION == PROMPT_FINGERPRINT
+-        assert EXTRACTION_ONTOLOGY_VERSION == VOCABULARY_CONTRACT_VERSION
+-
+-        cache = PersistentExtractionCache(tmp_path / "ext_cache")
+-        chunk = DocumentChunk("C1", "D1", "k.pdf", 1, 0, "Ward 12 faces monsoon flooding.")
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="monsoon flooding", entity_type="Risk", properties={}, confidence=0.9),
+-            ],
+-            relationships=[],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="Ward 12 faces monsoon flooding.",
+-                    subject_entity="Ward 12",
+-                    evidence_quote="Ward 12 faces monsoon flooding.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-
+-        # Write entry under stale pre-R2.1 prompt/ontology versions
+-        stale_id = ExtractionCacheIdentity.from_components(
+-            chunk_text=chunk.text,
+-            provider_name="_StubLLMProvider",
+-            model_name="_StubLLMProvider",
+-            prompt_version="flood-extraction-prompt-1.0",
+-            ontology_version="stage5.1-ontology-1.0",
+-        )
+-        assert cache.put(
+-            stale_id,
+-            raw_extraction=payload,
+-            quality_gate_status="ACCEPTED",
+-            completeness_status="VALID_NON_EMPTY",
+-            safe_for_persistence=True,
+-        ) is True
+-
+-        # Pipeline configured with updated EXTRACTION_PROMPT_VERSION misses stale cache cleanly and never overwrites it
+-        pipe = ExtractionPipeline(_StubLLMProvider(payload), extraction_cache=cache)
+-        pipe.extract_from_chunk(chunk)
+-        assert pipe.last_execution_telemetry["cache_hit"] is False
+-        assert pipe._extraction_cache._entry_path(stale_id).is_file()  # historical cache file preserved intact
+-
+-    def test_r21_r07_unknown_page_sentinels_reconciled_across_boundaries(self) -> None:
+-        # 1. Ingestion side preserves page_number=-1 sentinel on DocumentChunk and ProvenanceReport
+-        pipe = ExtractionPipeline(
+-            _StubLLMProvider(
+-                DocumentExtractionSchema(
+-                    entities=[ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9)],
+-                    relationships=[],
+-                    claims=[
+-                        ExtractedClaimSchema(
+-                            claim_text="Ward 12 faces flooding.",
+-                            subject_entity="Ward 12",
+-                            evidence_quote="Ward 12 faces flooding.",
+-                            confidence=0.9,
+-                        )
+-                    ],
+-                )
+-            )
+-        )
+-        pipe.extract_from_chunk(DocumentChunk("C-UNK-P", "D-UNK-P", "k.pdf", -1, 0, "Ward 12 faces flooding."))
+-        assert pipe.last_provenance_report is not None
+-        assert pipe.last_provenance_report.page_number == -1
+-
+-        # 2. Fusion strictly rejects invalid <= 0 pages (-1, 0) as non-positive ints while converting None -> 0 output sentinel
+-        assert ResultFusionEngine._validate_page_number(-1) == (False, None)
+-        assert ResultFusionEngine._validate_page_number(0) == (False, None)
+-        assert ResultFusionEngine._validate_page_number(None) == (True, None)
+-        assert ResultFusionEngine._validate_page_number(4) == (True, 4)
+-
+-        # 3. ContextBuilder leaves claim/evidence page_number unset (None) when chunk has retrieval sentinel 0,
+-        # while propagating valid positive page numbers (>= 1).
+-        conn = _RecordingMockConnection(
+-            context_row={
+-                "entities": [{"id": "ENT-1", "name": "Ward 12", "labels": ["Zone"], "source_chunk_id": "C0"}],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-0", "statement": "Ward 12 floods.", "subject_entity_id": "ENT-1", "source_chunk_id": "C0"}],
+-                "evidence": [{"id": "EV-0", "claim_id": "CLM-0", "chunk_id": "C0", "text": "Ward 12 floods.", "supports": True}],
+-                "sources": [{"id": "D1", "title": "Doc"}],
+-            }
+-        )
+-        cb = ContextBuilder(conn)  # type: ignore[arg-type]
+-        ctx_unk = cb.build_context(
+-            [RetrievedChunk("C0", "Ward 12 floods.", 0, "D1", "d.pdf", 0.9, 1.0, 0.5, 0.9, 1.0, 0.5, 0.8, ("vector",))]
+-        )
+-        assert ctx_unk["evidence"][0].get("page_number") is None
+-        assert ctx_unk["claims"][0].get("page_number") is None
+-
+-        ctx_pos = cb.build_context(
+-            [RetrievedChunk("C0", "Ward 12 floods.", 7, "D1", "d.pdf", 0.9, 1.0, 0.5, 0.9, 1.0, 0.5, 0.8, ("vector",))]
+-        )
+-        assert ctx_pos["evidence"][0].get("page_number") == 7
+-        assert ctx_pos["claims"][0].get("page_number") == 7

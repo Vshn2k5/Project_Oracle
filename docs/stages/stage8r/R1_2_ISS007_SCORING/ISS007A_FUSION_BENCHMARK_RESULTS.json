@@ -1,0 +1,205 @@
+{
+  "issue_id": "ISS-007A",
+  "stage": "R1.2",
+  "methodology": {
+    "scope": "ResultFusionEngine.fuse() in-memory isolation (excludes Neo4j network, embedder load, startup, LLM)",
+    "warmup_iterations": 10,
+    "measured_iterations": 100,
+    "top_k": 10,
+    "weights": {
+      "vector": 0.5,
+      "keyword": 0.2,
+      "graph": 0.3
+    },
+    "environment": {
+      "python_version": "3.13.14",
+      "platform": "Windows-11-10.0.26320-SP0"
+    },
+    "limitations": [
+      "Synthetic microbenchmark inputs reflect bounded in-memory candidate volumes rather than full multi-document production query latency.",
+      "Does not claim end-to-end 3-second SLA compliance without measuring live AuraDB WAN round-trips and embedder latency separately."
+    ]
+  },
+  "workloads": {
+    "W1_1_candidate": {
+      "input_candidate_count": 1,
+      "distinct_candidate_count": 1,
+      "active_channels": 1,
+      "duplicate_count": 0,
+      "ranking_output_size": 1,
+      "before": {
+        "mean_ms": 0.0173,
+        "median_ms": 0.0174,
+        "p95_ms": 0.0243
+      },
+      "after": {
+        "mean_ms": 0.026,
+        "median_ms": 0.02,
+        "p95_ms": 0.044
+      },
+      "delta_median_ms": 0.0026
+    },
+    "W2_10_vector": {
+      "input_candidate_count": 10,
+      "distinct_candidate_count": 10,
+      "active_channels": 1,
+      "duplicate_count": 0,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.1861,
+        "median_ms": 0.2083,
+        "p95_ms": 0.2796
+      },
+      "after": {
+        "mean_ms": 0.2106,
+        "median_ms": 0.197,
+        "p95_ms": 0.2755
+      },
+      "delta_median_ms": -0.0113
+    },
+    "W3_10_keyword": {
+      "input_candidate_count": 10,
+      "distinct_candidate_count": 10,
+      "active_channels": 1,
+      "duplicate_count": 0,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.1602,
+        "median_ms": 0.1464,
+        "p95_ms": 0.2337
+      },
+      "after": {
+        "mean_ms": 0.2016,
+        "median_ms": 0.2106,
+        "p95_ms": 0.2478
+      },
+      "delta_median_ms": 0.0642
+    },
+    "W4_10_graph": {
+      "input_candidate_count": 10,
+      "distinct_candidate_count": 10,
+      "active_channels": 1,
+      "duplicate_count": 0,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.1942,
+        "median_ms": 0.2127,
+        "p95_ms": 0.248
+      },
+      "after": {
+        "mean_ms": 0.1886,
+        "median_ms": 0.1849,
+        "p95_ms": 0.2858
+      },
+      "delta_median_ms": -0.0278
+    },
+    "W5_30_across_channels": {
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 20,
+      "active_channels": 3,
+      "duplicate_count": 10,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.3768,
+        "median_ms": 0.4312,
+        "p95_ms": 0.5037
+      },
+      "after": {
+        "mean_ms": 0.4435,
+        "median_ms": 0.4656,
+        "p95_ms": 0.6299
+      },
+      "delta_median_ms": 0.0344
+    },
+    "W6_100_across_channels": {
+      "input_candidate_count": 100,
+      "distinct_candidate_count": 70,
+      "active_channels": 3,
+      "duplicate_count": 30,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 1.2767,
+        "median_ms": 1.3959,
+        "p95_ms": 1.6453
+      },
+      "after": {
+        "mean_ms": 1.4837,
+        "median_ms": 1.5829,
+        "p95_ms": 1.8564
+      },
+      "delta_median_ms": 0.187
+    },
+    "W7_overlapping_candidates": {
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 10,
+      "active_channels": 3,
+      "duplicate_count": 20,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.2225,
+        "median_ms": 0.2238,
+        "p95_ms": 0.3163
+      },
+      "after": {
+        "mean_ms": 0.3,
+        "median_ms": 0.307,
+        "p95_ms": 0.392
+      },
+      "delta_median_ms": 0.0832
+    },
+    "W8_duplicate_candidates": {
+      "input_candidate_count": 35,
+      "distinct_candidate_count": 5,
+      "active_channels": 2,
+      "duplicate_count": 30,
+      "ranking_output_size": 5,
+      "before": {
+        "mean_ms": 0.1561,
+        "median_ms": 0.1539,
+        "p95_ms": 0.2317
+      },
+      "after": {
+        "mean_ms": 0.2017,
+        "median_ms": 0.205,
+        "p95_ms": 0.3
+      },
+      "delta_median_ms": 0.0511
+    },
+    "W9_homogeneous_scores": {
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 15,
+      "active_channels": 2,
+      "duplicate_count": 15,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.2465,
+        "median_ms": 0.2314,
+        "p95_ms": 0.3604
+      },
+      "after": {
+        "mean_ms": 0.3449,
+        "median_ms": 0.365,
+        "p95_ms": 0.4436
+      },
+      "delta_median_ms": 0.1336
+    },
+    "W10_missing_channel": {
+      "input_candidate_count": 24,
+      "distinct_candidate_count": 16,
+      "active_channels": 2,
+      "duplicate_count": 8,
+      "ranking_output_size": 10,
+      "before": {
+        "mean_ms": 0.2869,
+        "median_ms": 0.2803,
+        "p95_ms": 0.4148
+      },
+      "after": {
+        "mean_ms": 0.3651,
+        "median_ms": 0.3748,
+        "p95_ms": 0.502
+      },
+      "delta_median_ms": 0.0945
+    }
+  }
+}

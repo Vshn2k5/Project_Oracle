@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-oracle"
+version = "0.1.0"
+description = "Neuro-symbolic GraphRAG decision-support framework for urban flood disaster preparedness and infrastructure planning."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "neo4j>=5.0.0",
+    "networkx>=3.0",
+    "numpy>=2.0.0",
+    "pandas>=2.2.0",
+    "pydantic>=2.10.0",
+    "pymupdf>=1.25.0",
+    "python-dotenv>=1.0.0",
+    "PyYAML>=6.0",
+    "requests>=2.31.0",
+    "scikit-learn>=1.5.0",
+    "scipy>=1.14.0",
+    "sentence-transformers>=3.0.0",
+    "torch>=2.5.0",
+    "transformers>=4.45.0",
+    "uvicorn>=0.30.0",
+]
+
+[project.optional-dependencies]
+gemini = [
+    "google-genai>=1.0.0",
+]
+dataset = [
+    "oracle-dataset",
+    "openpyxl>=3.1.5",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pyrefly]
+preset = "basic"
+project-includes = ["src", "tests", "ingest.py", "retrieve.py", "launch_oracle.py", "ingest_smoke_test.py"]
+project-excludes = ["**/.venv/**", "**/frontend/**", "**/node_modules/**", "**/__pycache__/**"]
+python-interpreter-path = ".venv/Scripts/python.exe"
+search-path = ["."]

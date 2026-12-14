@@ -1,0 +1,3376 @@
+diff --git a/src/api/routes/retrieval.py b/src/api/routes/retrieval.py
+index 083a106..2a85631 100644
+--- a/src/api/routes/retrieval.py
++++ b/src/api/routes/retrieval.py
+@@ -59,7 +59,6 @@ def search_knowledge_graph(
+         retrieval_status=ctx.retrieval_status,
+         score_calibration=ctx.score_calibration,
+         scoring_metadata=dict(ctx.scoring_metadata),
+-        evidence_coverage=dict(ctx.evidence_coverage),
+         chunks=chunks_dto,
+         matched_entities=list(ctx.matched_entities),
+         ambiguous_entities=list(ctx.ambiguous_entities),
+diff --git a/src/api/schemas.py b/src/api/schemas.py
+index ccc0a27..5ad384f 100644
+--- a/src/api/schemas.py
++++ b/src/api/schemas.py
+@@ -174,13 +174,13 @@ class RetrievedChunkDTO(BaseModel):
+     source_origin: str | None = None
+     review_status: str | None = None
+     entity_ids: list[str] = Field(default_factory=list)
+-    vector_score_raw: float = Field(..., allow_inf_nan=False)
+-    keyword_score_raw: float = Field(..., allow_inf_nan=False)
+-    graph_score_raw: float = Field(..., allow_inf_nan=False)
+-    vector_score_normalized: float = Field(..., allow_inf_nan=False)
+-    keyword_score_normalized: float = Field(..., allow_inf_nan=False)
+-    graph_score_normalized: float = Field(..., allow_inf_nan=False)
+-    final_score: float = Field(..., allow_inf_nan=False)
++    vector_score_raw: float
++    keyword_score_raw: float
++    graph_score_raw: float
++    vector_score_normalized: float
++    keyword_score_normalized: float
++    graph_score_normalized: float
++    final_score: float
+     retrieval_sources: list[str] = Field(default_factory=list)
+ 
+ 
+@@ -190,7 +190,6 @@ class SearchResponse(BaseModel):
+     retrieval_status: str
+     score_calibration: str
+     scoring_metadata: dict[str, Any] = Field(default_factory=dict)
+-    evidence_coverage: dict[str, Any] = Field(default_factory=dict)
+     chunks: list[RetrievedChunkDTO]
+     matched_entities: list[dict[str, Any]]
+     ambiguous_entities: list[dict[str, Any]]
+diff --git a/src/models/retrieval.py b/src/models/retrieval.py
+index 8807b31..573c1e3 100644
+--- a/src/models/retrieval.py
++++ b/src/models/retrieval.py
+@@ -70,7 +70,6 @@ class RetrievedContext:
+     ambiguous_entities: tuple[dict[str, Any], ...] = ()
+     score_calibration: str = "uncalibrated_heuristic_fusion"
+     scoring_metadata: dict[str, Any] = field(default_factory=dict)
+-    evidence_coverage: dict[str, Any] = field(default_factory=dict)
+     component_latencies_ms: dict[str, float] = field(default_factory=dict)
+     warnings: tuple[str, ...] = ()
+     limitations: tuple[str, ...] = ()
+diff --git a/src/retrieval/__init__.py b/src/retrieval/__init__.py
+index 51cb88a..d8b8689 100644
+--- a/src/retrieval/__init__.py
++++ b/src/retrieval/__init__.py
+@@ -1,14 +1,5 @@
+ """Hybrid GraphRAG Retrieval layer for Project Oracle."""
+ 
+-from src.retrieval.applicability import (
+-    APPLICABILITY_CONTRACT_VERSION,
+-    EvidenceCoverageAssessment,
+-    QueryRequirement,
+-    QueryRequirements,
+-    RequirementAssessment,
+-    assess_evidence_coverage,
+-    extract_query_requirements,
+-)
+ from src.retrieval.context_builder import ContextBuilder
+ from src.retrieval.entity_resolver import (
+     EntityCatalogEntry,
+@@ -24,22 +15,15 @@ from src.retrieval.query_analyzer import QueryAnalyzer
+ from src.retrieval.vector_retriever import VectorRetriever
+ 
+ __all__ = [
+-    "APPLICABILITY_CONTRACT_VERSION",
+     "ContextBuilder",
+     "EntityCatalogEntry",
+     "EntityResolutionResult",
+     "EntityResolver",
+-    "EvidenceCoverageAssessment",
+     "GraphRetriever",
+     "KeywordRetriever",
+     "QueryAnalyzer",
+-    "QueryRequirement",
+-    "QueryRequirements",
+-    "RequirementAssessment",
+     "ResultFusionEngine",
+     "RetrievalPipeline",
+     "VectorRetriever",
+-    "assess_evidence_coverage",
+-    "extract_query_requirements",
+     "normalize_entity_surface",
+ ]
+diff --git a/src/retrieval/applicability.py b/src/retrieval/applicability.py
+deleted file mode 100644
+index 4eb5bf8..0000000
+--- a/src/retrieval/applicability.py
++++ /dev/null
+@@ -1,1660 +0,0 @@
+-"""
+-Deterministic Contextual Applicability & Post-Context Evidence Coverage Engine
+-for Project Oracle (Rectification R1.3 / ISS-007B).
+-
+-Operates strictly offline with zero LLM calls, zero Neo4j writes, and zero
+-query- or document-specific hardcoding. Distinguishes retrieval execution
+-success from contextual applicability, requirement coverage, partial evidence,
+-conflicting evidence, budget-truncated omissions, and unavailable components.
+-"""
+-
+-from __future__ import annotations
+-
+-from collections.abc import Mapping, Sequence
+-from dataclasses import dataclass, field
+-import re
+-from typing import Any
+-
+-from src.models.retrieval import QueryAnalysis, RetrievedChunk
+-from src.retrieval.entity_resolver import _surface_variants
+-
+-APPLICABILITY_CONTRACT_VERSION = "r1.3_contextual_applicability_v1"
+-
+-_FIN_TRIGGER_WORDS = frozenset(
+-    {
+-        "budget",
+-        "budgets",
+-        "allocation",
+-        "allocations",
+-        "allocate",
+-        "allocated",
+-        "fund",
+-        "funding",
+-        "funded",
+-        "funds",
+-        "sanction",
+-        "sanctioned",
+-        "grant",
+-        "expenditure",
+-        "cost",
+-        "costs",
+-        "financial",
+-        "financing",
+-        "crore",
+-        "lakh",
+-        "inr",
+-        "rupees",
+-    }
+-)
+-_FIN_APPROVAL_QUERY_WORDS = frozenset(
+-    {"approved", "approval", "sanctioned", "sanction", "allotted", "released", "cleared", "confirmed", "granted", "passed"}
+-)
+-_FIN_PROPOSED_WORDS = frozenset(
+-    {"proposed", "proposal", "request", "requested", "recommended", "recommends", "draft", "seeking", "sought", "planned", "consideration"}
+-)
+-_FIN_ESTIMATE_WORDS = frozenset({"estimate", "estimated", "estimates", "projected", "projection", "tentative", "approximate"})
+-_FIN_EXPENDITURE_WORDS = frozenset({"spent", "expenditure", "utilized", "disbursed", "incurred"})
+-
+-_APPROVAL_TEXT_PATTERN = re.compile(
+-    r"\b(?:approved|sanctioned|allotted|released|cleared|granted|confirmed|allocated)\b",
+-    re.IGNORECASE,
+-)
+-_APPROVAL_NEGATION_PATTERN = re.compile(
+-    r"(?:\b(?:not|no|never|without|neither|nor|awaiting|pending|unapproved|lacks?|lacking|missing)\b[^.!?;]{0,45}"
+-    r"\b(?:approved|approval|sanctioned|sanction|allocated|allocation|budget|funding|funds|granted)\b)"
+-    r"|(?:\b(?:approved|approval|sanctioned|allocated|budget|funding|funds)\b[^.!?;]{0,35}"
+-    r"\b(?:not\s+yet|pending|unavailable|absent|withheld|rejected|denied|excluded|unrelated|missing)\b)",
+-    re.IGNORECASE,
+-)
+-_PROPOSED_TEXT_PATTERN = re.compile(
+-    r"\b(?:proposed|proposal|recommended|recommends|seeking|sought|requested|draft|under\s+consideration|planned)\b",
+-    re.IGNORECASE,
+-)
+-_ESTIMATE_TEXT_PATTERN = re.compile(
+-    r"\b(?:estimated|estimate|estimates|projected|projection|tentative|approximate)\b",
+-    re.IGNORECASE,
+-)
+-_EXPENDITURE_TEXT_PATTERN = re.compile(
+-    r"\b(?:spent|expenditure|utilized|disbursed|incurred)\b",
+-    re.IGNORECASE,
+-)
+-
+-_POLICY_TRIGGER_WORDS = frozenset(
+-    {
+-        "policy",
+-        "policies",
+-        "regulate",
+-        "regulates",
+-        "regulated",
+-        "regulation",
+-        "regulations",
+-        "regulatory",
+-        "guideline",
+-        "guidelines",
+-        "rule",
+-        "rules",
+-        "law",
+-        "laws",
+-        "statute",
+-        "statutory",
+-        "compliance",
+-        "requirement",
+-        "requirements",
+-        "mandate",
+-        "mandates",
+-        "ordinance",
+-        "bylaw",
+-        "act",
+-        "crz",
+-        "ndma",
+-        "sdma",
+-        "fema",
+-        "nfip",
+-    }
+-)
+-_POLICY_EVIDENCE_EXTRA_WORDS = frozenset({"permit", "permitting", "notification", "clearance", "setback", "section", "clause"})
+-_INFRA_CONDITION_WORDS = frozenset(
+-    {
+-        "condition",
+-        "status",
+-        "damage",
+-        "damaged",
+-        "blocked",
+-        "blockage",
+-        "silt",
+-        "vulnerable",
+-        "vulnerability",
+-        "capacity",
+-        "failure",
+-        "maintenance",
+-        "repair",
+-        "drain",
+-        "drains",
+-        "drainage",
+-        "canal",
+-        "pump",
+-        "pumps",
+-        "bridge",
+-        "bridges",
+-        "road",
+-        "roads",
+-        "underpass",
+-        "infrastructure",
+-    }
+-)
+-_RISK_WORDS = frozenset({"risk", "hazard", "hazards", "flood", "floods", "flooding", "inundation", "exposure", "severity"})
+-_MITIGATION_WORDS = frozenset({"mitigation", "preparedness", "measure", "measures", "prevention", "resilience", "guidance", "detention"})
+-
+-_TEMPORAL_CURRENT_PATTERN = re.compile(
+-    r"\b(?:current|currently|latest|as\s+of\s+now|present(?:ly)?|up[\s-]to[\s-]date)\b",
+-    re.IGNORECASE,
+-)
+-_FY_PATTERN = re.compile(r"\b(?:FY\s*)?((?:19|20)\d{2})\s*[-–/]\s*(\d{2,4})\b", re.IGNORECASE)
+-_YEAR_PATTERN = re.compile(r"\b((?:19|20)\d{2})\b")
+-_TECH_ID_PATTERN = re.compile(r"\b[A-Z]{2,6}(?:-[A-Z]{2,8})*-\d{1,6}(?:-[A-Z0-9]+)*\b")
+-_CURRENCY_AMOUNT_PATTERN = re.compile(
+-    r"(?:(?:rs\.?|inr|₹|\$|usd)\s*\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:crore|crores|lakh|lakhs|million|billion|thousand))?)",
+-    re.IGNORECASE,
+-)
+-
+-# Proper noun geographic extraction anchored to prepositions or municipal suffixes (no hardcoded place names)
+-_NON_GEO_CAP_WORDS = frozenset(
+-    {
+-        "What",
+-        "Which",
+-        "Where",
+-        "When",
+-        "Why",
+-        "How",
+-        "Who",
+-        "Has",
+-        "Have",
+-        "Had",
+-        "Is",
+-        "Are",
+-        "Was",
+-        "Were",
+-        "Do",
+-        "Does",
+-        "Did",
+-        "The",
+-        "This",
+-        "That",
+-        "These",
+-        "Those",
+-        "Can",
+-        "Could",
+-        "Would",
+-        "Should",
+-        "Under",
+-        "For",
+-        "In",
+-        "Of",
+-        "At",
+-        "On",
+-        "By",
+-        "With",
+-        "FY",
+-        "CRZ",
+-        "NDMA",
+-        "SDMA",
+-        "DDMP",
+-        "SDMP",
+-        "NDMP",
+-        "FEMA",
+-        "NFIP",
+-        "DPR",
+-        "EIA",
+-        "NOAA",
+-        "National",
+-        "State",
+-        "Federal",
+-        "Central",
+-        "General",
+-        "Urban",
+-        "Flood",
+-        "Flooding",
+-        "Budget",
+-        "Project",
+-        "Infrastructure",
+-        "Policy",
+-        "Drainage",
+-        "Storm",
+-        "River",
+-        "Canal",
+-    }
+-)
+-_GEO_PREP_PATTERN = re.compile(
+-    r"\b(?:in|for|of|at|across|within|around)\s+([A-Z][A-Za-z]{1,24}(?:\s+(?:A|B|C|D|[0-9]{1,3}|[A-Z][a-z]{2,20}))?)\b"
+-)
+-_GEO_SUFFIX_PATTERN = re.compile(
+-    r"\b([A-Z][a-z]{2,20})\s+(?:Municipal\s+Corporation|Corporation|Municipality|District|City|Town|State|Panchayat)\b"
+-)
+-_NAMED_ASSET_PATTERN = re.compile(
+-    r"\b([A-Z][A-Za-z0-9]{1,24}(?:\s+[A-Z][A-Za-z0-9]{1,24}){0,2}\s+"
+-    r"(?:canal|river|drain|drains|drainage|pump|pumps|station|bridge|corridor|basin|dam|levee|embankment|bund|underpass|project|scheme))\b"
+-)
+-_BROADER_JURISDICTION_TOKENS = frozenset({"national", "india", "central", "federal", "ndma", "sdma", "kerala", "state"})
+-
+-
+-def _normalize_fy(match_tuple: tuple[str, str]) -> str:
+-    start_year, end_raw = match_tuple
+-    end_two = end_raw[-2:] if len(end_raw) == 4 else end_raw.zfill(2)
+-    return f"{start_year}-{end_two}"
+-
+-
+-def _extract_temporal_tokens(text: str) -> tuple[set[str], set[str]]:
+-    """Return ``(normalized_fy_tokens, standalone_years)``."""
+-    fy_tokens: set[str] = set()
+-    years: set[str] = set()
+-    for m in _FY_PATTERN.finditer(text):
+-        fy = _normalize_fy((m.group(1), m.group(2)))
+-        fy_tokens.add(fy)
+-        years.add(m.group(1))
+-    for ym in _YEAR_PATTERN.finditer(text):
+-        years.add(ym.group(1))
+-    return fy_tokens, years
+-
+-
+-def _token_matches_phrase(phrase: str, text_lower: str) -> bool:
+-    norm = re.sub(r"[^\w\s-]", " ", phrase.lower()).strip()
+-    norm = re.sub(r"\s+", " ", norm)
+-    if not norm:
+-        return False
+-    return bool(re.search(rf"\b{re.escape(norm)}\b", text_lower))
+-
+-
+-def _split_clauses(text: str) -> list[str]:
+-    parts = re.split(r"[.!?\n;]+", text)
+-    return [p.strip() for p in parts if p.strip()]
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class QueryRequirement:
+-    """One structured information dimension derived deterministically from a query."""
+-
+-    dimension: str
+-    value: str
+-    mandatory: bool
+-    source: str  # "explicit_user_query" | "entity_resolver" | "deterministic_pattern"
+-    aliases: tuple[str, ...] = ()
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return {
+-            "dimension": self.dimension,
+-            "value": self.value,
+-            "mandatory": self.mandatory,
+-            "source": self.source,
+-            "aliases": list(self.aliases),
+-        }
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class QueryRequirements:
+-    """Complete deterministic requirement profile extracted from ``QueryAnalysis``."""
+-
+-    topic_terms: tuple[str, ...]
+-    target_entities: tuple[str, ...]
+-    entity_aliases: dict[str, tuple[str, ...]]
+-    technical_identifiers: tuple[str, ...]
+-    geographic_scope: tuple[str, ...]
+-    financial_requirement: str | None
+-    temporal_requirement: str | None
+-    temporal_tokens: tuple[str, ...]
+-    policy_requirement: str | None
+-    multi_part_aspects: tuple[str, ...]
+-    general_guidance_query: bool
+-    requirements: tuple[QueryRequirement, ...]
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return {
+-            "topic_terms": list(self.topic_terms),
+-            "target_entities": list(self.target_entities),
+-            "entity_aliases": {k: list(v) for k, v in self.entity_aliases.items()},
+-            "technical_identifiers": list(self.technical_identifiers),
+-            "geographic_scope": list(self.geographic_scope),
+-            "financial_requirement": self.financial_requirement,
+-            "temporal_requirement": self.temporal_requirement,
+-            "temporal_tokens": list(self.temporal_tokens),
+-            "policy_requirement": self.policy_requirement,
+-            "multi_part_aspects": list(self.multi_part_aspects),
+-            "general_guidance_query": self.general_guidance_query,
+-            "requirements": [r.to_dict() for r in self.requirements],
+-        }
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class RequirementAssessment:
+-    """Assessment of one extracted requirement against final retained context."""
+-
+-    dimension: str
+-    requirement: str
+-    mandatory: bool
+-    status: str  # "covered" | "broader_applicable" | "partial" | "scope_mismatch" | "uncertain" | "missing" | "conflicting"
+-    reason: str
+-    supporting_evidence_ids: tuple[str, ...] = ()
+-    supporting_chunk_ids: tuple[str, ...] = ()
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return {
+-            "dimension": self.dimension,
+-            "requirement": self.requirement,
+-            "mandatory": self.mandatory,
+-            "status": self.status,
+-            "reason": self.reason,
+-            "supporting_evidence_ids": list(self.supporting_evidence_ids),
+-            "supporting_chunk_ids": list(self.supporting_chunk_ids),
+-        }
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class EvidenceCoverageAssessment:
+-    """Post-context applicability and evidence-sufficiency assessment (R1.3)."""
+-
+-    contract_version: str
+-    coverage_status: str
+-    recommended_retrieval_status: str
+-    evidence_basis: str
+-    applicability_summary: str
+-    query_requirements: QueryRequirements
+-    requirement_assessments: tuple[RequirementAssessment, ...]
+-    applicable_evidence_ids: tuple[str, ...]
+-    applicable_chunk_ids: tuple[str, ...]
+-    background_evidence_ids: tuple[str, ...]
+-    background_chunk_ids: tuple[str, ...]
+-    missing_requirements: tuple[str, ...]
+-    omitted_evidence_impact: dict[str, Any]
+-    potential_conflict_detected: bool
+-    ambiguity_preserved: bool
+-    component_degraded: bool
+-    diagnostic_reasons: tuple[str, ...]
+-    warnings: tuple[str, ...]
+-    epistemic_limitations: tuple[str, ...]
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return {
+-            "contract_version": self.contract_version,
+-            "coverage_status": self.coverage_status,
+-            "recommended_retrieval_status": self.recommended_retrieval_status,
+-            "evidence_basis": self.evidence_basis,
+-            "applicability_summary": self.applicability_summary,
+-            "query_requirements": self.query_requirements.to_dict(),
+-            "requirement_assessments": [r.to_dict() for r in self.requirement_assessments],
+-            "applicable_evidence_ids": list(self.applicable_evidence_ids),
+-            "applicable_chunk_ids": list(self.applicable_chunk_ids),
+-            "background_evidence_ids": list(self.background_evidence_ids),
+-            "background_chunk_ids": list(self.background_chunk_ids),
+-            "missing_requirements": list(self.missing_requirements),
+-            "omitted_evidence_impact": dict(self.omitted_evidence_impact),
+-            "potential_conflict_detected": self.potential_conflict_detected,
+-            "ambiguity_preserved": self.ambiguity_preserved,
+-            "component_degraded": self.component_degraded,
+-            "diagnostic_reasons": list(self.diagnostic_reasons),
+-            "epistemic_limitations": list(self.epistemic_limitations),
+-        }
+-
+-
+-def extract_query_requirements(query: QueryAnalysis) -> QueryRequirements:
+-    """Extract deterministic information requirements without query-specific hardcoding."""
+-    raw = query.original_query or ""
+-    tokens_lower = set(re.findall(r"[a-z0-9]+", query.normalized_query or ""))
+-    reqs: list[QueryRequirement] = []
+-
+-    # 1. Geographic scope (only when explicitly requested)
+-    geo_list: list[str] = []
+-    entity_aliases: dict[str, tuple[str, ...]] = {}
+-    resolved_target_names: list[str] = []
+-    resolved_label_by_name: dict[str, str] = {}
+-
+-    for ent in query.resolved_entities:
+-        label = str(ent.get("label") or "")
+-        name = str(ent.get("name") or "").strip()
+-        matched_phrase = str(ent.get("matched_phrase") or "").strip()
+-        aliases: list[str] = []
+-        if name:
+-            for v in sorted(_surface_variants(name.lower())):
+-                if v not in aliases:
+-                    aliases.append(v)
+-        if matched_phrase:
+-            for v in sorted(_surface_variants(matched_phrase.lower())):
+-                if v not in aliases:
+-                    aliases.append(v)
+-        if name:
+-            key = name.lower()
+-            entity_aliases[key] = tuple(aliases) or (key,)
+-            resolved_label_by_name[key] = label
+-            if label == "Zone":
+-                if key not in geo_list:
+-                    geo_list.append(key)
+-            else:
+-                if key not in resolved_target_names:
+-                    resolved_target_names.append(key)
+-
+-    # First check: "<City> <AssetName> <canal|river...>" right after preposition, e.g. "for Kochi Perandoor canal"
+-    named_assets: list[str] = []
+-    prep_two_cap = re.finditer(
+-        r"\b(?:in|for|at|across|within)\s+([A-Z][a-z]{2,20})\s+([A-Z][A-Za-z0-9]{1,20})\s+"
+-        r"(canal|river|drain|drains|drainage|pump|station|bridge|corridor|basin|project|scheme)\b",
+-        raw,
+-    )
+-    for m in prep_two_cap:
+-        place_tok, asset_head, asset_tail = m.group(1), m.group(2), m.group(3)
+-        if place_tok not in _NON_GEO_CAP_WORDS and place_tok.lower() not in geo_list:
+-            geo_list.append(place_tok.lower())
+-        asset_phrase = f"{asset_head} {asset_tail}".lower()
+-        if asset_phrase not in named_assets:
+-            named_assets.append(asset_phrase)
+-
+-    # Capture explicit geographic places even when absent from graph catalog
+-    for match in _GEO_PREP_PATTERN.finditer(raw):
+-        cand = match.group(1).strip()
+-        head = cand.split()[0]
+-        if head in _NON_GEO_CAP_WORDS:
+-            continue
+-        tail_words = raw[match.end() :].lstrip().lower()
+-        if cand.lower() in {t.lower() for t in resolved_target_names}:
+-            continue
+-        if any(tail_words.startswith(suffix) for suffix in ("canal", "river", "drain", "project", "scheme", "pump")):
+-            parts = cand.split()
+-            if parts[0].lower() not in geo_list:
+-                geo_list.append(parts[0].lower())
+-            continue
+-        parts = cand.split()
+-        place = parts[0] if len(parts) == 2 and parts[1] not in {"A", "B", "C", "D"} and any(
+-            tail_words.startswith(suffix) for suffix in ("canal", "river", "drain", "project", "scheme", "pump")
+-        ) else cand
+-        place_low = place.lower()
+-        if place_low not in geo_list and place_low not in resolved_target_names:
+-            geo_list.append(place_low)
+-
+-    for match in _GEO_SUFFIX_PATTERN.finditer(raw):
+-        place = match.group(1).strip()
+-        if place not in _NON_GEO_CAP_WORDS:
+-            place_low = place.lower()
+-            if place_low not in geo_list:
+-                geo_list.append(place_low)
+-
+-    tech_ids = tuple(dict.fromkeys(_TECH_ID_PATTERN.findall(raw)))
+-    for match in _NAMED_ASSET_PATTERN.finditer(raw):
+-        phrase = match.group(1).strip()
+-        words = phrase.split()
+-        while words and (words[0] in _NON_GEO_CAP_WORDS or words[0].lower() in geo_list):
+-            words = words[1:]
+-        if len(words) >= 2:
+-            asset_low = " ".join(words).lower()
+-            if asset_low not in named_assets:
+-                named_assets.append(asset_low)
+-
+-    target_entities = tuple(dict.fromkeys([*resolved_target_names, *named_assets, *(t.lower() for t in tech_ids)]))
+-    for g in geo_list:
+-        entity_aliases.setdefault(g, (g,))
+-    for t in target_entities:
+-        entity_aliases.setdefault(t, tuple(sorted(_surface_variants(t))) or (t,))
+-
+-    # 2. Financial scope
+-    fin_req: str | None = None
+-    if tokens_lower & _FIN_TRIGGER_WORDS:
+-        if tokens_lower & _FIN_APPROVAL_QUERY_WORDS:
+-            fin_req = "approved_allocation"
+-        elif tokens_lower & _FIN_ESTIMATE_WORDS:
+-            fin_req = "project_estimate"
+-        elif tokens_lower & _FIN_PROPOSED_WORDS:
+-            fin_req = "proposed_allocation"
+-        elif tokens_lower & _FIN_EXPENDITURE_WORDS:
+-            fin_req = "actual_expenditure"
+-        else:
+-            fin_req = "general_financial"
+-
+-    # 3. Temporal scope
+-    fy_tokens, year_tokens = _extract_temporal_tokens(raw)
+-    explicit_temporal_tokens = tuple(sorted(fy_tokens or year_tokens))
+-    temporal_req: str | None = None
+-    if fy_tokens or year_tokens:
+-        temporal_req = "explicit_period"
+-    elif _TEMPORAL_CURRENT_PATTERN.search(raw):
+-        temporal_req = "current_status"
+-
+-    # 4. Policy scope
+-    policy_req: str | None = None
+-    if tokens_lower & _POLICY_TRIGGER_WORDS:
+-        if (tokens_lower & _FIN_APPROVAL_QUERY_WORDS) or fin_req == "approved_allocation" or (
+-            re.search(r"\bhas\b.+\bapproved\b", raw, re.IGNORECASE)
+-        ):
+-            policy_req = "policy_and_approval"
+-        else:
+-            policy_req = "policy_guidance"
+-
+-    # 5. Multi-part aspects
+-    aspects: list[str] = []
+-    if (tokens_lower & _INFRA_CONDITION_WORDS) and (
+-        "condition" in tokens_lower or "status" in tokens_lower or "blocked" in tokens_lower or "damage" in tokens_lower
+-    ):
+-        aspects.append("infrastructure_condition")
+-    if tokens_lower & _RISK_WORDS and ("risk" in tokens_lower or "hazard" in tokens_lower or "vulnerable" in tokens_lower or "severity" in tokens_lower):
+-        aspects.append("flood_risk")
+-    if fin_req is not None:
+-        aspects.append("financial_scope")
+-    if policy_req is not None:
+-        aspects.append("policy_scope")
+-    if tokens_lower & _MITIGATION_WORDS:
+-        aspects.append("mitigation_preparedness")
+-
+-    is_general_guidance = (
+-        not geo_list
+-        and not tech_ids
+-        and not named_assets
+-        and fin_req is None
+-        and temporal_req is None
+-    )
+-
+-    # Assemble individual requirement objects
+-    reqs.append(
+-        QueryRequirement(
+-            dimension="topic",
+-            value=" ".join(query.keywords[:8]) or (query.normalized_query or ""),
+-            mandatory=True,
+-            source="explicit_user_query",
+-        )
+-    )
+-    for g in geo_list:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="geographic_scope",
+-                value=g,
+-                mandatory=True,
+-                source="entity_resolver" if g in {e.get("name", "").lower() for e in query.resolved_entities} else "deterministic_pattern",
+-                aliases=entity_aliases.get(g, (g,)),
+-            )
+-        )
+-    for tid in tech_ids:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="technical_identifier",
+-                value=tid.lower(),
+-                mandatory=True,
+-                source="deterministic_pattern",
+-                aliases=(tid.lower(),),
+-            )
+-        )
+-    for ent_name in target_entities:
+-        if ent_name in geo_list or ent_name in {t.lower() for t in tech_ids}:
+-            continue
+-        # Only mandate named entities/phrases that weren't generic catalog concepts when policy/general unless specifically requested
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="target_entity",
+-                value=ent_name,
+-                mandatory=True,
+-                source="entity_resolver" if ent_name in resolved_target_names else "deterministic_pattern",
+-                aliases=entity_aliases.get(ent_name, (ent_name,)),
+-            )
+-        )
+-    if fin_req is not None:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="financial_scope",
+-                value=fin_req,
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-    if temporal_req is not None:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="temporal_scope",
+-                value=",".join(explicit_temporal_tokens) if explicit_temporal_tokens else "current_status",
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-    if policy_req is not None:
+-        reqs.append(
+-            QueryRequirement(
+-                dimension="policy_scope",
+-                value=policy_req,
+-                mandatory=True,
+-                source="deterministic_pattern",
+-            )
+-        )
+-
+-    return QueryRequirements(
+-        topic_terms=tuple(query.keywords),
+-        target_entities=target_entities,
+-        entity_aliases=entity_aliases,
+-        technical_identifiers=tech_ids,
+-        geographic_scope=tuple(geo_list),
+-        financial_requirement=fin_req,
+-        temporal_requirement=temporal_req,
+-        temporal_tokens=explicit_temporal_tokens,
+-        policy_requirement=policy_req,
+-        multi_part_aspects=tuple(dict.fromkeys(aspects)),
+-        general_guidance_query=is_general_guidance,
+-        requirements=tuple(reqs),
+-    )
+-
+-
+-def _source_jurisdictions_for_chunk(
+-    chunk: RetrievedChunk,
+-    sources_by_id: Mapping[str, Mapping[str, Any]],
+-) -> set[str]:
+-    src = sources_by_id.get(chunk.document_id) or {}
+-    out: set[str] = set()
+-    for field_name in ("jurisdiction", "source_origin", "title", "source_title"):
+-        val = src.get(field_name)
+-        if isinstance(val, str) and val.strip():
+-            out.add(val.strip().lower())
+-    if chunk.source_title:
+-        out.add(chunk.source_title.strip().lower())
+-    if chunk.source_origin:
+-        out.add(chunk.source_origin.strip().lower())
+-    return out
+-
+-
+-def _detect_explicit_other_places(text: str, requested_places: set[str], entity_aliases: Mapping[str, tuple[str, ...]]) -> set[str]:
+-    req_all = set(requested_places)
+-    for rp in requested_places:
+-        req_all.update(entity_aliases.get(rp, ()))
+-    found: set[str] = set()
+-    for m in _GEO_PREP_PATTERN.finditer(text):
+-        p = m.group(1).strip()
+-        head = p.split()[0]
+-        if head in _NON_GEO_CAP_WORDS:
+-            continue
+-        p_low = p.lower()
+-        if p_low not in req_all and not any(alias in p_low for alias in req_all):
+-            found.add(p_low)
+-    for m in _GEO_SUFFIX_PATTERN.finditer(text):
+-        p = m.group(1).strip()
+-        if p not in _NON_GEO_CAP_WORDS:
+-            p_low = p.lower()
+-            if p_low not in req_all:
+-                found.add(p_low)
+-    return found
+-
+-
+-def assess_evidence_coverage(
+-    query: QueryAnalysis,
+-    *,
+-    chunks: Sequence[RetrievedChunk],
+-    entities: Sequence[Mapping[str, Any]],
+-    claims: Sequence[Mapping[str, Any]],
+-    evidence: Sequence[Mapping[str, Any]],
+-    sources: Sequence[Mapping[str, Any]],
+-    context_metadata: Mapping[str, Any],
+-    component_statuses: Mapping[str, str],
+-    vector_threshold: float = 0.62,
+-    had_retriever_errors: bool = False,
+-    all_db_failed: bool = False,
+-) -> EvidenceCoverageAssessment:
+-    """
+-    Evaluate contextual applicability and evidence coverage using ONLY the
+-    final retained context after R1.1 deduplication/quarantine/budget limits.
+-    """
+-    qreq = extract_query_requirements(query)
+-    reasons: list[str] = []
+-    warnings: list[str] = []
+-
+-    epistemic_limits = (
+-        "Deterministic applicability checks evaluate surface entities, source metadata, and bounded linguistic patterns; they do not establish semantic entailment, legal compliance, or factual truth.",
+-        "Retrieval ranking and normalized scores remain heuristic ranking signals, not calibrated probabilities.",
+-    )
+-
+-    degraded_comps = [
+-        k
+-        for k, v in component_statuses.items()
+-        if v in ("database_unavailable", "unavailable", "degraded") and k != "query_analyzer"
+-    ]
+-    component_degraded = bool(degraded_comps) or had_retriever_errors
+-
+-    omitted_ids = {str(x) for x in (context_metadata.get("omitted_evidence_ids") or ()) if x}
+-    quarantined_ids = {str(x) for x in (context_metadata.get("conflicting_evidence_ids") or ()) if x}
+-    evidence_truncated = bool(context_metadata.get("evidence_truncated"))
+-    omitted_impact = {
+-        "omitted_evidence_count": int(context_metadata.get("omitted_evidence_count") or len(omitted_ids)),
+-        "omitted_evidence_ids": sorted(omitted_ids),
+-        "conflicting_evidence_ids": sorted(quarantined_ids),
+-        "evidence_truncated": evidence_truncated,
+-        "truncation_reasons": list(context_metadata.get("truncation_reasons") or []),
+-    }
+-
+-    # Blank or all-DB-down or empty-retrieval short circuits
+-    if not (query.original_query or "").strip():
+-        return EvidenceCoverageAssessment(
+-            contract_version=APPLICABILITY_CONTRACT_VERSION,
+-            coverage_status="empty_query",
+-            recommended_retrieval_status="no_relevant_context",
+-            evidence_basis="none",
+-            applicability_summary="Empty query rejected cleanly before retrieval.",
+-            query_requirements=qreq,
+-            requirement_assessments=(),
+-            applicable_evidence_ids=(),
+-            applicable_chunk_ids=(),
+-            background_evidence_ids=(),
+-            background_chunk_ids=(),
+-            missing_requirements=(),
+-            omitted_evidence_impact=omitted_impact,
+-            potential_conflict_detected=False,
+-            ambiguity_preserved=False,
+-            component_degraded=False,
+-            diagnostic_reasons=("empty_query",),
+-            warnings=(),
+-            epistemic_limitations=epistemic_limits,
+-        )
+-
+-    if all_db_failed:
+-        return EvidenceCoverageAssessment(
+-            contract_version=APPLICABILITY_CONTRACT_VERSION,
+-            coverage_status="unavailable_database",
+-            recommended_retrieval_status="database_unavailable",
+-            evidence_basis="none",
+-            applicability_summary="Database unavailable across active retrieval channels; evidence absence cannot be inferred.",
+-            query_requirements=qreq,
+-            requirement_assessments=(),
+-            applicable_evidence_ids=(),
+-            applicable_chunk_ids=(),
+-            background_evidence_ids=(),
+-            background_chunk_ids=(),
+-            missing_requirements=tuple(f"{r.dimension}:{r.value}" for r in qreq.requirements if r.mandatory),
+-            omitted_evidence_impact=omitted_impact,
+-            potential_conflict_detected=False,
+-            ambiguity_preserved=bool(query.ambiguous_entities),
+-            component_degraded=True,
+-            diagnostic_reasons=("database_unavailable",),
+-            warnings=(),
+-            epistemic_limitations=epistemic_limits,
+-        )
+-
+-    if not chunks:
+-        if component_degraded:
+-            return EvidenceCoverageAssessment(
+-                contract_version=APPLICABILITY_CONTRACT_VERSION,
+-                coverage_status="degraded_no_candidates",
+-                recommended_retrieval_status="retrieval_component_unavailable",
+-                evidence_basis="none",
+-                applicability_summary="One or more retrieval components were unavailable and remaining channels returned no candidates.",
+-                query_requirements=qreq,
+-                requirement_assessments=(),
+-                applicable_evidence_ids=(),
+-                applicable_chunk_ids=(),
+-                background_evidence_ids=(),
+-                background_chunk_ids=(),
+-                missing_requirements=tuple(f"{r.dimension}:{r.value}" for r in qreq.requirements if r.mandatory),
+-                omitted_evidence_impact=omitted_impact,
+-                potential_conflict_detected=False,
+-                ambiguity_preserved=bool(query.ambiguous_entities),
+-                component_degraded=True,
+-                diagnostic_reasons=("retrieval_component_unavailable", "no_candidates_retrieved"),
+-                warnings=("Cannot infer absence of evidence while retrieval components are degraded.",),
+-                epistemic_limitations=epistemic_limits,
+-            )
+-        return EvidenceCoverageAssessment(
+-            contract_version=APPLICABILITY_CONTRACT_VERSION,
+-            coverage_status="no_relevant_candidates",
+-            recommended_retrieval_status="no_relevant_context",
+-            evidence_basis="none",
+-            applicability_summary="Active retrieval channels completed cleanly with zero candidates above configured thresholds.",
+-            query_requirements=qreq,
+-            requirement_assessments=(),
+-            applicable_evidence_ids=(),
+-            applicable_chunk_ids=(),
+-            background_evidence_ids=(),
+-            background_chunk_ids=(),
+-            missing_requirements=tuple(f"{r.dimension}:{r.value}" for r in qreq.requirements if r.mandatory),
+-            omitted_evidence_impact=omitted_impact,
+-            potential_conflict_detected=False,
+-            ambiguity_preserved=bool(query.ambiguous_entities),
+-            component_degraded=False,
+-            diagnostic_reasons=("no_candidates_above_threshold",),
+-            warnings=(),
+-            epistemic_limitations=epistemic_limits,
+-        )
+-
+-    # Filter strictly to retained, non-omitted, non-quarantined evidence & claims
+-    clean_evidence = [
+-        ev
+-        for ev in evidence
+-        if str(ev.get("id") or "") not in omitted_ids and str(ev.get("id") or "") not in quarantined_ids
+-    ]
+-    sources_by_id = {str(s.get("id")): s for s in sources if s.get("id")}
+-    chunks_by_id = {c.chunk_id: c for c in chunks}
+-    claims_by_id = {str(cl.get("id")): cl for cl in claims if cl.get("id")}
+-
+-    # Determine evidence basis honestly (never reject text-only chunks lacking Claims)
+-    if clean_evidence and claims:
+-        evidence_basis = "structured_claims_and_text"
+-    elif chunks:
+-        evidence_basis = "chunk_text_only"
+-    else:
+-        evidence_basis = "none"
+-
+-    if quarantined_ids:
+-        reasons.append("evidence_identity_conflict_quarantined")
+-    if evidence_truncated and (omitted_ids or int(context_metadata.get("claims_omitted_count") or 0) > 0):
+-        reasons.append("evidence_omitted_under_context_limits")
+-
+-    # Build text analysis units: each unit ties a chunk_id, optional evidence_id, combined text, and source metadata
+-    analysis_units: list[dict[str, Any]] = []
+-    seen_unit_chunks: set[str] = set()
+-    for ev in clean_evidence:
+-        ev_id = str(ev.get("id") or "")
+-        cid = str(ev.get("chunk_id") or "")
+-        chk = chunks_by_id.get(cid)
+-        cl_refs = ev.get("claim_ids") or ([ev.get("claim_id")] if ev.get("claim_id") else [])
+-        cl_texts = [str(claims_by_id[cref].get("statement") or "") for cref in cl_refs if cref in claims_by_id]
+-        unit_text = " . ".join(
+-            part for part in (str(ev.get("text") or ""), *cl_texts, chk.text if chk else "") if part
+-        )
+-        seen_unit_chunks.add(cid)
+-        analysis_units.append(
+-            {
+-                "kind": "evidence",
+-                "evidence_id": ev_id,
+-                "chunk_id": cid,
+-                "chunk": chk,
+-                "text": unit_text,
+-                "text_lower": unit_text.lower(),
+-                "ev_text_lower": str(ev.get("text") or "").lower(),
+-                "supports": ev.get("supports"),
+-                "claim_ids": tuple(str(x) for x in cl_refs if x),
+-                "source_meta": sources_by_id.get(chk.document_id if chk else str(ev.get("document_id") or ""), {}),
+-            }
+-        )
+-
+-    for chk in chunks:
+-        if chk.chunk_id not in seen_unit_chunks:
+-            analysis_units.append(
+-                {
+-                    "kind": "chunk_text",
+-                    "evidence_id": None,
+-                    "chunk_id": chk.chunk_id,
+-                    "chunk": chk,
+-                    "text": chk.text,
+-                    "text_lower": chk.text.lower(),
+-                    "ev_text_lower": chk.text.lower(),
+-                    "supports": None,
+-                    "claim_ids": (),
+-                    "source_meta": sources_by_id.get(chk.document_id, {}),
+-                }
+-            )
+-
+-    retained_text_all = "\n".join(u["text"] for u in analysis_units)
+-    retained_text_lower = retained_text_all.lower()
+-    entity_names_lower = {
+-        str(e.get("name") or e.get("title") or "").strip().lower() for e in entities if e.get("name") or e.get("title")
+-    }
+-
+-    # If all linked evidence was quarantined and no clean chunks/text cover requirements, flag conflict
+-    if quarantined_ids and not clean_evidence and claims:
+-        warnings.append(
+-            "All Evidence records associated with retained claims were quarantined due to identity conflicts."
+-        )
+-
+-    # Check structured contradiction OR conflicting financial amounts
+-    potential_conflict = False
+-    supports_flags = {ev.get("supports") for ev in clean_evidence if ev.get("supports") in (True, False)}
+-    if True in supports_flags and False in supports_flags:
+-        potential_conflict = True
+-        reasons.append("conflicting_evidence_polarity")
+-        warnings.append(
+-            "Retained evidence contains both supporting (supports=True) and contradicting (supports=False) records; preserved without forced resolution."
+-        )
+-
+-    if qreq.financial_requirement is not None:
+-        money_mentions: set[str] = set()
+-        for u in analysis_units:
+-            for amt in _CURRENCY_AMOUNT_PATTERN.findall(u["text"]):
+-                money_mentions.add(re.sub(r"\s+", " ", amt.strip().lower()))
+-        if len(money_mentions) >= 2:
+-            potential_conflict = True
+-            reasons.append("conflicting_financial_figures")
+-            warnings.append(
+-                f"Multiple distinct financial figures detected in retained context ({sorted(money_mentions)}); preserved without majority-vote resolution."
+-            )
+-
+-    ambiguity_preserved = bool(query.ambiguous_entities)
+-    ambiguous_resolved_by_text = False
+-    if ambiguity_preserved:
+-        # Preserve uncertainty unless text mentions a unique resolved entity id/unique phrase
+-        reasons.append("ambiguous_entity_resolution")
+-        warnings.append(
+-            "Query entity resolution is ambiguous across multiple catalog candidates; applicability cannot be verified without disambiguation."
+-        )
+-
+-    assessments: list[RequirementAssessment] = []
+-    applicable_ev_ids: list[str] = []
+-    applicable_chk_ids: list[str] = []
+-    background_ev_ids: list[str] = []
+-    background_chk_ids: list[str] = []
+-    missing_reqs: list[str] = []
+-
+-    def _add_applicable(u: Mapping[str, Any]) -> None:
+-        eid = u.get("evidence_id")
+-        cid = u.get("chunk_id")
+-        if eid and eid not in applicable_ev_ids:
+-            applicable_ev_ids.append(eid)
+-        if cid and cid not in applicable_chk_ids:
+-            applicable_chk_ids.append(cid)
+-
+-    def _add_background(u: Mapping[str, Any]) -> None:
+-        eid = u.get("evidence_id")
+-        cid = u.get("chunk_id")
+-        if eid and eid not in background_ev_ids and eid not in applicable_ev_ids:
+-            background_ev_ids.append(eid)
+-        if cid and cid not in background_chk_ids and cid not in applicable_chk_ids:
+-            background_chk_ids.append(cid)
+-
+-    # Assess each requirement dimension systematically
+-    # 1. Topic relevance
+-    topic_terms = [t for t in qreq.topic_terms if len(t) > 2]
+-    topic_matched_units: list[dict[str, Any]] = []
+-    strong_semantic_any = False
+-    for u in analysis_units:
+-        chk = u.get("chunk")
+-        term_hits = sum(1 for t in topic_terms if _token_matches_phrase(t, u["text_lower"]))
+-        has_kw_or_graph = bool(chk and ("keyword" in chk.retrieval_sources or "graph" in chk.retrieval_sources))
+-        strong_semantic = bool(chk and chk.vector_score_raw >= max(vector_threshold + 0.12, 0.74))
+-        if strong_semantic:
+-            strong_semantic_any = True
+-        if term_hits >= 1 or has_kw_or_graph or strong_semantic:
+-            topic_matched_units.append(u)
+-
+-    if not topic_matched_units:
+-        assessments.append(
+-            RequirementAssessment(
+-                dimension="topic",
+-                requirement=" ".join(topic_terms[:6]) or query.normalized_query,
+-                mandatory=True,
+-                status="missing",
+-                reason="Retained chunks lack lexical, graph, or strong semantic topic alignment with the query.",
+-            )
+-        )
+-        missing_reqs.append("topic_relevance")
+-        reasons.append("topic_not_covered")
+-        for u in analysis_units:
+-            _add_background(u)
+-    else:
+-        ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in topic_matched_units if u.get("evidence_id")))
+-        chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in topic_matched_units if u.get("chunk_id")))
+-        assessments.append(
+-            RequirementAssessment(
+-                dimension="topic",
+-                requirement=" ".join(topic_terms[:6]) or query.normalized_query,
+-                mandatory=True,
+-                status="covered",
+-                reason="Topic addressed by retained chunks via lexical, graph, or semantic signals.",
+-                supporting_evidence_ids=ev_ids,
+-                supporting_chunk_ids=chk_ids,
+-            )
+-        )
+-
+-    # 2. Geographic scope
+-    if qreq.geographic_scope:
+-        geo_matched: list[dict[str, Any]] = []
+-        broader_national: list[dict[str, Any]] = []
+-        explicit_mismatches: list[str] = []
+-        missing_geo_meta = False
+-
+-        for u in analysis_units:
+-            chk = u.get("chunk")
+-            src_meta = u.get("source_meta") or {}
+-            src_jur = str(src_meta.get("jurisdiction") or "").strip().lower()
+-            if not src_jur:
+-                missing_geo_meta = True
+-            aliases_all: list[str] = []
+-            for g in qreq.geographic_scope:
+-                aliases_all.extend(qreq.entity_aliases.get(g, (g,)))
+-            if any(_token_matches_phrase(alias, u["text_lower"]) or alias in entity_names_lower for alias in aliases_all) or (
+-                src_jur and any(alias in src_jur for alias in aliases_all)
+-            ):
+-                geo_matched.append(u)
+-                continue
+-
+-            jur_tokens = _source_jurisdictions_for_chunk(chk, sources_by_id) if chk else set()
+-            is_broader = any(
+-                any(bt in jt for bt in _BROADER_JURISDICTION_TOKENS)
+-                for jt in jur_tokens
+-            ) or bool(re.search(r"\b(?:national\s+(?:guideline|policy|framework|disaster)|ndma|state\s+(?:disaster|policy))\b", u["text_lower"]))
+-
+-            if is_broader and qreq.financial_requirement is None and (qreq.policy_requirement is not None or "preparedness" in u["text_lower"] or "guideline" in u["text_lower"] or "policy" in u["text_lower"]):
+-                broader_national.append(u)
+-                continue
+-
+-            # Identify explicit foreign/different location indicators
+-            other_places = _detect_explicit_other_places(
+-                f"{u['text']} {src_meta.get('jurisdiction', '')}",
+-                set(qreq.geographic_scope),
+-                qreq.entity_aliases,
+-            )
+-            if src_jur and not is_broader and not any(a in src_jur for a in aliases_all):
+-                other_places.add(src_jur)
+-            if other_places:
+-                explicit_mismatches.extend(sorted(other_places))
+-            _add_background(u)
+-
+-        if geo_matched:
+-            ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in geo_matched if u.get("evidence_id")))
+-            chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in geo_matched if u.get("chunk_id")))
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="geographic_scope",
+-                    requirement=", ".join(qreq.geographic_scope),
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+-                    supporting_evidence_ids=ev_ids,
+-                    supporting_chunk_ids=chk_ids,
+-                )
+-            )
+-        elif broader_national:
+-            ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in broader_national if u.get("evidence_id")))
+-            chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in broader_national if u.get("chunk_id")))
+-            for u in broader_national:
+-                _add_applicable(u)
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="geographic_scope",
+-                    requirement=", ".join(qreq.geographic_scope),
+-                    mandatory=True,
+-                    status="broader_applicable",
+-                    reason="Broader national/state guidance applies within the requested jurisdiction when not requesting local project expenditure.",
+-                    supporting_evidence_ids=ev_ids,
+-                    supporting_chunk_ids=chk_ids,
+-                )
+-            )
+-            reasons.append("broader_guidance_qualified_not_local_fact")
+-            warnings.append(
+-                "Retrieved evidence reflects broader national/state guidance rather than municipality-specific empirical measurements."
+-            )
+-        elif explicit_mismatches:
+-            mism_str = ", ".join(sorted(set(explicit_mismatches))[:4])
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="geographic_scope",
+-                    requirement=", ".join(qreq.geographic_scope),
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason=f"Retained sources concern a different geographic scope ({mism_str}) rather than requested {', '.join(qreq.geographic_scope)}.",
+-                )
+-            )
+-            missing_reqs.append(f"geographic_scope:{','.join(qreq.geographic_scope)}")
+-            reasons.append("geographic_scope_mismatch")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="geographic_scope",
+-                    requirement=", ".join(qreq.geographic_scope),
+-                    mandatory=True,
+-                    status="uncertain" if missing_geo_meta else "missing",
+-                    reason=(
+-                        "Source geographic metadata and retrieved text do not establish applicability to the requested location."
+-                        if missing_geo_meta
+-                        else "Requested geographic scope was not found in retained context."
+-                    ),
+-                )
+-            )
+-            missing_reqs.append(f"geographic_scope:{','.join(qreq.geographic_scope)}")
+-            reasons.append("geographic_scope_not_established")
+-
+-    # 3. Technical identifiers & target entities
+-    for tid in qreq.technical_identifiers:
+-        tid_low = tid.lower()
+-        tid_units = [u for u in analysis_units if _token_matches_phrase(tid_low, u["text_lower"])]
+-        if tid_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="technical_identifier",
+-                    requirement=tid,
+-                    mandatory=True,
+-                    status="covered",
+-                    reason=f"Exact technical identifier '{tid}' verified in retained context.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in tid_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in tid_units if u.get("chunk_id"))),
+-                )
+-            )
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="technical_identifier",
+-                    requirement=tid,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason=f"Requested identifier '{tid}' was not found in retained context.",
+-                )
+-            )
+-            missing_reqs.append(f"technical_identifier:{tid}")
+-            reasons.append("requested_identifier_missing")
+-
+-    resolved_labels = {
+-        str(e.get("name") or "").strip().lower(): str(e.get("label") or "")
+-        for e in query.resolved_entities
+-        if e.get("name")
+-    }
+-    for ent in qreq.target_entities:
+-        if ent in qreq.geographic_scope or ent in {t.lower() for t in qreq.technical_identifiers}:
+-            continue
+-        aliases = qreq.entity_aliases.get(ent, (ent,))
+-        ent_units = [
+-            u
+-            for u in analysis_units
+-            if any(_token_matches_phrase(al, u["text_lower"]) for al in aliases) or any(al in entity_names_lower for al in aliases)
+-        ]
+-        ent_label = resolved_labels.get(ent, "")
+-        semantic_concept_ok = (
+-            not ent_units
+-            and strong_semantic_any
+-            and topic_matched_units
+-            and qreq.general_guidance_query
+-            and ent_label in ("Risk", "Mitigation")
+-        )
+-        if ent_units or semantic_concept_ok:
+-            used_units = ent_units or topic_matched_units
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="target_entity",
+-                    requirement=ent,
+-                    mandatory=True,
+-                    status="uncertain" if ambiguity_preserved else "covered",
+-                    reason=(
+-                        f"Entity mention '{ent}' matched multiple ambiguous catalog candidates."
+-                        if ambiguity_preserved
+-                        else (
+-                            f"Concept entity '{ent}' addressed via strong semantic match."
+-                            if semantic_concept_ok
+-                            else f"Entity/project '{ent}' present in retained context."
+-                        )
+-                    ),
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in used_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in used_units if u.get("chunk_id"))),
+-                )
+-            )
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="target_entity",
+-                    requirement=ent,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason=f"Requested target entity/project '{ent}' not covered by retained evidence.",
+-                )
+-            )
+-            missing_reqs.append(f"target_entity:{ent}")
+-            reasons.append("requested_entity_unresolved")
+-
+-    # 4. Financial requirement (clause-scoped co-occurrence & approval-vs-proposal distinction)
+-    if qreq.financial_requirement is not None:
+-        fin_approved_units: list[dict[str, Any]] = []
+-        fin_proposed_units: list[dict[str, Any]] = []
+-        fin_estimate_units: list[dict[str, Any]] = []
+-        fin_expenditure_units: list[dict[str, Any]] = []
+-        fin_negated_units: list[dict[str, Any]] = []
+-        fin_unrelated_units: list[dict[str, Any]] = []
+-
+-        scope_terms: list[str] = list(qreq.geographic_scope) + [
+-            e for e in qreq.target_entities if e not in qreq.geographic_scope
+-        ]
+-
+-        for u in analysis_units:
+-            clauses = _split_clauses(u["text"])
+-            for clause in clauses:
+-                cl_low = clause.lower()
+-                if not any(fw in cl_low for fw in _FIN_TRIGGER_WORDS) and not _CURRENCY_AMOUNT_PATTERN.search(clause):
+-                    continue
+-                if _APPROVAL_NEGATION_PATTERN.search(clause):
+-                    fin_negated_units.append(u)
+-                    continue
+-                has_approval = bool(_APPROVAL_TEXT_PATTERN.search(clause))
+-                has_proposal = bool(_PROPOSED_TEXT_PATTERN.search(clause)) and not has_approval
+-                has_estimate = bool(_ESTIMATE_TEXT_PATTERN.search(clause)) and not has_approval
+-                has_expend = bool(_EXPENDITURE_TEXT_PATTERN.search(clause)) and not has_approval
+-
+-                # Verify clause/unit co-occurs with requested entity/geography if specified
+-                unit_or_clause_matches_scope = True
+-                if scope_terms:
+-                    # Prefer clause or same-unit co-occurrence without claiming unrelated project match
+-                    matches_target = True
+-                    target_non_geo = [e for e in qreq.target_entities if e not in qreq.geographic_scope]
+-                    if target_non_geo:
+-                        matches_target = any(
+-                            any(_token_matches_phrase(al, u["text_lower"]) for al in qreq.entity_aliases.get(t, (t,)))
+-                            for t in target_non_geo
+-                        )
+-                        # If clause names a DIFFERENT asset project & NOT the requested asset, treat clause as unrelated project!
+-                        other_assets = {
+-                            m.group(1).strip().lower() for m in _NAMED_ASSET_PATTERN.finditer(clause)
+-                        }
+-                        req_all_targets = {t.lower() for t in target_non_geo}
+-                        if other_assets and not any(
+-                            any(rt in oa or oa in rt for rt in req_all_targets) for oa in other_assets
+-                        ):
+-                            matches_target = False
+-                    matches_geo = True
+-                    if qreq.geographic_scope:
+-                        matches_geo = any(
+-                            any(_token_matches_phrase(al, u["text_lower"]) for al in qreq.entity_aliases.get(g, (g,)))
+-                            for g in qreq.geographic_scope
+-                        )
+-                    unit_or_clause_matches_scope = matches_target and matches_geo
+-
+-                if not unit_or_clause_matches_scope:
+-                    fin_unrelated_units.append(u)
+-                    continue
+-
+-                if qreq.financial_requirement == "approved_allocation":
+-                    if has_approval and u.get("supports") is not False:
+-                        fin_approved_units.append(u)
+-                    elif has_proposal:
+-                        fin_proposed_units.append(u)
+-                    elif has_estimate:
+-                        fin_estimate_units.append(u)
+-                    elif has_expend:
+-                        fin_expenditure_units.append(u)
+-                else:
+-                    if has_approval or has_proposal or has_estimate or has_expend or _CURRENCY_AMOUNT_PATTERN.search(clause):
+-                        fin_approved_units.append(u)
+-
+-        if fin_approved_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Scoped financial information matching requested financial status found in retained evidence.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_approved_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_approved_units if u.get("chunk_id"))),
+-                )
+-            )
+-        elif fin_negated_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason="Retained passage explicitly disclaims or negates approved allocation for the requested scope.",
+-                )
+-            )
+-            missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+-            reasons.append("approval_status_negated_or_disclaimed")
+-        elif fin_proposed_units:
+-            for u in fin_proposed_units:
+-                _add_background(u)
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason="Available evidence describes a proposed or requested allocation only; approved allocation is not established.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_proposed_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_proposed_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append("financial_scope:approved_allocation")
+-            reasons.append("approval_status_not_established_proposed_only")
+-        elif fin_estimate_units:
+-            for u in fin_estimate_units:
+-                _add_background(u)
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason="Available evidence reports a project cost estimate rather than an approved budget allocation.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_estimate_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_estimate_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append("financial_scope:approved_allocation")
+-            reasons.append("approval_status_not_established_estimate_only")
+-        elif fin_expenditure_units:
+-            for u in fin_expenditure_units:
+-                _add_background(u)
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason="Available evidence mentions historical expenditure without establishing approved allocation status.",
+-                )
+-            )
+-            missing_reqs.append("financial_scope:approved_allocation")
+-            reasons.append("approval_status_not_established_expenditure_only")
+-        elif fin_unrelated_units:
+-            for u in fin_unrelated_units:
+-                _add_background(u)
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason="Budget figures in retained context concern an unrelated project or geographic scope.",
+-                )
+-            )
+-            missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+-            reasons.append("unrelated_project_budget")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason="No scoped financial or budget evidence found in retained context.",
+-                )
+-            )
+-            missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+-            reasons.append("requested_financial_information_missing")
+-
+-    # 5. Temporal scope
+-    if qreq.temporal_requirement == "explicit_period":
+-        q_fy, q_years = _extract_temporal_tokens(query.original_query)
+-        matched_t: list[dict[str, Any]] = []
+-        observed_other_periods: set[str] = set()
+-        for u in analysis_units:
+-            src_pub = str((u.get("source_meta") or {}).get("publication_date") or "")
+-            u_fy, u_years = _extract_temporal_tokens(f"{u['text']} {src_pub}")
+-            if (q_fy and (q_fy & u_fy)) or (not q_fy and (q_years & u_years)):
+-                matched_t.append(u)
+-            else:
+-                observed_other_periods.update(u_fy or u_years)
+-        if matched_t:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_scope",
+-                    requirement=", ".join(qreq.temporal_tokens),
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Requested temporal period/financial year explicitly matched in retained context.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in matched_t if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in matched_t if u.get("chunk_id"))),
+-                )
+-            )
+-        elif observed_other_periods:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_scope",
+-                    requirement=", ".join(qreq.temporal_tokens),
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason=(
+-                        f"Retained evidence refers to period(s) {', '.join(sorted(observed_other_periods))} "
+-                        f"rather than requested {', '.join(qreq.temporal_tokens)}."
+-                    ),
+-                )
+-            )
+-            missing_reqs.append(f"temporal_scope:{','.join(qreq.temporal_tokens)}")
+-            reasons.append("temporal_scope_mismatch")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_scope",
+-                    requirement=", ".join(qreq.temporal_tokens),
+-                    mandatory=True,
+-                    status="uncertain",
+-                    reason="Retained sources omit temporal metadata/dates for the requested period.",
+-                )
+-            )
+-            missing_reqs.append(f"temporal_scope:{','.join(qreq.temporal_tokens)}")
+-            reasons.append("requested_temporal_scope_not_established")
+-    elif qreq.temporal_requirement == "current_status":
+-        has_any_date = any(
+-            bool((u.get("source_meta") or {}).get("publication_date"))
+-            or bool(_YEAR_PATTERN.search(u["text"]))
+-            or bool(_TEMPORAL_CURRENT_PATTERN.search(u["text"]))
+-            for u in analysis_units
+-        )
+-        if not has_any_date:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_scope",
+-                    requirement="current_status",
+-                    mandatory=True,
+-                    status="uncertain",
+-                    reason="Query requests current status, but retained sources contain no date or currency metadata.",
+-                )
+-            )
+-            missing_reqs.append("temporal_scope:current_status")
+-            reasons.append("requested_temporal_scope_not_established")
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="temporal_scope",
+-                    requirement="current_status",
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Retained sources include explicit temporal indicators (currency remains bound to source date).",
+-                )
+-            )
+-
+-    # 6. Policy & institutional scope
+-    if qreq.policy_requirement is not None:
+-        policy_units = [
+-            u
+-            for u in analysis_units
+-            if any(
+-                re.search(rf"\b{re.escape(pw)}\b", u["text_lower"])
+-                for pw in (_POLICY_TRIGGER_WORDS | _POLICY_EVIDENCE_EXTRA_WORDS)
+-            )
+-            or any(str(e.get("label") or "") == "Policy" for e in entities)
+-        ]
+-        if not policy_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="policy_scope",
+-                    requirement=qreq.policy_requirement,
+-                    mandatory=True,
+-                    status="missing",
+-                    reason="No applicable policy or regulatory evidence found in retained context.",
+-                )
+-            )
+-            missing_reqs.append(f"policy_scope:{qreq.policy_requirement}")
+-            reasons.append("policy_evidence_missing")
+-        elif qreq.policy_requirement == "policy_and_approval" and qreq.financial_requirement is None:
+-            # Query asks whether a project/activity is approved under policy, not general policy obligations
+-            has_proj_approval = any(
+-                _APPROVAL_TEXT_PATTERN.search(u["text"]) and not _APPROVAL_NEGATION_PATTERN.search(u["text"])
+-                for u in analysis_units
+-            )
+-            if not has_proj_approval:
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="policy_scope",
+-                        requirement="policy_and_approval",
+-                        mandatory=True,
+-                        status="partial",
+-                        reason="General policy requirements are present, but project-specific authorization/approval is not established.",
+-                        supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in policy_units if u.get("evidence_id"))),
+-                        supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in policy_units if u.get("chunk_id"))),
+-                    )
+-                )
+-                missing_reqs.append("policy_scope:project_approval")
+-                reasons.append("policy_obligation_does_not_establish_project_approval")
+-            else:
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="policy_scope",
+-                        requirement=qreq.policy_requirement,
+-                        mandatory=True,
+-                        status="covered",
+-                        reason="Policy and approval indicators present in retained context.",
+-                        supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in policy_units if u.get("evidence_id"))),
+-                        supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in policy_units if u.get("chunk_id"))),
+-                    )
+-                )
+-        else:
+-            # Verify whether institutional jurisdiction metadata is entirely missing vs applicable/mismatched
+-            if not qreq.geographic_scope and all(not (u.get("source_meta") or {}).get("jurisdiction") for u in policy_units):
+-                if any(bt in retained_text_lower for bt in _BROADER_JURISDICTION_TOKENS) or any(
+-                    pw in retained_text_lower for pw in ("crz", "setback", "guideline", "regulation", "coastal", "flood")
+-                ):
+-                    policy_status = "covered"
+-                    policy_reason = "Applicable policy guidance identified in retained text (structured jurisdiction field unavailable)."
+-                else:
+-                    policy_status = "uncertain"
+-                    policy_reason = "Policy jurisdiction applicability could not be verified from available metadata."
+-                    missing_reqs.append("policy_scope:jurisdiction_uncertain")
+-                    reasons.append("unknown_policy_applicability")
+-            else:
+-                policy_status = "covered"
+-                policy_reason = "Relevant policy guidance retained (jurisdiction/scope subject to statutory verification)."
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="policy_scope",
+-                    requirement=qreq.policy_requirement,
+-                    mandatory=True,
+-                    status=policy_status,
+-                    reason=policy_reason,
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in policy_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in policy_units if u.get("chunk_id"))),
+-                )
+-            )
+-
+-    # 7. Multi-part extra infrastructure condition check when paired with financial/policy
+-    if "infrastructure_condition" in qreq.multi_part_aspects and len(qreq.multi_part_aspects) >= 2:
+-        infra_units = [
+-            u
+-            for u in analysis_units
+-            if any(w in u["text_lower"] for w in ("blocked", "blockage", "silt", "damage", "capacity", "condition", "overflow", "desilting", "repair"))
+-        ]
+-        if infra_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="infrastructure_condition",
+-                    requirement="infrastructure_condition",
+-                    mandatory=True,
+-                    status="covered",
+-                    reason="Infrastructure condition aspect addressed by retained context.",
+-                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in infra_units if u.get("evidence_id"))),
+-                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in infra_units if u.get("chunk_id"))),
+-                )
+-            )
+-        else:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="infrastructure_condition",
+-                    requirement="infrastructure_condition",
+-                    mandatory=True,
+-                    status="missing",
+-                    reason="Infrastructure condition portion of multi-part query is not covered.",
+-                )
+-            )
+-            missing_reqs.append("infrastructure_condition")
+-            reasons.append("partial_query_coverage")
+-
+-    # Classify retained items into applicable vs background cleanly
+-    covered_unit_ev_ids = {
+-        eid
+-        for a in assessments
+-        if a.status in ("covered", "broader_applicable", "partial")
+-        for eid in a.supporting_evidence_ids
+-    }
+-    covered_unit_chk_ids = {
+-        cid
+-        for a in assessments
+-        if a.status in ("covered", "broader_applicable", "partial")
+-        for cid in a.supporting_chunk_ids
+-    }
+-    for u in analysis_units:
+-        eid = u.get("evidence_id")
+-        cid = u.get("chunk_id")
+-        if (eid and eid in covered_unit_ev_ids) or (cid and cid in covered_unit_chk_ids):
+-            if eid and eid not in applicable_ev_ids:
+-                applicable_ev_ids.append(eid)
+-            if cid and cid not in applicable_chk_ids:
+-                applicable_chk_ids.append(cid)
+-        else:
+-            _add_background(u)
+-
+-    mandatory_statuses = {a.status for a in assessments if a.mandatory}
+-    all_mandatory_ok = bool(assessments) and all(
+-        a.status in ("covered", "broader_applicable") for a in assessments if a.mandatory
+-    )
+-    some_mandatory_supported = any(
+-        a.status in ("covered", "broader_applicable", "partial")
+-        for a in assessments
+-        if a.mandatory and a.dimension != "topic"
+-    ) or ("covered" in mandatory_statuses and len(assessments) == 1)
+-
+-    if potential_conflict and all_mandatory_ok:
+-        coverage_status = "conflicting_evidence"
+-        # Preserve existing compatible retrieval_status="success" when applicable records exist (R1.1 E001-E003 parity),
+-        # while surfacing conflicting_evidence in evidence_coverage and warnings without forced resolution.
+-        rec_status = "success"
+-        summary = "Retained context contains potentially conflicting evidence across applicable records; preserved without forced resolution."
+-    elif potential_conflict:
+-        coverage_status = "conflicting_evidence"
+-        rec_status = "insufficient_evidence"
+-        summary = "Retained context contains potentially conflicting evidence and unmet query requirements; records preserved for explicit resolution."
+-    elif ambiguity_preserved and not ambiguous_resolved_by_text:
+-        coverage_status = "uncertain_applicability"
+-        rec_status = "insufficient_evidence"
+-        summary = "Entity ambiguity in the query remains unresolved; candidate evidence preserved with uncertainty."
+-    elif all_mandatory_ok:
+-        coverage_status = "adequate_with_qualifications" if (component_degraded or evidence_truncated or "broader_guidance_qualified_not_local_fact" in reasons) else "adequate"
+-        rec_status = "success"
+-        summary = (
+-            "Retained evidence covers supported query requirements (including broader applicable guidance)."
+-            if "broader_guidance_qualified_not_local_fact" in reasons
+-            else "Retained evidence covers supported query requirements within retrieved corpus bounds."
+-        )
+-    elif "uncertain" in mandatory_statuses and not (
+-        {"missing", "scope_mismatch", "partial"} & mandatory_statuses
+-    ):
+-        coverage_status = "uncertain_applicability"
+-        rec_status = "insufficient_evidence"
+-        summary = "Retrieved context lacks necessary scope or temporal metadata to establish applicability."
+-    elif some_mandatory_supported or (
+-        any(a.dimension == "topic" and a.status == "covered" for a in assessments) and bool(missing_reqs) and len(assessments) > 1
+-    ):
+-        if "geographic_scope_mismatch" in reasons or "temporal_scope_mismatch" in reasons or "unrelated_project_budget" in reasons:
+-            # Check if any requirement OTHER than topic was genuinely covered (e.g., partial multi-part or proposed-only)
+-            non_topic_covered = any(
+-                a.dimension != "topic" and a.status in ("covered", "broader_applicable", "partial")
+-                for a in assessments
+-            )
+-            coverage_status = "partial" if non_topic_covered else "scope_mismatch"
+-        else:
+-            coverage_status = "partial" if (applicable_ev_ids or applicable_chk_ids) else "insufficient"
+-        rec_status = "insufficient_evidence"
+-        if len(missing_reqs) > 0 and "partial_query_coverage" not in reasons and coverage_status == "partial":
+-            reasons.append("partial_query_coverage")
+-        summary = (
+-            f"Partial or mismatched coverage: {', '.join(missing_reqs[:4])} not adequately established in retained context."
+-            if missing_reqs
+-            else "Retrieved context does not adequately establish all explicit query requirements."
+-        )
+-    else:
+-        coverage_status = "uncertain_applicability" if "uncertain" in mandatory_statuses else "insufficient"
+-        rec_status = "insufficient_evidence"
+-        summary = "Retrieved context does not cover the essential requirements of the query."
+-
+-    if missing_reqs and rec_status != "success":
+-        warnings.append(
+-            f"Retrieved context lacks adequate coverage for: {', '.join(dict.fromkeys(missing_reqs))}."
+-        )
+-
+-    return EvidenceCoverageAssessment(
+-        contract_version=APPLICABILITY_CONTRACT_VERSION,
+-        coverage_status=coverage_status,
+-        recommended_retrieval_status=rec_status,
+-        evidence_basis=evidence_basis,
+-        applicability_summary=summary,
+-        query_requirements=qreq,
+-        requirement_assessments=tuple(assessments),
+-        applicable_evidence_ids=tuple(applicable_ev_ids),
+-        applicable_chunk_ids=tuple(applicable_chk_ids),
+-        background_evidence_ids=tuple(background_ev_ids),
+-        background_chunk_ids=tuple(background_chk_ids),
+-        missing_requirements=tuple(dict.fromkeys(missing_reqs)),
+-        omitted_evidence_impact=omitted_impact,
+-        potential_conflict_detected=potential_conflict,
+-        ambiguity_preserved=ambiguity_preserved,
+-        component_degraded=component_degraded,
+-        diagnostic_reasons=tuple(dict.fromkeys(reasons)),
+-        warnings=tuple(dict.fromkeys(warnings)),
+-        epistemic_limitations=epistemic_limits,
+-    )
+diff --git a/src/retrieval/pipeline.py b/src/retrieval/pipeline.py
+index 6bc1c9c..31de9bc 100644
+--- a/src/retrieval/pipeline.py
++++ b/src/retrieval/pipeline.py
+@@ -15,9 +15,8 @@ from typing import Any
+ from src.config.settings import Settings
+ from src.embeddings.embedder import EmbeddingModel, create_embedder
+ from src.knowledge_graph.connection import Neo4jConnection
+-from src.models.retrieval import QueryAnalysis, RetrievedContext
++from src.models.retrieval import RetrievedContext
+ 
+-from .applicability import assess_evidence_coverage
+ from .context_builder import ContextBuilder
+ from .entity_resolver import EntityResolver
+ from .fusion import ResultFusionEngine
+@@ -103,24 +102,6 @@ class RetrievalPipeline:
+         component_statuses: dict[str, str] = {}
+ 
+         if not query or not query.strip():
+-            blank_analysis = QueryAnalysis(
+-                original_query=query,
+-                normalized_query="",
+-                query_type="natural_language",
+-                entities=(),
+-                keywords=(),
+-                retrieval_intent="general",
+-            )
+-            cov = assess_evidence_coverage(
+-                blank_analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses={"query_analyzer": "empty_query"},
+-            )
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -130,15 +111,10 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status="no_relevant_context",
+                 warnings=("Empty or whitespace-only query rejected cleanly.",),
+-                limitations=("No retrieval executed for blank query.", *cov.epistemic_limitations),
+-                scoring_metadata=self._fusion.describe_scoring_contract(
+-                    invalid_scores_filtered=0,
+-                    metadata_conflicts_quarantined=0,
+-                    conflicting_chunk_ids=(),
+-                ),
+-                evidence_coverage=cov.to_dict(),
++                limitations=("No retrieval executed for blank query.",),
++                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses={"query_analyzer": "empty_query"},
+             )
+@@ -162,9 +138,6 @@ class RetrievalPipeline:
+ 
+         # 2. Independent Threshold-Filtered Retrievals (sequential over shared warm TLS pool)
+         candidate_k = top_k * 2
+-        self._vector_retriever.last_invalid_score_count = 0
+-        self._keyword_retriever.last_invalid_score_count = 0
+-        self._graph_retriever.last_invalid_score_count = 0
+ 
+         t_vec = time.perf_counter()
+         vector_results = self._vector_retriever.retrieve(
+@@ -202,18 +175,6 @@ class RetrievalPipeline:
+         # All active DB components failed -> database_unavailable
+         expected_db_comps = 3 if analysis.entities else 2
+         if db_errors >= expected_db_comps:
+-            cov = assess_evidence_coverage(
+-                analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses=component_statuses,
+-                had_retriever_errors=True,
+-                all_db_failed=True,
+-            )
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -223,17 +184,12 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status="database_unavailable",
+                 matched_entities=analysis.resolved_entities,
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=("Database queries failed across active retrievers.",),
+-                limitations=("Neo4j database unavailable during retrieval.", *cov.epistemic_limitations),
+-                scoring_metadata=self._fusion.describe_scoring_contract(
+-                    invalid_scores_filtered=0,
+-                    metadata_conflicts_quarantined=0,
+-                    conflicting_chunk_ids=(),
+-                ),
+-                evidence_coverage=cov.to_dict(),
++                limitations=("Neo4j database unavailable during retrieval.",),
++                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -252,64 +208,25 @@ class RetrievalPipeline:
+             top_k=top_k,
+         )
+         latencies_ms["fusion_ms"] = round((time.perf_counter() - t_fus) * 1000.0, 2)
+-        retriever_invalid_count = (
+-            int(getattr(self._vector_retriever, "last_invalid_score_count", 0))
+-            + int(getattr(self._keyword_retriever, "last_invalid_score_count", 0))
+-            + int(getattr(self._graph_retriever, "last_invalid_score_count", 0))
+-        )
+-        invalid_scores_filtered = retriever_invalid_count + int(self._fusion.last_invalid_score_count)
+-        metadata_conflicts = int(self._fusion.last_metadata_conflict_count)
+-        conflict_ids = tuple(self._fusion.last_metadata_conflict_chunk_ids)
++        invalid_scores_filtered = self._fusion.last_invalid_score_count
+         if invalid_scores_filtered > 0:
+-            inv_warn = (
+-                f"Ignored {invalid_scores_filtered} invalid or out-of-domain retrieval "
+-                "score(s) during retrieval/fusion."
+-            )
+-            if inv_warn not in warnings:
+-                warnings.append(inv_warn)
+-        if metadata_conflicts > 0:
+-            preview_ids = ", ".join(conflict_ids[:5])
+-            suffix = ", ..." if len(conflict_ids) > 5 else ""
+-            conf_warn = (
+-                f"Quarantined {metadata_conflicts} candidate(s) with conflicting "
+-                f"provenance metadata for identical chunk_id ({preview_ids}{suffix})."
++            warnings.append(
++                f"Ignored {invalid_scores_filtered} invalid or out-of-domain retrieval score(s) during fusion."
+             )
+-            if conf_warn not in warnings:
+-                warnings.append(conf_warn)
+         scoring_metadata = self._fusion.describe_scoring_contract(
+-            invalid_scores_filtered=invalid_scores_filtered,
+-            metadata_conflicts_quarantined=metadata_conflicts,
+-            conflicting_chunk_ids=conflict_ids,
+-        )
+-
+-        eff_vec_threshold = (
+-            self._settings.vector_score_threshold
+-            if vector_threshold is None
+-            else float(vector_threshold)
++            invalid_scores_filtered=invalid_scores_filtered
+         )
+ 
+         if not fused_chunks:
++            if non_db_errors > 0 or db_errors > 0:
++                status = "retrieval_component_unavailable"
++            else:
++                status = "no_relevant_context"
+             if self._vector_retriever.last_filtered_out_count > 0:
+                 warnings.append(
+                     f"Filtered {self._vector_retriever.last_filtered_out_count} vector candidate(s) "
+-                    f"below threshold ({eff_vec_threshold:.2f})."
++                    f"below threshold ({self._settings.vector_score_threshold if vector_threshold is None else vector_threshold:.2f})."
+                 )
+-            cov = assess_evidence_coverage(
+-                analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses=component_statuses,
+-                vector_threshold=eff_vec_threshold,
+-                had_retriever_errors=(non_db_errors > 0 or db_errors > 0),
+-                all_db_failed=False,
+-            )
+-            for cw in cov.warnings:
+-                if cw not in warnings:
+-                    warnings.append(cw)
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -319,17 +236,15 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status=status,
+                 matched_entities=analysis.resolved_entities,
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=tuple(warnings),
+                 limitations=(
+                     "No source chunks met configured relevance thresholds.",
+                     "Retrieved chunks reflect current ingested corpus scope only.",
+-                    *cov.epistemic_limitations,
+                 ),
+                 scoring_metadata=scoring_metadata,
+-                evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -349,34 +264,23 @@ class RetrievalPipeline:
+             if ctx_warn not in warnings:
+                 warnings.append(str(ctx_warn))
+ 
+-        # 5. Deterministic Contextual Applicability & Post-Context Evidence Coverage (R1.3)
++        # Distinguish weak vector-only partial match with zero keyword/graph/claim corroboration
+         claims = tuple(graph_context["claims"])
+         evidence = tuple(graph_context["evidence"])
+-        ctx_meta = dict(graph_context.get("context_metadata") or {})
+-        t_app = time.perf_counter()
+-        cov = assess_evidence_coverage(
+-            analysis,
+-            chunks=fused_chunks,
+-            entities=graph_context["entities"],
+-            claims=claims,
+-            evidence=evidence,
+-            sources=graph_context["sources"],
+-            context_metadata=ctx_meta,
+-            component_statuses=component_statuses,
+-            vector_threshold=eff_vec_threshold,
+-            had_retriever_errors=(non_db_errors > 0 or db_errors > 0),
+-            all_db_failed=False,
+-        )
+-        latencies_ms["applicability_ms"] = round((time.perf_counter() - t_app) * 1000.0, 2)
+-        retrieval_status = cov.recommended_retrieval_status
+-        for cw in cov.warnings:
+-            if cw not in warnings:
+-                warnings.append(cw)
++        if not evidence and not keyword_results and not graph_results:
++            retrieval_status = "insufficient_evidence"
++            warnings.append(
++                "Candidate chunks had no keyword/graph corroboration or supporting evidence records."
++            )
++        elif not evidence:
++            retrieval_status = "insufficient_evidence"
++            warnings.append("No linked Claim/Evidence records matched the retrieved chunks.")
++        else:
++            retrieval_status = "success"
+ 
+         limitations = (
+             "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+             "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+-            *cov.epistemic_limitations,
+         )
+         latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+ 
+@@ -393,10 +297,9 @@ class RetrievalPipeline:
+             ambiguous_entities=analysis.ambiguous_entities,
+             score_calibration="uncalibrated_heuristic_fusion",
+             scoring_metadata=scoring_metadata,
+-            evidence_coverage=cov.to_dict(),
+             component_latencies_ms=latencies_ms,
+             warnings=tuple(warnings),
+             limitations=limitations,
+             component_statuses=component_statuses,
+-            context_metadata=ctx_meta,
++            context_metadata=dict(graph_context.get("context_metadata") or {}),
+         )
+diff --git a/tests/test_iss007b_relevance_applicability.py b/tests/test_iss007b_relevance_applicability.py
+deleted file mode 100644
+index 8ace37e..0000000
+--- a/tests/test_iss007b_relevance_applicability.py
++++ /dev/null
+@@ -1,1345 +0,0 @@
+-"""
+-Targeted Regression Suite for ISS-007B (Rectification R1.3):
+-Retrieval Relevance, Contextual Applicability, Evidence Coverage, and
+-Insufficient-Evidence Handling.
+-
+-Covers all 45 mandatory scenarios (REL-T01 through REL-T45, Groups A-F) using
+-deterministically constructed synthetic fixtures isolated from AuraDB d6cee752,
+-plus controlled false-positive / false-negative evaluation checks.
+-"""
+-
+-from __future__ import annotations
+-
+-from contextlib import contextmanager
+-from itertools import permutations
+-import pathlib
+-from typing import Any
+-
+-from fastapi.testclient import TestClient
+-from neo4j.exceptions import ServiceUnavailable
+-import pytest
+-
+-from src.api.main import create_app
+-from src.config.settings import Settings
+-from src.embeddings.embedder import EmbeddingModel
+-from src.knowledge_graph.connection import DatabaseHealthStatus, DatabaseLifecycleManager
+-from src.retrieval.applicability import APPLICABILITY_CONTRACT_VERSION
+-from src.retrieval.entity_resolver import EntityCatalogEntry, EntityResolver
+-from src.retrieval.pipeline import RetrievalPipeline
+-
+-
+-class _DummyEmbedder(EmbeddingModel):
+-    @property
+-    def dimension(self) -> int:
+-        return 384
+-
+-    def embed_text(self, text: str) -> list[float]:
+-        return [0.05] * 384
+-
+-    def embed_batch(self, texts):
+-        return [self.embed_text(t) for t in texts]
+-
+-
+-class _IsoConn:
+-    """Isolated read-only mock Neo4jConnection for deterministic R1.3 scenarios."""
+-
+-    def __init__(
+-        self,
+-        *,
+-        vector_rows: list[dict[str, Any]] | None = None,
+-        keyword_rows: list[dict[str, Any]] | None = None,
+-        graph_rows: list[dict[str, Any]] | None = None,
+-        context_row: dict[str, Any] | None = None,
+-        catalog_rows: list[dict[str, Any]] | None = None,
+-        fail_vector: bool = False,
+-        fail_keyword: bool = False,
+-        fail_all_db: bool = False,
+-    ) -> None:
+-        self.vector_rows = vector_rows or []
+-        self.keyword_rows = keyword_rows or []
+-        self.graph_rows = graph_rows or []
+-        self.context_row = context_row
+-        self.catalog_rows = catalog_rows if catalog_rows is not None else [
+-            {"id": "ENT-FLOOD", "labels": ["Risk"], "name": "flash floods", "mention_count": 3},
+-            {"id": "ENT-DRAIN", "labels": ["Infrastructure"], "name": "storm drains", "mention_count": 2},
+-        ]
+-        self.fail_vector = fail_vector
+-        self.fail_keyword = fail_keyword
+-        self.fail_all_db = fail_all_db
+-        self.closed = False
+-
+-    @property
+-    def database(self) -> str:
+-        return "synthetic_isolated_db"
+-
+-    def verify_connectivity(self) -> None:
+-        if self.fail_all_db:
+-            raise ServiceUnavailable("Simulated outage")
+-
+-    def check_health(self, *, database=None, verify_schema_indexes: bool = True) -> DatabaseHealthStatus:
+-        return DatabaseHealthStatus(
+-            connected=not self.fail_all_db,
+-            ready=not self.fail_all_db,
+-            database="synthetic_isolated_db",
+-            uri_scheme="bolt",
+-            latency_ms=1.0,
+-            vector_index_present=True,
+-            vector_index_state="ONLINE",
+-            fulltext_index_present=True,
+-            message="ok",
+-        )
+-
+-    def close(self) -> None:
+-        self.closed = True
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, **params: Any):
+-                if conn.fail_all_db:
+-                    raise ServiceUnavailable("Simulated DB outage")
+-
+-                class _Res:
+-                    def __init__(self, rows: list[dict[str, Any]]) -> None:
+-                        self._rows = rows
+-
+-                    def data(self):
+-                        return list(self._rows)
+-
+-                    def single(self):
+-                        return self._rows[0] if self._rows else None
+-
+-                    def __iter__(self):
+-                        return iter(self._rows)
+-
+-                if "OPTIONAL MATCH (c:Chunk)-[:MENTIONS]->(e)" in cypher:
+-                    return _Res(conn.catalog_rows)
+-                if "db.index.vector.queryNodes" in cypher:
+-                    if conn.fail_vector:
+-                        raise ServiceUnavailable("Vector channel error")
+-                    return _Res(conn.vector_rows)
+-                if "db.index.fulltext.queryNodes" in cypher:
+-                    if conn.fail_keyword:
+-                        raise ServiceUnavailable("Keyword channel error")
+-                    return _Res(conn.keyword_rows)
+-                if "specificity_score" in cypher:
+-                    return _Res(conn.graph_rows)
+-                if "collect(DISTINCT entity) AS entities" in cypher:
+-                    return _Res([conn.context_row] if conn.context_row else [])
+-                return _Res([])
+-
+-        class _Sess:
+-            def execute_read(self, fn, *args, **kwargs):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-        yield _Sess()
+-
+-    @contextmanager
+-    def session(self, *, database: str | None = None):
+-        with self.read_session(database=database) as s:
+-            yield s
+-
+-
+-def _make_settings(**overrides: Any) -> Settings:
+-    cfg = {
+-        "neo4j_uri": "bolt://127.0.0.1:7687",
+-        "neo4j_username": "neo4j",
+-        "neo4j_password": "synthetic-test-password",
+-        "neo4j_database": "synthetic_isolated_db",
+-        "vector_score_threshold": 0.62,
+-        "keyword_score_threshold": 0.60,
+-    }
+-    cfg.update(overrides)
+-    return Settings(**cfg)
+-
+-
+-def _pipe(conn: _IsoConn, *, entity_resolver: EntityResolver | None = None, **setting_overrides: Any) -> RetrievalPipeline:
+-    return RetrievalPipeline(
+-        conn,  # type: ignore[arg-type]
+-        _make_settings(**setting_overrides),
+-        embedder=_DummyEmbedder(),
+-        entity_resolver=entity_resolver,
+-    )
+-
+-
+-class TestGroupAGeneralRelevance:
+-    def test_rel_t01_relevant_general_question(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-GEN-1",
+-                    "text": "Storm drains overflow during intense urban rainfall when inlets are blocked by debris.",
+-                    "page_number": 4,
+-                    "document_id": "D-GEN",
+-                    "source_path": "UrbanFloods.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-GEN-1",
+-                    "text": "Storm drains overflow during intense urban rainfall when inlets are blocked by debris.",
+-                    "page_number": 4,
+-                    "document_id": "D-GEN",
+-                    "source_path": "UrbanFloods.pdf",
+-                    "score": 2.1,
+-                }
+-            ],
+-            context_row={
+-                "entities": [{"id": "E1", "name": "storm drains", "source_chunk_id": "C-GEN-1"}],
+-                "relationships": [],
+-                "claims": [{"id": "CLM1", "statement": "Storm drains overflow during urban rainfall.", "source_chunk_id": "C-GEN-1"}],
+-                "evidence": [{"id": "EV1", "claim_id": "CLM1", "chunk_id": "C-GEN-1", "text": "Storm drains overflow during intense urban rainfall", "supports": True}],
+-                "sources": [{"id": "D-GEN", "title": "Urban Flood Guide"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("Why do storm drains overflow during heavy rainfall?")
+-        assert ctx.retrieval_status == "success"
+-        assert ctx.evidence_coverage["coverage_status"] == "adequate"
+-        assert ctx.evidence_coverage["contract_version"] == APPLICABILITY_CONTRACT_VERSION
+-
+-    def test_rel_t02_irrelevant_question_rejected_or_qualified(self) -> None:
+-        # Case A: threshold drops out-of-domain chunk -> no_relevant_context
+-        conn_empty = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-FLOOD",
+-                    "text": "Flood insurance policies cover basement water damage.",
+-                    "page_number": 10,
+-                    "document_id": "D-FLOOD",
+-                    "source_path": "Floods.pdf",
+-                    "score": 0.49,
+-                }
+-            ]
+-        )
+-        ctx_ood = _pipe(conn_empty).retrieve("Classical violin symphony concert schedule")
+-        assert ctx_ood.retrieval_status == "no_relevant_context"
+-
+-        # Case B: border-score unrelated chunk passes threshold weakly with zero lexical/graph match -> insufficient_evidence
+-        conn_weak = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-FLOOD",
+-                    "text": "Annual tulip bulb planting guide for spring gardens.",
+-                    "page_number": 2,
+-                    "document_id": "D-GAR",
+-                    "source_path": "Garden.pdf",
+-                    "score": 0.63,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Tulips bloom in spring.", "source_chunk_id": "C-FLOOD"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-FLOOD", "text": "tulip bulb planting", "supports": True}],
+-                "sources": [{"id": "D-GAR", "title": "Gardening"}],
+-            },
+-        )
+-        ctx_weak = _pipe(conn_weak).retrieve("Coastal surge seawall structural design standards")
+-        assert ctx_weak.retrieval_status == "insufficient_evidence"
+-        assert "topic_not_covered" in ctx_weak.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t03_semantic_synonym_preserved(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-SYN",
+-                    "text": "Elevated embankments and retention ponds protect submerged neighborhoods from rapid downpours.",
+-                    "page_number": 7,
+-                    "document_id": "D-SYN",
+-                    "source_path": "Resilience.pdf",
+-                    "score": 0.81,
+-                }
+-            ],
+-            keyword_rows=[],  # Zero exact keyword hits!
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-S", "statement": "Retention ponds protect neighborhoods from downpours.", "source_chunk_id": "C-SYN"}],
+-                "evidence": [{"id": "EV-S", "claim_id": "CLM-S", "chunk_id": "C-SYN", "text": "retention ponds protect submerged neighborhoods", "supports": True}],
+-                "sources": [{"id": "D-SYN", "title": "Urban Flood Resilience"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("How can inundated districts mitigate flash floods?")
+-        assert ctx.retrieval_status == "success"
+-        assert "EV-S" in ctx.evidence_coverage["applicable_evidence_ids"]
+-
+-    def test_rel_t04_exact_technical_identifier(self) -> None:
+-        conn_hit = _IsoConn(
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-ID",
+-                    "text": "Inspection of culvert KMC-DRN-204 confirmed structural wall reinforcement is complete.",
+-                    "page_number": 9,
+-                    "document_id": "D-ID",
+-                    "source_path": "AssetRegister.pdf",
+-                    "score": 2.9,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "KMC-DRN-204 reinforcement is complete.", "source_chunk_id": "C-ID"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-ID", "text": "culvert KMC-DRN-204 confirmed structural wall reinforcement", "supports": True}],
+-                "sources": [{"id": "D-ID", "title": "Asset Register"}],
+-            },
+-        )
+-        ctx_ok = _pipe(conn_hit).retrieve("What is the status of project KMC-DRN-204?")
+-        assert ctx_ok.retrieval_status == "success"
+-
+-        conn_miss = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-OTHER",
+-                    "text": "Inspection of culvert KMC-DRN-999 reported minor erosion.",
+-                    "page_number": 9,
+-                    "document_id": "D-ID",
+-                    "source_path": "AssetRegister.pdf",
+-                    "score": 0.78,
+-                }
+-            ]
+-        )
+-        ctx_miss = _pipe(conn_miss).retrieve("What is the status of project KMC-DRN-204?")
+-        assert ctx_miss.retrieval_status == "insufficient_evidence"
+-        assert "technical_identifier:KMC-DRN-204" in ctx_miss.evidence_coverage["missing_requirements"]
+-
+-    def test_rel_t05_valid_singleton_evidence_not_rejected(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-SINGLE",
+-                    "text": "Backwater valves prevent storm drain surcharge from entering basements.",
+-                    "page_number": 11,
+-                    "document_id": "D-SINGLE",
+-                    "source_path": "Manual.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Backwater valves prevent surcharge.", "source_chunk_id": "C-SINGLE"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-SINGLE", "text": "Backwater valves prevent storm drain surcharge", "supports": True}],
+-                "sources": [{"id": "D-SINGLE", "title": "Drainage Manual"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("Do backwater valves prevent storm drain surcharge?")
+-        assert ctx.retrieval_status == "success"
+-        assert len(ctx.evidence) == 1
+-
+-
+-class TestGroupBGeographicAndEntityApplicability:
+-    def test_rel_t06_historical_unsupported_kochi_budget(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "DOC-FLOODS-P10-C0017",
+-                    "text": "Flood insurance from NFIP helps homeowners recover after severe weather.",
+-                    "page_number": 10,
+-                    "document_id": "DOC-FLOODS",
+-                    "source_path": "Floods.pdf",
+-                    "source_title": "Floods",
+-                    "score": 0.635,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-F1", "statement": "NFIP flood insurance assists recovery.", "source_chunk_id": "DOC-FLOODS-P10-C0017"}],
+-                "evidence": [{"id": "EVD-F1", "claim_id": "CLM-F1", "chunk_id": "DOC-FLOODS-P10-C0017", "text": "Flood insurance from NFIP helps homeowners", "supports": True}],
+-                "sources": [{"id": "DOC-FLOODS", "title": "Floods", "jurisdiction": "United States"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        cov = ctx.evidence_coverage
+-        assert cov["coverage_status"] in ("scope_mismatch", "insufficient", "partial")
+-        assert any("financial_scope" in m for m in cov["missing_requirements"])
+-        assert "EVD-F1" in cov["background_evidence_ids"]
+-        assert "EVD-F1" not in cov["applicable_evidence_ids"]
+-
+-    def test_rel_t07_counterfactual_applicable_kochi_budget(self) -> None:
+-        conn = _IsoConn(
+-            catalog_rows=[
+-                {"id": "ENT-KOCHI", "labels": ["Zone"], "name": "kochi", "mention_count": 3},
+-                {"id": "ENT-PER", "labels": ["Infrastructure"], "name": "perandoor canal", "mention_count": 2},
+-            ],
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-KMC-1",
+-                    "text": "Kochi Municipal Corporation approved Rs 42 crore allocation for Perandoor canal drainage rehabilitation.",
+-                    "page_number": 4,
+-                    "document_id": "DOC-KMC",
+-                    "source_path": "SyntheticKochiBudget.pdf",
+-                    "score": 0.89,
+-                }
+-            ],
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-KMC-1",
+-                    "text": "Kochi Municipal Corporation approved Rs 42 crore allocation for Perandoor canal drainage rehabilitation.",
+-                    "page_number": 4,
+-                    "document_id": "DOC-KMC",
+-                    "source_path": "SyntheticKochiBudget.pdf",
+-                    "score": 2.4,
+-                }
+-            ],
+-            context_row={
+-                "entities": [
+-                    {"id": "ENT-KOCHI", "name": "kochi", "labels": ["Zone"], "source_chunk_id": "C-KMC-1"},
+-                    {"id": "ENT-PER", "name": "perandoor canal", "labels": ["Infrastructure"], "source_chunk_id": "C-KMC-1"},
+-                ],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-KMC", "statement": "Kochi approved Rs 42 crore for Perandoor canal drainage.", "source_chunk_id": "C-KMC-1"}],
+-                "evidence": [{"id": "EVD-KMC", "claim_id": "CLM-KMC", "chunk_id": "C-KMC-1", "text": "Kochi Municipal Corporation approved Rs 42 crore allocation for Perandoor canal drainage", "supports": True}],
+-                "sources": [{"id": "DOC-KMC", "title": "Synthetic Kochi Budget", "jurisdiction": "Kochi Municipal Corporation"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-        assert ctx.retrieval_status == "success"
+-        assert ctx.evidence_coverage["coverage_status"] == "adequate"
+-        assert "EVD-KMC" in ctx.evidence_coverage["applicable_evidence_ids"]
+-
+-    def test_rel_t08_unrelated_geographic_location_mismatch(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-MUM",
+-                    "text": "Mumbai Municipal Corporation expanded Mithi river pumping stations in Bandra.",
+-                    "page_number": 3,
+-                    "document_id": "DOC-MUM",
+-                    "source_path": "MumbaiFloods.pdf",
+-                    "score": 0.81,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Mumbai expanded pumping stations.", "source_chunk_id": "C-MUM"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-MUM", "text": "Mumbai Municipal Corporation expanded Mithi river pumping stations", "supports": True}],
+-                "sources": [{"id": "DOC-MUM", "title": "Mumbai Plan", "jurisdiction": "Mumbai"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What pumping stations are planned for Aluva?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert "geographic_scope_mismatch" in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t09_national_guidance_applicable_to_local_query(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NDMA",
+-                    "text": "NDMA National Guidelines for Urban Flood Preparedness recommend de-silting primary drains prior to monsoon onset.",
+-                    "page_number": 14,
+-                    "document_id": "DOC-NDMA",
+-                    "source_path": "NDMA_Guidelines.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "NDMA guidelines recommend pre-monsoon de-silting.", "source_chunk_id": "C-NDMA"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NDMA", "text": "NDMA National Guidelines for Urban Flood Preparedness recommend de-silting", "supports": True}],
+-                "sources": [{"id": "DOC-NDMA", "title": "NDMA Urban Flood Guidelines", "jurisdiction": "India (National)"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What urban flood preparedness measures apply in Kochi?")
+-        assert ctx.retrieval_status == "success"
+-        assert "broader_guidance_qualified_not_local_fact" in ctx.evidence_coverage["diagnostic_reasons"]
+-        assert "E1" in ctx.evidence_coverage["applicable_evidence_ids"]
+-
+-    def test_rel_t10_general_foreign_research_retained_as_background(self) -> None:
+-        # Useful for general technical query
+-        conn_gen = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-DUTCH",
+-                    "text": "Dutch room-for-the-river flood retention engineering reduces peak downstream river stage.",
+-                    "page_number": 5,
+-                    "document_id": "DOC-NL",
+-                    "source_path": "DutchStudy.pdf",
+-                    "score": 0.82,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Retention lowers downstream peak stage.", "source_chunk_id": "C-DUTCH"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-DUTCH", "text": "Dutch room-for-the-river flood retention engineering reduces peak downstream", "supports": True}],
+-                "sources": [{"id": "DOC-NL", "title": "Netherlands Flood Research", "jurisdiction": "Netherlands"}],
+-            },
+-        )
+-        ctx_gen = _pipe(conn_gen).retrieve("How do retention engineering works reduce downstream flood peak?")
+-        assert ctx_gen.retrieval_status == "success"
+-
+-        # When local factual scope requested, foreign research stays background without false local claim
+-        ctx_loc = _pipe(conn_gen).retrieve("What flood retention projects exist in Ernakulam?")
+-        assert ctx_loc.retrieval_status == "insufficient_evidence"
+-        assert "E1" in ctx_loc.evidence_coverage["background_evidence_ids"]
+-
+-    def test_rel_t11_geographic_aliases_supported(self) -> None:
+-        resolver = EntityResolver(
+-            None,
+-            static_catalog=[
+-                EntityCatalogEntry(
+-                    entity_id="ENT-KOCHI-Z",
+-                    label="Zone",
+-                    name="kochi",
+-                    normalized_name="kochi",
+-                    surface_forms=("cochin", "kochi"),
+-                )
+-            ],
+-        )
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-COCHIN",
+-                    "text": "Kochi coastal wards face tidal surge flooding during monsoon.",
+-                    "page_number": 2,
+-                    "document_id": "D-K",
+-                    "source_path": "KochiTides.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [{"id": "ENT-KOCHI-Z", "name": "kochi", "labels": ["Zone"], "source_chunk_id": "C-COCHIN"}],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Kochi faces tidal flooding.", "source_chunk_id": "C-COCHIN"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-COCHIN", "text": "Kochi coastal wards face tidal surge flooding", "supports": True}],
+-                "sources": [{"id": "D-K", "title": "Tidal Flood Report"}],
+-            },
+-        )
+-        ctx = _pipe(conn, entity_resolver=resolver).retrieve("What flood hazards affect Cochin?")
+-        assert ctx.retrieval_status == "success"
+-
+-    def test_rel_t12_ambiguous_geographic_entity_preserved(self) -> None:
+-        resolver = EntityResolver(
+-            None,
+-            static_catalog=[
+-                EntityCatalogEntry("ENT-ZA-NORTH", "Zone", "Zone A", "zone a", surface_forms=("zone a",)),
+-                EntityCatalogEntry("ENT-ZA-SOUTH", "Project", "zone a", "zone a", surface_forms=("zone a",)),
+-            ],
+-        )
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-ZA",
+-                    "text": "Zone A drainage pumps require inspection.",
+-                    "page_number": 1,
+-                    "document_id": "D-ZA",
+-                    "source_path": "Zones.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [{"id": "ENT-ZA-NORTH", "name": "Zone A", "source_chunk_id": "C-ZA"}],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Zone A pumps need inspection.", "source_chunk_id": "C-ZA"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-ZA", "text": "Zone A drainage pumps require inspection", "supports": True}],
+-                "sources": [{"id": "D-ZA", "title": "Zones Report"}],
+-            },
+-        )
+-        ctx = _pipe(conn, entity_resolver=resolver).retrieve("What is the status of Zone A?")
+-        assert len(ctx.ambiguous_entities) == 1
+-        assert ctx.evidence_coverage["ambiguity_preserved"] is True
+-        assert ctx.evidence_coverage["coverage_status"] == "uncertain_applicability"
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-
+-    def test_rel_t13_missing_geographic_metadata_not_fabricated(self) -> None:
+-        # Text omits location & metadata omits jurisdiction -> uncertain, NOT fabricated or treated as mismatch
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NOMETA",
+-                    "text": "Flood pumps were installed along the low-lying ward boundary.",
+-                    "page_number": 3,
+-                    "document_id": "D-NM",
+-                    "source_path": "Anon.pdf",
+-                    "score": 0.82,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Flood pumps were installed.", "source_chunk_id": "C-NOMETA"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NOMETA", "text": "Flood pumps were installed", "supports": True}],
+-                "sources": [{"id": "D-NM", "title": "Untitled"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("Where are flood pumps installed in Thrissur?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert ctx.evidence_coverage["coverage_status"] == "uncertain_applicability"
+-        assert "geographic_scope_mismatch" not in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t14_query_without_geographic_scope(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NOGEO",
+-                    "text": "Early warning sirens give residents extra hours to evacuate floodplains.",
+-                    "page_number": 6,
+-                    "document_id": "D-G",
+-                    "source_path": "Preparedness.pdf",
+-                    "score": 0.83,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Early warning sirens assist evacuation.", "source_chunk_id": "C-NOGEO"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NOGEO", "text": "Early warning sirens give residents extra hours", "supports": True}],
+-                "sources": [{"id": "D-G", "title": "Preparedness"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("How do early warning sirens help during flooding?")
+-        assert ctx.retrieval_status == "success"
+-        assert ctx.evidence_coverage["query_requirements"]["geographic_scope"] == []
+-
+-
+-class TestGroupCFinancialAndTemporalApplicability:
+-    def test_rel_t15_approved_allocation_explicitly_documented(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-APP",
+-                    "text": "For Chennai Adyar river desilting, Rs 28 crore budget allocation was officially approved.",
+-                    "page_number": 1,
+-                    "document_id": "D-APP",
+-                    "source_path": "ChennaiBudget.pdf",
+-                    "score": 0.87,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Chennai Adyar river desilting Rs 28 crore approved.", "source_chunk_id": "C-APP"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-APP", "text": "For Chennai Adyar river desilting, Rs 28 crore budget allocation was officially approved.", "supports": True}],
+-                "sources": [{"id": "D-APP", "title": "Chennai Approved Budget", "jurisdiction": "Chennai"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Chennai Adyar river desilting?")
+-        assert ctx.retrieval_status == "success"
+-
+-    def test_rel_t16_proposed_allocation_not_inferred_as_approved(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-PROP",
+-                    "text": "A draft proposal recommends requesting Rs 18 crore for Chennai Adyar river desilting.",
+-                    "page_number": 2,
+-                    "document_id": "D-P",
+-                    "source_path": "DraftPlan.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Proposal recommends Rs 18 crore.", "source_chunk_id": "C-PROP"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-PROP", "text": "proposal recommends requesting Rs 18 crore for Chennai Adyar river desilting", "supports": True}],
+-                "sources": [{"id": "D-P", "title": "Draft Plan", "jurisdiction": "Chennai"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Chennai Adyar river desilting?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert "approval_status_not_established_proposed_only" in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t17_project_estimate_vs_approved_funding(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-EST",
+-                    "text": "The preliminary engineering DPR estimate places Kochi Perandoor canal widening cost at Rs 55 crore.",
+-                    "page_number": 7,
+-                    "document_id": "D-E",
+-                    "source_path": "DPR.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Estimated cost is Rs 55 crore.", "source_chunk_id": "C-EST"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-EST", "text": "preliminary engineering DPR estimate places Kochi Perandoor canal widening cost at Rs 55 crore", "supports": True}],
+-                "sources": [{"id": "D-E", "title": "Engineering Estimate", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal widening?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert "approval_status_not_established_estimate_only" in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t18_unrelated_project_budget_rejected(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-UNREL",
+-                    "text": "Kochi Corporation approved Rs 19 crore for Edappally canal widening this year.",
+-                    "page_number": 4,
+-                    "document_id": "D-U",
+-                    "source_path": "OtherProject.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Edappally canal received Rs 19 crore.", "source_chunk_id": "C-UNREL"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-UNREL", "text": "Kochi Corporation approved Rs 19 crore for Edappally canal widening", "supports": True}],
+-                "sources": [{"id": "D-U", "title": "Other Budget", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal widening?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert "target_entity:perandoor canal" in ctx.evidence_coverage["missing_requirements"]
+-
+-    def test_rel_t19_t20_t21_temporal_match_mismatch_and_unknown_currency(self) -> None:
+-        # REL-T19: exact FY match
+-        conn_ok = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-FY25",
+-                    "text": "In FY 2025-26, Kochi approved Rs 42 crore for Perandoor canal drainage.",
+-                    "page_number": 1,
+-                    "document_id": "D-FY25",
+-                    "source_path": "FY25.pdf",
+-                    "score": 0.88,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "FY 2025-26 approved Rs 42 crore.", "source_chunk_id": "C-FY25"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-FY25", "text": "In FY 2025-26, Kochi approved Rs 42 crore for Perandoor canal drainage", "supports": True}],
+-                "sources": [{"id": "D-FY25", "title": "Budget FY25-26", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        assert _pipe(conn_ok).retrieve("What budget was approved for Kochi Perandoor canal in FY 2025-26?").retrieval_status == "success"
+-
+-        # REL-T20: historical FY mismatch
+-        conn_old = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-FY20",
+-                    "text": "In FY 2020-21, Kochi approved Rs 12 crore for Perandoor canal drainage.",
+-                    "page_number": 1,
+-                    "document_id": "D-FY20",
+-                    "source_path": "FY20.pdf",
+-                    "score": 0.87,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "FY 2020-21 approved Rs 12 crore.", "source_chunk_id": "C-FY20"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-FY20", "text": "In FY 2020-21, Kochi approved Rs 12 crore for Perandoor canal drainage", "supports": True}],
+-                "sources": [{"id": "D-FY20", "title": "Budget FY20-21", "publication_date": "2020-04-01", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx_old = _pipe(conn_old).retrieve("What budget was approved for Kochi Perandoor canal in FY 2025-26?")
+-        assert ctx_old.retrieval_status == "insufficient_evidence"
+-        assert "temporal_scope_mismatch" in ctx_old.evidence_coverage["diagnostic_reasons"]
+-
+-        # REL-T21: current status query when source has unknown dates
+-        conn_unk = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NODATE",
+-                    "text": "Pumping station gates along the canal are operating manually.",
+-                    "page_number": 2,
+-                    "document_id": "D-ND",
+-                    "source_path": "Notes.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Pumping gates operate manually.", "source_chunk_id": "C-NODATE"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NODATE", "text": "Pumping station gates along the canal are operating manually", "supports": True}],
+-                "sources": [{"id": "D-ND", "title": "Field Note"}],
+-            },
+-        )
+-        ctx_unk = _pipe(conn_unk).retrieve("What is the current operational status of the pumping station gates?")
+-        assert ctx_unk.retrieval_status == "insufficient_evidence"
+-        assert "requested_temporal_scope_not_established" in ctx_unk.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t22_requested_budget_with_no_financial_evidence(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NOFIN",
+-                    "text": "Kochi Perandoor canal experiences severe monsoon waterlogging due to silt.",
+-                    "page_number": 3,
+-                    "document_id": "D-R",
+-                    "source_path": "Risk.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Kochi Perandoor canal suffers waterlogging.", "source_chunk_id": "C-NOFIN"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NOFIN", "text": "Kochi Perandoor canal experiences severe monsoon waterlogging", "supports": True}],
+-                "sources": [{"id": "D-R", "title": "Hazard Report", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        assert "requested_financial_information_missing" in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-
+-class TestGroupDPolicyAndInstitutionalApplicability:
+-    def test_rel_t23_relevant_policy_guidance(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-POL",
+-                    "text": "Coastal Regulation Zone (CRZ) notification prohibits unauthorized reclamation inside buffer zones.",
+-                    "page_number": 5,
+-                    "document_id": "D-CRZ",
+-                    "source_path": "CRZ.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [{"id": "E-POL", "name": "crz notification", "labels": ["Policy"], "source_chunk_id": "C-POL"}],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "CRZ prohibits reclamation in buffer zones.", "source_chunk_id": "C-POL"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-POL", "text": "CRZ notification prohibits unauthorized reclamation", "supports": True}],
+-                "sources": [{"id": "D-CRZ", "title": "CRZ Rules", "jurisdiction": "India (National)"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("Which CRZ policy rules restrict reclamation near coastal buffers?")
+-        assert ctx.retrieval_status == "success"
+-
+-    def test_rel_t24_t25_t26_t27_policy_jurisdiction_national_approval_and_unknown(self) -> None:
+-        # REL-T24: different jurisdiction
+-        conn_diff = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-TX",
+-                    "text": "Texas Municipal Drainage Ordinance requires retention ponds in Houston subdivisions.",
+-                    "page_number": 2,
+-                    "document_id": "D-TX",
+-                    "source_path": "TexasRules.pdf",
+-                    "score": 0.82,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Houston requires retention ponds.", "source_chunk_id": "C-TX"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-TX", "text": "Texas Municipal Drainage Ordinance requires retention ponds", "supports": True}],
+-                "sources": [{"id": "D-TX", "title": "Texas Ordinance", "jurisdiction": "Texas"}],
+-            },
+-        )
+-        ctx_diff = _pipe(conn_diff).retrieve("Which drainage policies regulate developments in Kochi?")
+-        assert ctx_diff.retrieval_status == "insufficient_evidence"
+-        assert "geographic_scope_mismatch" in ctx_diff.evidence_coverage["diagnostic_reasons"]
+-
+-        # REL-T25: national policy applicable within municipality
+-        conn_nat = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-NAT",
+-                    "text": "National Disaster Management Authority policy mandates municipal stormwater planning across Indian cities.",
+-                    "page_number": 8,
+-                    "document_id": "D-NAT",
+-                    "source_path": "NDMA.pdf",
+-                    "score": 0.83,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "NDMA mandates municipal stormwater planning.", "source_chunk_id": "C-NAT"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-NAT", "text": "National Disaster Management Authority policy mandates municipal stormwater planning", "supports": True}],
+-                "sources": [{"id": "D-NAT", "title": "NDMA Policy", "jurisdiction": "India (National)"}],
+-            },
+-        )
+-        assert _pipe(conn_nat).retrieve("Which disaster policies regulate stormwater planning in Kochi?").retrieval_status == "success"
+-
+-        # REL-T26: policy obligation without project approval
+-        conn_pol_only = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-EIA",
+-                    "text": "CRZ guidelines mandate environmental clearance prior to major canal dredging works.",
+-                    "page_number": 4,
+-                    "document_id": "D-EIA",
+-                    "source_path": "CRZ_EIA.pdf",
+-                    "score": 0.84,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "CRZ requires environmental clearance.", "source_chunk_id": "C-EIA"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-EIA", "text": "CRZ guidelines mandate environmental clearance", "supports": True}],
+-                "sources": [{"id": "D-EIA", "title": "CRZ Guidelines", "jurisdiction": "India (National)"}],
+-            },
+-        )
+-        ctx_pol = _pipe(conn_pol_only).retrieve("Has approval been granted for the canal project under CRZ policy?")
+-        assert ctx_pol.retrieval_status == "insufficient_evidence"
+-        assert "policy_obligation_does_not_establish_project_approval" in ctx_pol.evidence_coverage["diagnostic_reasons"]
+-
+-        # REL-T27: unknown policy applicability (missing jurisdiction & vague generic text)
+-        conn_unk_pol = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-UNK",
+-                    "text": "Section 4 outlines administrative permitting procedures for public works.",
+-                    "page_number": 1,
+-                    "document_id": "D-UNK",
+-                    "source_path": "UnknownPolicy.pdf",
+-                    "score": 0.81,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Section 4 outlines permitting.", "source_chunk_id": "C-UNK"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-UNK", "text": "Section 4 outlines administrative permitting", "supports": True}],
+-                "sources": [{"id": "D-UNK", "title": "Permitting Memo"}],
+-            },
+-        )
+-        ctx_unk = _pipe(conn_unk_pol).retrieve("Which policy rules regulate this permit?")
+-        assert ctx_unk.retrieval_status == "insufficient_evidence"
+-        assert "unknown_policy_applicability" in ctx_unk.evidence_coverage["diagnostic_reasons"]
+-
+-
+-class TestGroupECoverageAndIntegrity:
+-    def test_rel_t28_t29_complete_and_partial_multipart_coverage(self) -> None:
+-        query = "What is the condition of storm drains in Ernakulam and what budget is approved for repairs?"
+-        # Partial: infra covered, financial missing
+-        conn_partial = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-INF",
+-                    "text": "Inspection shows storm drains in Ernakulam suffer severe silt blockage.",
+-                    "page_number": 5,
+-                    "document_id": "D-INF",
+-                    "source_path": "Survey.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [{"id": "E-DRAIN", "name": "storm drains", "source_chunk_id": "C-INF"}],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-I", "statement": "Ernakulam storm drains have silt blockage.", "source_chunk_id": "C-INF"}],
+-                "evidence": [{"id": "EV-I", "claim_id": "CLM-I", "chunk_id": "C-INF", "text": "storm drains in Ernakulam suffer severe silt blockage", "supports": True}],
+-                "sources": [{"id": "D-INF", "title": "Survey", "jurisdiction": "Ernakulam"}],
+-            },
+-        )
+-        ctx_p = _pipe(conn_partial).retrieve(query)
+-        assert ctx_p.retrieval_status == "insufficient_evidence"
+-        assert ctx_p.evidence_coverage["coverage_status"] == "partial"
+-        assert "EV-I" in ctx_p.evidence_coverage["applicable_evidence_ids"]
+-        assert "financial_scope:approved_allocation" in ctx_p.evidence_coverage["missing_requirements"]
+-
+-        # Complete: both infra condition AND approved budget covered
+-        conn_full = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-INF",
+-                    "text": "Inspection shows storm drains in Ernakulam suffer severe silt blockage.",
+-                    "page_number": 5,
+-                    "document_id": "D-INF",
+-                    "source_path": "Survey.pdf",
+-                    "score": 0.86,
+-                },
+-                {
+-                    "chunk_id": "C-FIN",
+-                    "text": "Ernakulam approved Rs 8 crore budget for storm drain repair and desilting.",
+-                    "page_number": 2,
+-                    "document_id": "D-FIN",
+-                    "source_path": "Budget.pdf",
+-                    "score": 0.84,
+-                },
+-            ],
+-            context_row={
+-                "entities": [{"id": "E-DRAIN", "name": "storm drains", "source_chunk_id": "C-INF"}],
+-                "relationships": [],
+-                "claims": [
+-                    {"id": "CLM-I", "statement": "Ernakulam storm drains have silt blockage.", "source_chunk_id": "C-INF"},
+-                    {"id": "CLM-F", "statement": "Ernakulam approved Rs 8 crore for repair.", "source_chunk_id": "C-FIN"},
+-                ],
+-                "evidence": [
+-                    {"id": "EV-I", "claim_id": "CLM-I", "chunk_id": "C-INF", "text": "storm drains in Ernakulam suffer severe silt blockage", "supports": True},
+-                    {"id": "EV-F", "claim_id": "CLM-F", "chunk_id": "C-FIN", "text": "Ernakulam approved Rs 8 crore budget for storm drain repair", "supports": True},
+-                ],
+-                "sources": [{"id": "D-INF", "title": "Survey", "jurisdiction": "Ernakulam"}, {"id": "D-FIN", "title": "Budget", "jurisdiction": "Ernakulam"}],
+-            },
+-        )
+-        ctx_f = _pipe(conn_full).retrieve(query)
+-        assert ctx_f.retrieval_status == "success"
+-        assert set(ctx_f.evidence_coverage["applicable_evidence_ids"]) == {"EV-I", "EV-F"}
+-
+-    def test_rel_t30_text_only_evidence_usable_without_graph_claims(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-TXT",
+-                    "text": "Detention basins temporarily store peak urban stormwater runoff and release water slowly into drains.",
+-                    "page_number": 8,
+-                    "document_id": "D-T",
+-                    "source_path": "Guide.pdf",
+-                    "score": 0.83,
+-                }
+-            ],
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-TXT",
+-                    "text": "Detention basins temporarily store peak urban stormwater runoff and release water slowly into drains.",
+-                    "page_number": 8,
+-                    "document_id": "D-T",
+-                    "source_path": "Guide.pdf",
+-                    "score": 2.2,
+-                }
+-            ],
+-            context_row=None,
+-        )
+-        ctx = _pipe(conn).retrieve("How do detention basins reduce peak urban stormwater runoff?")
+-        assert ctx.retrieval_status == "success"
+-        assert ctx.evidence_coverage["evidence_basis"] == "chunk_text_only"
+-        assert "C-TXT" in ctx.evidence_coverage["applicable_chunk_ids"]
+-
+-    def test_rel_t31_t32_t33_multievidence_conflicts_and_missing_nonessential_metadata(self) -> None:
+-        # REL-T31 & T32 & T33 combined: 2 documents with conflicting amounts & polarity, source missing publication_date
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-A",
+-                    "text": "Kochi Perandoor canal drainage approved Rs 42 crore allocation in civic budget.",
+-                    "page_number": 2,
+-                    "document_id": "D-A",
+-                    "source_path": "DocA.pdf",
+-                    "score": 0.88,
+-                },
+-                {
+-                    "chunk_id": "C-B",
+-                    "text": "Audit annex notes Kochi Perandoor canal drainage sanctioned Rs 15 crore allocation instead.",
+-                    "page_number": 5,
+-                    "document_id": "D-B",
+-                    "source_path": "DocB.pdf",
+-                    "score": 0.86,
+-                },
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-M", "statement": "Kochi Perandoor canal drainage budget allocation record.", "source_chunk_id": "C-A"}],
+-                "evidence": [
+-                    {"id": "EV-1", "claim_id": "CLM-M", "chunk_id": "C-A", "text": "Kochi Perandoor canal drainage approved Rs 42 crore allocation", "supports": True},
+-                    {"id": "EV-2", "claim_id": "CLM-M", "chunk_id": "C-B", "text": "Kochi Perandoor canal drainage sanctioned Rs 15 crore allocation", "supports": False},
+-                ],
+-                "claim_evidence_links": [
+-                    {"claim_id": "CLM-M", "evidence_id": "EV-1"},
+-                    {"claim_id": "CLM-M", "evidence_id": "EV-2"},
+-                ],
+-                "sources": [{"id": "D-A", "title": "DocA"}, {"id": "D-B", "title": "DocB"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-        # Both conflicting records preserved per R1.1; R1.3 flags conflict explicitly without majority voting
+-        assert [e["id"] for e in ctx.evidence] == ["EV-1", "EV-2"]
+-        assert ctx.evidence_coverage["potential_conflict_detected"] is True
+-        assert ctx.evidence_coverage["coverage_status"] == "conflicting_evidence"
+-
+-    def test_rel_t34_budget_limited_context_excludes_omitted_from_coverage(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-INFRA",
+-                    "text": "Kochi Perandoor canal drains require desilting along 4 km.",
+-                    "page_number": 1,
+-                    "document_id": "D-1",
+-                    "source_path": "D1.pdf",
+-                    "score": 0.92,
+-                },
+-                {
+-                    "chunk_id": "C-BUD",
+-                    "text": "Fiscal annex notes Rs 42 crore allocation.",
+-                    "page_number": 2,
+-                    "document_id": "D-2",
+-                    "source_path": "D2.pdf",
+-                    "score": 0.72,
+-                },
+-            ],
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-INFRA",
+-                    "text": "Kochi Perandoor canal drains require desilting along 4 km.",
+-                    "page_number": 1,
+-                    "document_id": "D-1",
+-                    "source_path": "D1.pdf",
+-                    "score": 3.5,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [
+-                    {"id": "CLM-1", "statement": "Kochi Perandoor canal drainage requires desilting.", "source_chunk_id": "C-INFRA"},
+-                    {"id": "CLM-2", "statement": "Fiscal annex item.", "source_chunk_id": "C-BUD"},
+-                ],
+-                "evidence": [
+-                    {"id": "EV-1", "claim_id": "CLM-1", "chunk_id": "C-INFRA", "text": "Kochi Perandoor canal drains require desilting", "supports": True},
+-                    {"id": "EV-2", "claim_id": "CLM-2", "chunk_id": "C-BUD", "text": "Kochi approved Rs 42 crore for Perandoor canal drainage", "supports": True},
+-                ],
+-                "sources": [{"id": "D-1", "title": "D1", "jurisdiction": "Kochi"}, {"id": "D-2", "title": "D2", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        # Budget limits retain EV-1 only and omit EV-2
+-        ctx = _pipe(conn, context_max_evidence=1, context_max_claims=1).retrieve(
+-            "What budget allocations are approved for Kochi Perandoor canal drainage?"
+-        )
+-        assert ctx.context_metadata["evidence_truncated"] is True
+-        assert ctx.context_metadata["omitted_evidence_ids"] == ["EV-2"]
+-        assert "EV-2" not in ctx.evidence_coverage["applicable_evidence_ids"]
+-        assert "evidence_omitted_under_context_limits" in ctx.evidence_coverage["diagnostic_reasons"]
+-
+-    def test_rel_t35_quarantined_evidence_identity_conflict_not_counted(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-Q",
+-                    "text": "Kochi flood preparedness notice.",
+-                    "page_number": 1,
+-                    "document_id": "D-Q",
+-                    "source_path": "DQ.pdf",
+-                    "score": 0.85,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-Q", "statement": "Quarantined budget claim.", "source_chunk_id": "C-Q"}],
+-                "evidence": [
+-                    {"id": "EV-CONF", "claim_id": "CLM-Q", "chunk_id": "C-Q", "document_id": "D-1", "text": "Kochi approved Rs 42 crore.", "supports": True},
+-                    {"id": "EV-CONF", "claim_id": "CLM-Q", "chunk_id": "C-Q", "document_id": "D-2", "text": "Tampered contradictory string.", "supports": False},
+-                ],
+-                "sources": [{"id": "D-Q", "title": "DQ", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-        assert ctx.context_metadata["conflicting_evidence_ids"] == ["EV-CONF"]
+-        assert "EV-CONF" not in ctx.evidence_coverage["applicable_evidence_ids"]
+-        assert "evidence_identity_conflict_quarantined" in ctx.evidence_coverage["diagnostic_reasons"]
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-
+-
+-class TestGroupFRuntimeIntegrationAndDeterminism:
+-    def test_rel_t36_t37_t38_empty_degraded_and_db_unavailable(self) -> None:
+-        # REL-T36: empty successful
+-        empty_ctx = _pipe(_IsoConn()).retrieve("flash floods")
+-        assert empty_ctx.retrieval_status == "no_relevant_context"
+-        assert empty_ctx.evidence_coverage["coverage_status"] == "no_relevant_candidates"
+-
+-        # REL-T37: one unavailable component, other channel succeeds
+-        deg_conn = _IsoConn(
+-            fail_vector=True,
+-            keyword_rows=[
+-                {
+-                    "chunk_id": "C-KW",
+-                    "text": "Storm drains prevent flash floods.",
+-                    "page_number": 4,
+-                    "document_id": "D1",
+-                    "source_path": "F.pdf",
+-                    "score": 2.0,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Storm drains prevent flash floods.", "source_chunk_id": "C-KW"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-KW", "text": "Storm drains prevent flash floods.", "supports": True}],
+-                "sources": [{"id": "D1", "title": "F"}],
+-            },
+-        )
+-        deg_ctx = _pipe(deg_conn).retrieve("storm drains flash floods")
+-        assert deg_ctx.retrieval_status == "success"
+-        assert deg_ctx.evidence_coverage["component_degraded"] is True
+-
+-        # REL-T38: DB unavailable
+-        down_ctx = _pipe(_IsoConn(fail_all_db=True)).retrieve("flash floods")
+-        assert down_ctx.retrieval_status == "database_unavailable"
+-        assert down_ctx.evidence_coverage["coverage_status"] == "unavailable_database"
+-
+-    def test_rel_t39_deterministic_assessment_under_permutations(self) -> None:
+-        ev_items = [
+-            {"id": "E1", "claim_id": "C1", "chunk_id": "C-1", "text": "Kochi approved Rs 42 crore allocation for Perandoor canal drainage.", "supports": True},
+-            {"id": "E2", "claim_id": "C1", "chunk_id": "C-1", "text": "Perandoor canal drainage capacity study.", "supports": True},
+-        ]
+-        sigs = []
+-        for perm in permutations(ev_items):
+-            conn = _IsoConn(
+-                vector_rows=[
+-                    {
+-                        "chunk_id": "C-1",
+-                        "text": "Kochi approved Rs 42 crore allocation for Perandoor canal drainage. Perandoor canal drainage capacity study.",
+-                        "page_number": 1,
+-                        "document_id": "D1",
+-                        "source_path": "D1.pdf",
+-                        "score": 0.88,
+-                    }
+-                ],
+-                context_row={
+-                    "entities": [],
+-                    "relationships": [],
+-                    "claims": [{"id": "C1", "statement": "Kochi approved Rs 42 crore for Perandoor canal.", "source_chunk_id": "C-1"}],
+-                    "evidence": list(perm),
+-                    "claim_evidence_links": [{"claim_id": "C1", "evidence_id": e["id"]} for e in perm],
+-                    "sources": [{"id": "D1", "title": "Budget", "jurisdiction": "Kochi"}],
+-                },
+-            )
+-            ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-            sigs.append((ctx.retrieval_status, ctx.evidence_coverage["coverage_status"], tuple(ctx.evidence_coverage["applicable_evidence_ids"])))
+-        assert len(set(sigs)) == 1
+-
+-    def test_rel_t40_t41_api_serialization_and_frontend_compatibility(self, monkeypatch: pytest.MonkeyPatch) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "DOC-FLOODS-P10-C0017",
+-                    "text": "Flood insurance from NFIP helps families recover.",
+-                    "page_number": 10,
+-                    "document_id": "DOC-FLOODS",
+-                    "source_path": "Floods.pdf",
+-                    "score": 0.635,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-1", "statement": "Flood insurance helps families.", "source_chunk_id": "DOC-FLOODS-P10-C0017"}],
+-                "evidence": [{"id": "EVD-1", "claim_id": "CLM-1", "chunk_id": "DOC-FLOODS-P10-C0017", "text": "Flood insurance from NFIP helps families", "supports": True}],
+-                "sources": [{"id": "DOC-FLOODS", "title": "Floods", "jurisdiction": "United States"}],
+-            },
+-        )
+-        monkeypatch.setattr(DatabaseLifecycleManager, "startup", lambda self, verify=True: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "get_connection", lambda self: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "health", lambda self, **kw: conn.check_health(**kw))
+-        monkeypatch.setattr(DatabaseLifecycleManager, "shutdown", lambda self: conn.close())
+-
+-        app = create_app(settings=_make_settings(), embedder=_DummyEmbedder())
+-        with TestClient(app) as client:
+-            resp = client.post(
+-                "/api/v1/retrieval/search",
+-                json={"query": "What budget allocations are approved for Kochi Perandoor canal drainage?", "top_k": 5},
+-            )
+-            assert resp.status_code == 200
+-            body = resp.json()
+-            assert body["retrieval_status"] == "insufficient_evidence"
+-            assert body["evidence_coverage"]["contract_version"] == APPLICABILITY_CONTRACT_VERSION
+-            assert body["score_calibration"] == "uncalibrated_heuristic_fusion"
+-
+-        ts_text = pathlib.Path(r"D:\Project_new\Project\frontend\src\types\oracleApi.ts").read_text(encoding="utf-8")
+-        for req_key in ("retrieval_status", "chunks", "evidence", "claims", "warnings", "limitations", "score_calibration"):
+-            assert req_key in ts_text
+-
+-    def test_rel_t42_r1_1_and_r1_2_preservation(self) -> None:
+-        from tests.test_iss006_multi_evidence import TestISS006MultiEvidenceScenarios
+-        from tests.test_iss007a_scoring import TestISS007AScoringAndNormalization
+-
+-        TestISS006MultiEvidenceScenarios().test_evid_t05_evidence_from_multiple_documents()
+-        TestISS007AScoringAndNormalization().test_fuse_t38_independent_numerical_reference_calculation()
+-
+-    def test_rel_t43_t44_counterfactual_unseen_city_and_paraphrases(self) -> None:
+-        # Counterfactual swap holding unseen city query fixed: inadequate -> applicable -> inadequate
+-        query = "What funding has been sanctioned for Madurai Vaigai canal dredging?"
+-        paraphrase = "Are approved budget funds allocated for Madurai Vaigai canal dredging?"
+-
+-        bad_conn = _IsoConn(
+-            vector_rows=[{"chunk_id": "C-BAD", "text": "National flood awareness brochures explain emergency kits.", "page_number": 1, "document_id": "D1", "source_path": "B.pdf", "score": 0.72}],
+-            context_row={"entities": [], "relationships": [], "claims": [{"id": "C1", "statement": "Brochure explains emergency kits.", "source_chunk_id": "C-BAD"}], "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-BAD", "text": "National flood awareness brochures explain emergency kits.", "supports": True}], "sources": [{"id": "D1", "title": "Brochure", "jurisdiction": "United States"}]},
+-        )
+-        good_conn = _IsoConn(
+-            vector_rows=[{"chunk_id": "C-GOOD", "text": "Madurai Corporation sanctioned Rs 14 crore budget allocation for Vaigai canal dredging.", "page_number": 2, "document_id": "D2", "source_path": "M.pdf", "score": 0.87}],
+-            context_row={"entities": [], "relationships": [], "claims": [{"id": "C1", "statement": "Madurai sanctioned Rs 14 crore for Vaigai canal dredging.", "source_chunk_id": "C-GOOD"}], "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-GOOD", "text": "Madurai Corporation sanctioned Rs 14 crore budget allocation for Vaigai canal dredging", "supports": True}], "sources": [{"id": "D2", "title": "Madurai Budget", "jurisdiction": "Madurai"}]},
+-        )
+-        for q in (query, paraphrase):
+-            assert _pipe(bad_conn).retrieve(q).retrieval_status == "insufficient_evidence"
+-            assert _pipe(good_conn).retrieve(q).retrieval_status == "success"
+-            assert _pipe(bad_conn).retrieve(q).retrieval_status == "insufficient_evidence"
+-
+-    def test_rel_t45_adversarial_cooccurrence_and_epistemic_limits(self) -> None:
+-        conn = _IsoConn(
+-            vector_rows=[
+-                {
+-                    "chunk_id": "C-ADV",
+-                    "text": (
+-                        "Although Kochi and Perandoor canal appear in this storm notice annex, "
+-                        "no approved budget allocation exists for any canal drainage project. "
+-                        "Separate municipal road paving received Rs 5 crore."
+-                    ),
+-                    "page_number": 9,
+-                    "document_id": "D-ADV",
+-                    "source_path": "Adversarial.pdf",
+-                    "score": 0.86,
+-                }
+-            ],
+-            context_row={
+-                "entities": [],
+-                "relationships": [],
+-                "claims": [{"id": "C1", "statement": "Storm notice mentions Kochi Perandoor canal without approved budget.", "source_chunk_id": "C-ADV"}],
+-                "evidence": [{"id": "E1", "claim_id": "C1", "chunk_id": "C-ADV", "text": "no approved budget allocation exists for any canal drainage project", "supports": True}],
+-                "sources": [{"id": "D-ADV", "title": "Storm Notice", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        ctx = _pipe(conn).retrieve("What budget allocations are approved for Kochi Perandoor canal drainage?")
+-        assert ctx.retrieval_status == "insufficient_evidence"
+-        # Epistemic limits must explicitly disclaim semantic entailment & calibrated probability
+-        joined_limits = " ".join(ctx.evidence_coverage["epistemic_limitations"]).lower()
+-        assert "semantic entailment" in joined_limits
+-        assert "calibrated probabilities" in joined_limits
+-
+-
+-def evaluate_controlled_fp_fn() -> dict[str, Any]:
+-    """Run controlled FP/FN evaluation suite with separate ground-truth expectations."""
+-    cases = [
+-        # (case_id, expected_status, query, vector_text, source_meta, claims, evidence)
+-        ("EVAL-01-FP-FEMA", "insufficient_evidence", "What budget allocations are approved for Kochi Perandoor canal drainage?", "Flood insurance from NFIP helps families recover.", {"id": "D1", "title": "Floods", "jurisdiction": "United States"}, [{"id": "C1", "statement": "NFIP aid", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "NFIP helps families", "supports": True}]),
+-        ("EVAL-02-FP-PROP", "insufficient_evidence", "What budget is approved for Surat Tapi embankment?", "The draft recommends proposed Rs 30 crore for Surat Tapi embankment.", {"id": "D2", "title": "Draft", "jurisdiction": "Surat"}, [{"id": "C1", "statement": "Draft recommends Rs 30 crore.", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "proposed Rs 30 crore for Surat Tapi embankment", "supports": True}]),
+-        ("EVAL-03-FP-EST", "insufficient_evidence", "Has funding been approved for Coimbatore Noyyal canal?", "Estimated cost of Coimbatore Noyyal canal is Rs 11 crore.", {"id": "D3", "title": "DPR", "jurisdiction": "Coimbatore"}, [{"id": "C1", "statement": "Estimate Rs 11 crore", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "Estimated cost of Coimbatore Noyyal canal", "supports": True}]),
+-        ("EVAL-04-FP-HIST", "insufficient_evidence", "What drainage allocation was approved for Kochi in FY 2025-26?", "In FY 2019-20, Kochi approved Rs 7 crore for Perandoor canal.", {"id": "D4", "title": "Old", "jurisdiction": "Kochi", "publication_date": "2019-05-01"}, [{"id": "C1", "statement": "FY 2019-20 Rs 7 crore", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "In FY 2019-20, Kochi approved Rs 7 crore", "supports": True}]),
+-        ("EVAL-05-FP-OTHER-PROJ", "insufficient_evidence", "What budget is approved for Kochi Perandoor canal?", "Kochi approved Rs 25 crore for Vyttila mobility hub.", {"id": "D5", "title": "Hub", "jurisdiction": "Kochi"}, [{"id": "C1", "statement": "Vyttila Rs 25 crore", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "Kochi approved Rs 25 crore for Vyttila mobility hub", "supports": True}]),
+-        ("EVAL-06-FP-POL-ONLY", "insufficient_evidence", "Has project clearance been approved under CRZ policy?", "CRZ guidelines regulate coastal construction setbacks.", {"id": "D6", "title": "CRZ", "jurisdiction": "India"}, [{"id": "C1", "statement": "CRZ setbacks", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "CRZ guidelines regulate coastal setbacks", "supports": True}]),
+-        ("EVAL-07-FN-GEN", "success", "How do permeable pavements reduce urban flooding?", "Permeable pavements absorb stormwater runoff and reduce surface ponding.", {"id": "D7", "title": "Guide"}, [{"id": "C1", "statement": "Permeable pavements absorb runoff", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "Permeable pavements absorb stormwater runoff", "supports": True}]),
+-        ("EVAL-08-FN-NAT", "success", "What flood preparedness guidelines apply in Kochi?", "NDMA national guidelines advise early warning and drain cleaning across municipalities.", {"id": "D8", "title": "NDMA", "jurisdiction": "India (National)"}, [{"id": "C1", "statement": "NDMA guidelines", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "NDMA national guidelines advise drain cleaning", "supports": True}]),
+-        ("EVAL-09-FN-TEXTONLY", "success", "How do floodwalls protect substations?", "Reinforced floodwalls keep surge water outside electrical substations.", {"id": "D9", "title": "Tech"}, [], []),
+-        ("EVAL-10-FN-POS", "success", "What funding is approved for Patna Kankarbagh drainage?", "Patna Municipal Corporation sanctioned Rs 31 crore budget for Kankarbagh drainage.", {"id": "D10", "title": "Patna", "jurisdiction": "Patna"}, [{"id": "C1", "statement": "Patna sanctioned Rs 31 crore for Kankarbagh drainage.", "source_chunk_id": "K1"}], [{"id": "E1", "claim_id": "C1", "chunk_id": "K1", "text": "Patna Municipal Corporation sanctioned Rs 31 crore budget for Kankarbagh drainage.", "supports": True}]),
+-    ]
+-
+-    fp = 0
+-    fn = 0
+-    correct = 0
+-    details = []
+-    for cid, expected, q, text, smeta, cls, evs in cases:
+-        conn = _IsoConn(
+-            vector_rows=[{"chunk_id": "K1", "text": text, "page_number": 1, "document_id": smeta["id"], "source_path": "Eval.pdf", "score": 0.84}],
+-            context_row={"entities": [], "relationships": [], "claims": cls, "evidence": evs, "sources": [smeta]} if cls else None,
+-        )
+-        ctx = _pipe(conn).retrieve(q)
+-        actual = ctx.retrieval_status
+-        ok = actual == expected
+-        if ok:
+-            correct += 1
+-        elif expected == "insufficient_evidence" and actual == "success":
+-            fp += 1
+-        elif expected == "success" and actual != "success":
+-            fn += 1
+-        details.append({"case_id": cid, "expected": expected, "actual": actual, "correct": ok})
+-
+-    return {"total": len(cases), "correct": correct, "false_positives": fp, "false_negatives": fn, "details": details}
+-
+-
+-def test_controlled_fp_fn_evaluation_zero_errors() -> None:
+-    report = evaluate_controlled_fp_fn()
+-    assert report["total"] == 10
+-    assert report["false_positives"] == 0
+-    assert report["false_negatives"] == 0
+-    assert report["correct"] == 10

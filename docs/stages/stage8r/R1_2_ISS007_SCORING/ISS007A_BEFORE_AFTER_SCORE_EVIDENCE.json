@@ -1,0 +1,1075 @@
+{
+  "issue_id": "ISS-007A",
+  "stage": "R1.2",
+  "generated_at_utc": "2026-12-10T09:45:13.900853+00:00",
+  "weights": {
+    "vector": 0.5,
+    "keyword": 0.2,
+    "graph": 0.3
+  },
+  "thresholds": {
+    "vector_score_threshold": 0.62,
+    "keyword_score_threshold": 0.6,
+    "applied_stage": "pre_fusion_raw_score"
+  },
+  "scenario_comparisons": {
+    "weak_singleton": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.01,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.01,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.01,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.005,
+          "independent_ref": {
+            "vector_norm": 0.01,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.005,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "strong_singleton": {
+      "before": [
+        {
+          "chunk_id": "C2",
+          "vector_score_raw": 0.95,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C2",
+          "rank": 1,
+          "vector_score_raw": 0.95,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.95,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.475,
+          "independent_ref": {
+            "vector_norm": 0.95,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.475,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "weak_homogeneous": {
+      "before": [
+        {
+          "chunk_id": "C3",
+          "vector_score_raw": 0.15,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C4",
+          "vector_score_raw": 0.15,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C3",
+          "rank": 1,
+          "vector_score_raw": 0.15,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.15,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.075,
+          "independent_ref": {
+            "vector_norm": 0.15,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.075,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C4",
+          "rank": 2,
+          "vector_score_raw": 0.15,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.15,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.075,
+          "independent_ref": {
+            "vector_norm": 0.15,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.075,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "strong_homogeneous": {
+      "before": [
+        {
+          "chunk_id": "C5",
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C6",
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C5",
+          "rank": 1,
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.9,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.45,
+          "independent_ref": {
+            "vector_norm": 0.9,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.45,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C6",
+          "rank": 2,
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.9,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.45,
+          "independent_ref": {
+            "vector_norm": 0.9,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.45,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "heterogeneous_vector": {
+      "before": [
+        {
+          "chunk_id": "C3",
+          "vector_score_raw": 0.92,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C2",
+          "vector_score_raw": 0.65,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.625,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.3125,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.2,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.0,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C3",
+          "rank": 1,
+          "vector_score_raw": 0.92,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.92,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.46,
+          "independent_ref": {
+            "vector_norm": 0.92,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.46,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C2",
+          "rank": 2,
+          "vector_score_raw": 0.65,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.65,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.325,
+          "independent_ref": {
+            "vector_norm": 0.65,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.325,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C1",
+          "rank": 3,
+          "vector_score_raw": 0.2,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.2,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.1,
+          "independent_ref": {
+            "vector_norm": 0.2,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.1,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "keyword_only_singleton": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 2.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 1.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.2,
+          "retrieval_sources": [
+            "keyword"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 2.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.6666666666666666,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.13333333333333333,
+          "independent_ref": {
+            "vector_norm": 0.0,
+            "keyword_norm": 0.6666666666666666,
+            "graph_norm": 0.0,
+            "final_score": 0.13333333333333333,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "keyword"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "graph_only_singleton": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 1.5,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 1.0,
+          "final_score": 0.3,
+          "retrieval_sources": [
+            "graph"
+          ],
+          "entity_ids": [
+            "ENT-1"
+          ]
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 1.5,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.6,
+          "final_score": 0.18,
+          "independent_ref": {
+            "vector_norm": 0.0,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.6,
+            "final_score": 0.18,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "graph"
+          ],
+          "entity_ids": [
+            "ENT-1"
+          ]
+        }
+      ]
+    },
+    "multi_channel_single": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.8,
+          "keyword_score_raw": 2.0,
+          "graph_score_raw": 1.5,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 1.0,
+          "graph_score_normalized": 1.0,
+          "final_score": 1.0,
+          "retrieval_sources": [
+            "graph",
+            "keyword",
+            "vector"
+          ],
+          "entity_ids": [
+            "ENT-1"
+          ]
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.8,
+          "keyword_score_raw": 2.0,
+          "graph_score_raw": 1.5,
+          "vector_score_normalized": 0.8,
+          "keyword_score_normalized": 0.6666666666666666,
+          "graph_score_normalized": 0.6,
+          "final_score": 0.7133333333333334,
+          "independent_ref": {
+            "vector_norm": 0.8,
+            "keyword_norm": 0.6666666666666666,
+            "graph_norm": 0.6,
+            "final_score": 0.7133333333333334,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "graph",
+            "keyword",
+            "vector"
+          ],
+          "entity_ids": [
+            "ENT-1"
+          ]
+        }
+      ]
+    },
+    "multi_channel_two": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.8,
+          "keyword_score_raw": 0.5,
+          "graph_score_raw": 1.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 1.0,
+          "final_score": 0.8,
+          "retrieval_sources": [
+            "graph",
+            "keyword",
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C2",
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 0.9,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 1.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.2,
+          "retrieval_sources": [
+            "keyword"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.8,
+          "keyword_score_raw": 0.5,
+          "graph_score_raw": 1.0,
+          "vector_score_normalized": 0.8,
+          "keyword_score_normalized": 0.3333333333333333,
+          "graph_score_normalized": 0.5,
+          "final_score": 0.6166666666666667,
+          "independent_ref": {
+            "vector_norm": 0.8,
+            "keyword_norm": 0.3333333333333333,
+            "graph_norm": 0.5,
+            "final_score": 0.6166666666666667,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "graph",
+            "keyword",
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C2",
+          "rank": 2,
+          "vector_score_raw": 0.0,
+          "keyword_score_raw": 0.9,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.4736842105263158,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.09473684210526317,
+          "independent_ref": {
+            "vector_norm": 0.0,
+            "keyword_norm": 0.4736842105263158,
+            "graph_norm": 0.0,
+            "final_score": 0.09473684210526317,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "keyword"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "duplicate_in_channel_low_first": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.9,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.45,
+          "independent_ref": {
+            "vector_norm": 0.9,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.45,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "duplicate_in_channel_high_first": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.4,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.0,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.9,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.9,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.45,
+          "independent_ref": {
+            "vector_norm": 0.9,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.45,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "empty_channels": {
+      "before": [],
+      "after": []
+    },
+    "candidate_set_solo": {
+      "before": [
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.75,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C1",
+          "rank": 1,
+          "vector_score_raw": 0.75,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.75,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.375,
+          "independent_ref": {
+            "vector_norm": 0.75,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.375,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    },
+    "candidate_set_with_competitor": {
+      "before": [
+        {
+          "chunk_id": "C2",
+          "vector_score_raw": 0.95,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C1",
+          "vector_score_raw": 0.75,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.0,
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ],
+      "after": [
+        {
+          "chunk_id": "C2",
+          "rank": 1,
+          "vector_score_raw": 0.95,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.95,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.475,
+          "independent_ref": {
+            "vector_norm": 0.95,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.475,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        },
+        {
+          "chunk_id": "C1",
+          "rank": 2,
+          "vector_score_raw": 0.75,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.75,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.375,
+          "independent_ref": {
+            "vector_norm": 0.75,
+            "keyword_norm": 0.0,
+            "graph_norm": 0.0,
+            "final_score": 0.375,
+            "abs_diff_final": 0.0
+          },
+          "retrieval_sources": [
+            "vector"
+          ],
+          "entity_ids": []
+        }
+      ]
+    }
+  },
+  "historical_unsupported_query_isolated_fixture": {
+    "before": {
+      "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+      "retrieval_status": "success",
+      "score_calibration": "uncalibrated_heuristic_fusion",
+      "chunks": [
+        {
+          "chunk_id": "DOC-FLOODS-P10-C0017",
+          "vector_score_raw": 0.635,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ]
+        }
+      ],
+      "warnings": [],
+      "limitations": [
+        "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+        "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+      ]
+    },
+    "after": {
+      "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+      "retrieval_status": "success",
+      "score_calibration": "uncalibrated_heuristic_fusion",
+      "scoring_metadata": {
+        "scoring_contract_version": "r1.2_bounded_channel_fusion_v1",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "is_calibrated_probability": false,
+        "weighting_mode": "fixed_configured_weights_no_redistribution",
+        "weights": {
+          "vector": 0.5,
+          "keyword": 0.2,
+          "graph": 0.3
+        },
+        "channel_transforms": {
+          "vector": {
+            "raw_domain": [
+              0.0,
+              1.0
+            ],
+            "transform": "bounded_identity",
+            "formula": "clamp(raw, 0.0, 1.0)",
+            "normalized_domain": [
+              0.0,
+              1.0
+            ]
+          },
+          "keyword": {
+            "raw_domain": "[0.0, +inf)",
+            "transform": "rational_saturation",
+            "formula": "raw / (1.0 + raw)",
+            "normalized_domain": "[0.0, 1.0)"
+          },
+          "graph": {
+            "raw_domain": "[0.0, +inf)",
+            "transform": "rational_saturation",
+            "formula": "raw / (1.0 + raw)",
+            "normalized_domain": "[0.0, 1.0)"
+          }
+        },
+        "threshold_application": "pre_fusion_raw_score",
+        "within_channel_deduplication": "max_valid_raw_score_per_chunk_id",
+        "tie_breaker": [
+          "-final_score",
+          "-vector_score_raw",
+          "-graph_score_raw",
+          "-keyword_score_raw",
+          "chunk_id"
+        ],
+        "invalid_scores_filtered": 0
+      },
+      "chunks": [
+        {
+          "chunk_id": "DOC-FLOODS-P10-C0017",
+          "vector_score_raw": 0.635,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 0.635,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.3175,
+          "retrieval_sources": [
+            "vector"
+          ]
+        }
+      ],
+      "warnings": [],
+      "limitations": [
+        "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+        "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates)."
+      ]
+    }
+  },
+  "live_auradb_d6cee752_readonly_diagnostic": {
+    "before": {
+      "live_executed": true,
+      "database": "d6cee752",
+      "retrieval_status": "success",
+      "score_calibration": "uncalibrated_heuristic_fusion",
+      "chunks": [
+        {
+          "chunk_id": "DOC-47556119c8318226-P10-C0017",
+          "document_id": "DOC-47556119c8318226",
+          "page_number": 10,
+          "source_title": "Floods",
+          "vector_score_raw": 0.6349973678588867,
+          "keyword_score_raw": 0.0,
+          "graph_score_raw": 0.0,
+          "vector_score_normalized": 1.0,
+          "keyword_score_normalized": 0.0,
+          "graph_score_normalized": 0.0,
+          "final_score": 0.5,
+          "retrieval_sources": [
+            "vector"
+          ]
+        }
+      ],
+      "matched_entities": [],
+      "warnings": [],
+      "claims_count": 2,
+      "evidence_count": 2
+    },
+    "after": {
+      "live_executed": true,
+      "database": "d6cee752",
+      "historical_unsupported_query": {
+        "query": "What budget allocations are approved for Kochi Perandoor canal drainage?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "scoring_metadata": {
+          "scoring_contract_version": "r1.2_bounded_channel_fusion_v1",
+          "score_calibration": "uncalibrated_heuristic_fusion",
+          "is_calibrated_probability": false,
+          "weighting_mode": "fixed_configured_weights_no_redistribution",
+          "weights": {
+            "vector": 0.5,
+            "keyword": 0.2,
+            "graph": 0.3
+          },
+          "channel_transforms": {
+            "vector": {
+              "raw_domain": [
+                0.0,
+                1.0
+              ],
+              "transform": "bounded_identity",
+              "formula": "clamp(raw, 0.0, 1.0)",
+              "normalized_domain": [
+                0.0,
+                1.0
+              ]
+            },
+            "keyword": {
+              "raw_domain": "[0.0, +inf)",
+              "transform": "rational_saturation",
+              "formula": "raw / (1.0 + raw)",
+              "normalized_domain": "[0.0, 1.0)"
+            },
+            "graph": {
+              "raw_domain": "[0.0, +inf)",
+              "transform": "rational_saturation",
+              "formula": "raw / (1.0 + raw)",
+              "normalized_domain": "[0.0, 1.0)"
+            }
+          },
+          "threshold_application": "pre_fusion_raw_score",
+          "within_channel_deduplication": "max_valid_raw_score_per_chunk_id",
+          "tie_breaker": [
+            "-final_score",
+            "-vector_score_raw",
+            "-graph_score_raw",
+            "-keyword_score_raw",
+            "chunk_id"
+          ],
+          "invalid_scores_filtered": 0
+        },
+        "chunks": [
+          {
+            "chunk_id": "DOC-47556119c8318226-P10-C0017",
+            "document_id": "DOC-47556119c8318226",
+            "page_number": 10,
+            "source_title": "Floods",
+            "vector_score_raw": 0.6349973678588867,
+            "keyword_score_raw": 0.0,
+            "graph_score_raw": 0.0,
+            "vector_score_normalized": 0.6349973678588867,
+            "keyword_score_normalized": 0.0,
+            "graph_score_normalized": 0.0,
+            "final_score": 0.31749868392944336,
+            "retrieval_sources": [
+              "vector"
+            ]
+          }
+        ],
+        "claims_count": 2,
+        "evidence_count": 2
+      },
+      "grounded_flood_query_sample": {
+        "query": "Why do densely populated urban areas and storm drains suffer flash floods?",
+        "retrieval_status": "success",
+        "score_calibration": "uncalibrated_heuristic_fusion",
+        "chunks": [
+          {
+            "chunk_id": "DOC-47556119c8318226-P04-C0006",
+            "vector_score_raw": 0.8401584625244141,
+            "keyword_score_raw": 2.2385306358337402,
+            "graph_score_raw": 1.75,
+            "vector_score_normalized": 0.8401584625244141,
+            "keyword_score_normalized": 0.6912179897465889,
+            "graph_score_normalized": 0.6363636363636364,
+            "final_score": 0.7492319201206157,
+            "retrieval_sources": [
+              "graph",
+              "keyword",
+              "vector"
+            ]
+          },
+          {
+            "chunk_id": "DOC-47556119c8318226-P03-C0004",
+            "vector_score_raw": 0.8364210724830627,
+            "keyword_score_raw": 0.8650895953178406,
+            "graph_score_raw": 0.75,
+            "vector_score_normalized": 0.8364210724830627,
+            "keyword_score_normalized": 0.46383272819149246,
+            "graph_score_normalized": 0.42857142857142855,
+            "final_score": 0.6395485104512584,
+            "retrieval_sources": [
+              "graph",
+              "keyword",
+              "vector"
+            ]
+          },
+          {
+            "chunk_id": "DOC-47556119c8318226-P10-C0017",
+            "vector_score_raw": 0.6808618903160095,
+            "keyword_score_raw": 0.0,
+            "graph_score_raw": 0.75,
+            "vector_score_normalized": 0.6808618903160095,
+            "keyword_score_normalized": 0.0,
+            "graph_score_normalized": 0.42857142857142855,
+            "final_score": 0.4690023737294333,
+            "retrieval_sources": [
+              "graph",
+              "vector"
+            ]
+          }
+        ],
+        "matched_entities": [
+          {
+            "entity_id": "ENT-cf4976816db5",
+            "label": "Risk",
+            "name": "flash floods",
+            "mention_count": 3,
+            "matched_phrase": "flash floods",
+            "ambiguous": false
+          },
+          {
+            "entity_id": "ENT-3852cf4d429e",
+            "label": "Infrastructure",
+            "name": "storm drains",
+            "mention_count": 1,
+            "matched_phrase": "storm drains",
+            "ambiguous": false
+          }
+        ],
+        "claims_count": 6,
+        "evidence_count": 6
+      }
+    }
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "preview_version": "stage8-floods-pdf-coverage-1.0",
+  "human_approved_for_ingestion": false,
+  "policy": "Read-only audit of all 33 Floods.pdf chunks. Separate real historical/US-specific FEMA/NOAA guidance, domain-relevant candidates, and headers/fragments. No automatic ingestion into AuraDB without approval.",
+  "document_id": "DOC-47556119c8318226",
+  "total_pages": 16,
+  "total_chunks": 33,
+  "already_ingested_count": 3,
+  "remaining_chunks_count": 30,
+  "category_counts": {
+    "us_jurisdiction_specific_guidance_requires_review": 18,
+    "relevant_source_grounded_candidate_requires_review": 10,
+    "ingested_stage7_1_verified": 3,
+    "irrelevant_header_or_fragment": 2
+  },
+  "chunks": [
+    {
+      "chunk_id": "DOC-47556119c8318226-P01-C0000",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 1,
+      "chunk_index": 0,
+      "char_length": 183,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "FLOODS THE AWESOME POWER NATIONAL WEATHER SERVICE U.S. DEPARTMENT OF COMMERCE National Oceanic and Atmospheric Administration NOAA\u2019s Nationa"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P02-C0001",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 2,
+      "chunk_index": 1,
+      "char_length": 1180,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Why Should I Be Concerned About Flooding? This preparedness guide explains flood-related hazards and suggests lifesaving actions you can tak"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P02-C0002",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 2,
+      "chunk_index": 2,
+      "char_length": 1066,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "And, after all, he was in his truck, high up off the ground. But then his truck started to float, and before he knew it, his truck was washe"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P02-C0003",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 2,
+      "chunk_index": 3,
+      "char_length": 764,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "Once a river reaches flood stage, the flood severity categories used by the NWS include minor flooding, moderate flooding, and major floodin"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P03-C0004",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 3,
+      "chunk_index": 4,
+      "char_length": 1130,
+      "classification": "ingested_stage7_1_verified",
+      "human_approved": false,
+      "preview": "What Are Flash Floods? A flash flood is a rapid rise of water along a stream or low-lying urban area. Flash flood damage and most fatalities"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P03-C0005",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 3,
+      "chunk_index": 5,
+      "char_length": 328,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Driving into a flooded underpass can quickly put you in five to six feet of water. Many flash floods occur at night when flooded roads are d"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P04-C0006",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 4,
+      "chunk_index": 6,
+      "char_length": 1181,
+      "classification": "ingested_stage7_1_verified",
+      "human_approved": false,
+      "preview": "Flash Flood Risks at Home, Work, or School Since many flash floods occur along small streams, you can determine your risk by knowing your pr"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P04-C0007",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 4,
+      "chunk_index": 7,
+      "char_length": 1178,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "Be aware of any dams upstream of your location. Earthen dams are more easily compromised by heavy rainfall than are concrete structures. Wat"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P04-C0008",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 4,
+      "chunk_index": 8,
+      "char_length": 196,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "FLOODS THE AWESOME POWER 3 Source: National Weather Service 4 5 Photo: Harris County Flood Control District, Houston, Texas Major flooding f"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P05-C0009",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 5,
+      "chunk_index": 9,
+      "char_length": 1100,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "Where You Are Determines Your Flash Flood/Flood Risk Mountains and steep hills produce rapid runoff and quick stream response. Rocks and cla"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P06-C0010",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 6,
+      "chunk_index": 10,
+      "char_length": 623,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "What Are River Floods? A flood is the inundation of a normally dry area caused by an increased water level in an established watercourse. Ri"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P07-C0011",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 7,
+      "chunk_index": 11,
+      "char_length": 1193,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Tropical Cyclones and their Remnants Floods are often produced by hurricanes, tropical storms, and tropical depressions. A tropical cyclone\u2019"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P07-C0012",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 7,
+      "chunk_index": 12,
+      "char_length": 861,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "FLOODS ARE LONG TERM EVENTS AND MAY LAST DAYS, WEEKS, OR LONGER! \u201c50% of deaths associated with tropical cyclones are a result of inland flo"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P08-C0013",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 8,
+      "chunk_index": 13,
+      "char_length": 1166,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Stay Informed Listen to National Oceanic and Atmospheric Administration (NOAA) Weather Radio All Hazards, commercial radio, or television; o"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P08-C0014",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 8,
+      "chunk_index": 14,
+      "char_length": 439,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "According to the National Hydrologic Warning Council report, \u201cUse and Benefits of the National Weather Service River and Flood Forecasts,\u201d A"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P09-C0015",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 9,
+      "chunk_index": 15,
+      "char_length": 1136,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Use NOAA Weather Radio All Hazards! NOAA Weather Radio All Hazards is the best way to receive warnings from the National Weather Service. NO"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P09-C0016",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 9,
+      "chunk_index": 16,
+      "char_length": 788,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "The NOAA Weather Radio All Hazards network has more than 650 transmitters, covering the 50 states, adjacent coastal waters, Puerto Rico, the"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P10-C0017",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 10,
+      "chunk_index": 17,
+      "char_length": 1168,
+      "classification": "ingested_stage7_1_verified",
+      "human_approved": false,
+      "preview": "Community Preparedness Plans After you have developed a personal/family safety plan, find out about your community safety plan. Each communi"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P10-C0018",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 10,
+      "chunk_index": 18,
+      "char_length": 1176,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Your homeowners insurance does not cover flood damage. Everyone has some flood risk and anyone in a participating community is eligible. Don"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P10-C0019",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 10,
+      "chunk_index": 19,
+      "char_length": 241,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "\u2022 Produce and follow the flood emergency plans. Contact your local emergency management agency or local National Weather Service office for "
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P11-C0020",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 11,
+      "chunk_index": 20,
+      "char_length": 1132,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Streamgage Data Saves Lives National Weather Service forecasters rely on a network of almost 10,000 streamgages to monitor the height of riv"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P12-C0021",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 12,
+      "chunk_index": 21,
+      "char_length": 1095,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "What You Can Do Before the Flood... When you receive a Flood Watch: \u2022 A Watch is issued when flooding is possible within the watch area. Whe"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P12-C0022",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 12,
+      "chunk_index": 22,
+      "char_length": 1111,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Start with the Building or Planning Department to review the Flood Insurance Rate Maps, published by the Federal Emergency Management Agency"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P12-C0023",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 12,
+      "chunk_index": 23,
+      "char_length": 194,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "\u2022 Keep a stock of food requiring little cooking and no refrigeration; electric power may be interrupted. \u2022 Keep first-aid supplies and presc"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P13-C0024",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 13,
+      "chunk_index": 24,
+      "char_length": 1197,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "12 DURING A FLOOD WARNING, DON\u2019T DRIVE WHENEVER POSSIBLE! MYTH A 100-year flood occurs only once every 100 years. MYTH Flash floods mainly o"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P13-C0025",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 13,
+      "chunk_index": 25,
+      "char_length": 100,
+      "classification": "irrelevant_header_or_fragment",
+      "human_approved": false,
+      "preview": "FACT Two feet of rushing water can carry away most vehicles including SUVs and pickups. Myth Fact or"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P14-C0026",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 14,
+      "chunk_index": 26,
+      "char_length": 1175,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "What You Can Do During the Flood... When you receive a Flood Warning: \u2022 If advised to evacuate, do so immediately! Families should use only "
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P14-C0027",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 14,
+      "chunk_index": 27,
+      "char_length": 1145,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "\u2022 If the vehicle stalls, leave it immediately and move to higher ground. Rapidly rising water may engulf the vehicle and its occupants, swee"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P14-C0028",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 14,
+      "chunk_index": 28,
+      "char_length": 733,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "\u2022 Report broken utility lines to appropriate authorities. \u2022 Boil drinking water before using. Wells should be pumped out and the water teste"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P15-C0029",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 15,
+      "chunk_index": 29,
+      "char_length": 1199,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Do You Have a Family Disaster Plan? I. Gather Information About Hazards II. Implement Your Plan III. Prepare a Disaster Supplies Kit to Incl"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P15-C0030",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 15,
+      "chunk_index": 30,
+      "char_length": 1150,
+      "classification": "us_jurisdiction_specific_guidance_requires_review",
+      "human_approved": false,
+      "preview": "Assemble a disaster supplies kit with things you will need if you have to evacuate. Store these supplies in sturdy, easy-to-carry containers"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P15-C0031",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 15,
+      "chunk_index": 31,
+      "char_length": 770,
+      "classification": "relevant_source_grounded_candidate_requires_review",
+      "human_approved": false,
+      "preview": "Learn about your community\u2019s methods of warning people and evacuation plans. Ask your insurance agent about flood insurance. Find out what y"
+    },
+    {
+      "chunk_id": "DOC-47556119c8318226-P16-C0032",
+      "document_id": "DOC-47556119c8318226",
+      "page_number": 16,
+      "chunk_index": 32,
+      "char_length": 23,
+      "classification": "irrelevant_header_or_fragment",
+      "human_approved": false,
+      "preview": "ARC 4493 NOAA/PA 200467"
+    }
+  ]
+}

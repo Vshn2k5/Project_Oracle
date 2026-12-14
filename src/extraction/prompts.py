@@ -15,43 +15,104 @@ and ``src/extraction/pipeline.py``.
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+import hashlib
+import json
+from typing import Any, Final, Sequence
+
+from src.extraction.ontology import (
+    ENTITY_TYPES,
+    RELATIONSHIP_COMPATIBILITY_MATRIX,
+    RELATIONSHIP_CONTRACT_VERSION,
+    RELATIONSHIP_TYPES,
+)
 
 PROMPT_VERSION = "oracle-flood-extraction-v3.1"
 
+_NORMAL_ENTITY_GLOSSARY: dict[str, str] = {
+    "Zone": "Zone (ward, city, town, densely populated or flood-prone area; NOT municipal corporations/agencies)",
+    "Risk": "Risk (standing/projected flood hazard: monsoon flooding, flash floods, dam failures; NOT dated WeatherEvent episodes)",
+    "Infrastructure": "Infrastructure (built assets: drains, storm drains, roads, highways, buildings, driveways, parking lots, underpasses, basements, levees, dams, engineered canals)",
+    "Mitigation": "Mitigation (flood-reduction measure)",
+    "Budget": "Budget (explicit monetary amount+currency)",
+    "Policy": "Policy (statutory act/regulation/zoning/building rule/plan; NOT the issuing authority)",
+    "Project": "Project (named/proposed engineering project)",
+}
+_NORMAL_ENTITIES_LINE = "; ".join(_NORMAL_ENTITY_GLOSSARY[t] for t in ENTITY_TYPES)
+_COMPACT_ENTITIES_LINE = "|".join(
+    "Infrastructure(built assets: drains,roads,buildings,levees,dams)"
+    if t == "Infrastructure"
+    else ("Budget(currency+amount)" if t == "Budget" else t)
+    for t in ENTITY_TYPES
+)
+
+_RELATIONSHIP_RULE_NOTES: dict[str, tuple[str, str]] = {
+    "FUNDS": (
+        " ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source",
+        "; approved only; NEVER estimated/proposed",
+    ),
+}
+
+
+def _format_relationship_signature(rel_type: str, *, compact: bool = False) -> str:
+    """Derive deterministic relationship directionality signatures from the ontology matrix."""
+    pairs = RELATIONSHIP_COMPATIBILITY_MATRIX[rel_type]
+    sources = "|".join(sorted({src for src, _ in pairs}))
+    targets = "|".join(sorted({tgt for _, tgt in pairs}))
+    normal_note, compact_note = _RELATIONSHIP_RULE_NOTES.get(rel_type, ("", ""))
+    note = compact_note if compact else normal_note
+    return f"{rel_type}({sources}->{targets}{note})"
+
+
+_NORMAL_RELS_LINE = "; ".join(
+    _format_relationship_signature(r, compact=False) for r in RELATIONSHIP_TYPES
+)
+_COMPACT_RELS_LINE = ", ".join(
+    _format_relationship_signature(r, compact=True) for r in RELATIONSHIP_TYPES
+)
+
 _FLOOD_SYSTEM_PROMPT_NORMAL = (
     "Extract urban flood knowledge-graph facts as compact single-line JSON (no indentation) matching the schema.\n"
-    "ENTITIES (extract BOTH named and general flood-domain concepts fitting the 7 types; omit ONLY non-ontology items "
-    "like agencies/departments, rain/weather/runoff, rivers/streams/soil/ground, or countries—never skip valid entities in the same passage):\n"
-    "Zone (ward, city, town, densely populated or flood-prone area); Risk (flood/failure hazard: monsoon flooding, flash floods, dam failures); "
-    "Infrastructure (built assets: drains, storm drains, roads, highways, buildings, driveways, parking lots, underpasses, basements, levees, dams); "
-    "Mitigation (flood-reduction measure); Budget (explicit monetary amount+currency); "
-    "Policy (regulation/zoning/building rule); Project (named/proposed engineering project).\n"
+    f"ENTITIES (extract BOTH named and general flood-domain concepts fitting the {len(ENTITY_TYPES)} active types [{', '.join(ENTITY_TYPES)}]; "
+    "omit ONLY out-of-ontology/deferred items—never force agencies/departments into Policy/Infrastructure, "
+    "natural waterbodies like rivers/lakes/wetlands into Infrastructure, dated weather episodes/rain/runoff into Risk/Infrastructure, "
+    "or countries into Infrastructure; never skip valid entities in the same passage):\n"
+    f"{_NORMAL_ENTITIES_LINE}.\n"
     "RELATIONSHIPS (strict Src->Tgt; evidence_quote MUST mention both endpoints and directly support the relation; return [] if unsupported):\n"
-    "HAS_RISK(Zone->Risk); AFFECTS(Risk->Infrastructure); REQUIRES(Infrastructure|Policy->Mitigation); "
-    "FUNDS(Budget->Mitigation|Project ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source); "
-    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone); ADDRESSES(Project|Mitigation->Risk); "
-    "REGULATES(Policy->Infrastructure|Zone); APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation).\n"
+    f"{_NORMAL_RELS_LINE}.\n"
     "CLAIMS (extract independently meaningful factual assertions—especially numerical stats, dates, proposed/estimated budgets, "
     "and causal or vulnerability facts not captured by a single edge; do NOT duplicate every relationship; return [] only if none exist): "
     "each claim needs standalone claim_text, subject_entity matching an extracted entity, and verbatim evidence_quote.\n"
     "CONTRAST: VALID Ward 12 HAS_RISK monsoon flooding | INVALID rain FUNDS flash flood; Ward 12 LOCATED_IN monsoon flooding; "
-    "estimated budget FUNDS proposed project (capture estimated budget as Budget + Claim instead).\n"
+    "KSDMA as Policy; Vembanad Lake as Infrastructure; estimated budget FUNDS proposed project (capture estimated budget as Budget + Claim instead).\n"
     "RULES: Use ONLY stated facts; preserve exact numbers/currency/qualifiers (proposed/estimated/approved); "
     "copy evidence_quote verbatim (spaces for line breaks); keep properties {} unless essential."
 )
 
 _FLOOD_SYSTEM_PROMPT_COMPACT = (
     "Output compact single-line JSON matching schema.\n"
-    "Entities (named or general; omit only agencies, weather/rain/runoff, rivers/streams/ground, countries): "
-    "Zone|Risk|Infrastructure(built assets: drains,roads,buildings,levees,dams)|Mitigation|Budget(currency+amount)|Policy|Project.\n"
-    "Rels (quote must mention both endpoints; [] if unsupported): HAS_RISK(Zone->Risk), AFFECTS(Risk->Infrastructure), "
-    "REQUIRES(Infrastructure|Policy->Mitigation), FUNDS(approved Budget->Mitigation|Project; NEVER estimated/proposed), "
-    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone), ADDRESSES(Project|Mitigation->Risk), "
-    "REGULATES(Policy->Infrastructure|Zone), APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation).\n"
+    "Entities (named or general; omit organizations, natural waterbodies, dated weather/rain/runoff, countries): "
+    f"{_COMPACT_ENTITIES_LINE}.\n"
+    f"Rels (quote must mention both endpoints; [] if unsupported): {_COMPACT_RELS_LINE}.\n"
     "Claims: standalone factual/numerical/budget/risk claims with subject_entity in entities and verbatim evidence_quote ([] only if none).\n"
     "Stated facts only; exact numbers/qualifiers; {} properties."
 )
+
+PROMPT_CONTENT_SHA256: Final[str] = hashlib.sha256(
+    json.dumps(
+        {
+            "version": PROMPT_VERSION,
+            "relationship_contract": RELATIONSHIP_CONTRACT_VERSION,
+            "relationship_types": list(RELATIONSHIP_TYPES),
+            "normal": _FLOOD_SYSTEM_PROMPT_NORMAL,
+            "compact": _FLOOD_SYSTEM_PROMPT_COMPACT,
+            "recovery_entities_and_claims_rels": _COMPACT_RELS_LINE,
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+    ).encode("utf-8")
+).hexdigest()[:16]
+
+PROMPT_FINGERPRINT: Final[str] = f"{PROMPT_VERSION}@{PROMPT_CONTENT_SHA256}"
 
 
 def build_flood_extraction_messages(
@@ -108,11 +169,11 @@ def build_targeted_recovery_messages(
     elif recovery_kind == "entities_and_claims":
         system_msg = (
             "The text below discusses urban flood preparedness, risks, or infrastructure. "
-            "Extract ALL concrete ontology-valid entities (both named and general: Zone, Risk, Infrastructure, "
-            "Mitigation, Budget, Policy, Project), any directly supported relationships (quote must mention both endpoints), "
+            f"Extract ALL concrete ontology-valid entities (both named and general: {', '.join(ENTITY_TYPES)}), "
+            f"any directly supported canonical relationships ({', '.join(RELATIONSHIP_TYPES)}; quote must mention both endpoints), "
             "and standalone factual claims (with exact numbers/qualifiers and verbatim evidence_quote) as compact single-line JSON.\n"
-            "Omit ONLY non-ontology items (agencies, rain/runoff, rivers/streams/ground, countries); do NOT skip valid built assets, "
-            "flood risks, or flood-prone areas. Return empty lists only if none truly appear."
+            "Omit ONLY out-of-ontology/deferred items (agencies/organizations, natural lakes/rivers/wetlands, dated weather episodes/rain/runoff, countries); "
+            "do NOT skip valid built assets, flood risks, or flood-prone areas. Return empty lists only if none truly appear."
         )
         user_msg = f"Extract entities, supported relationships, and factual claims from:\n{text}"
     else:

@@ -1,0 +1,8 @@
+{
+  "src/models/agent_input.py": "a58620fa78ff8fdb17513bc422eeef3a27773b759d09fd0b9b296f7526e8c72c",
+  "src/agents/input_adapter.py": "a546b62cf65d4771033c90f82c93b826b2dff911fc505eaa72d1838cf9a44d59",
+  "src/models/agent.py": "8b55667e2fb1b05bb33e60ed1ffd58445b947883ac8c555bd6e1e0c7907e00de",
+  "src/models/__init__.py": "6c19be83c132247e2dcacfce7bf38ddf1324b5c4a6c5a00de926785ce858d633",
+  "src/agents/__init__.py": "bda2d59d4a89b70d7015fef3a8c6f95fbb90f3cb35f43c4c36865635753a4441",
+  "tests/test_r4_1_agent_input_contract.py": "95f9946178ade746096203d1909e4f08150fc1991e20f0a22fd3f4e4eabe2a29"
+}

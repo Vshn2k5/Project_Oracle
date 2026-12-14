@@ -1,0 +1,100 @@
+{
+  "rectification": "R3.1_TARGETED_CLOSURE",
+  "generated_utc": "2026-12-12T07:45:00Z",
+  "before": {
+    "r31_r01_duplicate_key_and_str_coercion_accepted": true,
+    "r31_r01_resulting_hazard_level": "critical",
+    "r31_r01_resulting_confidence": 0.9,
+    "r31_r01_schema_valid": true,
+    "r31_r01_stdlib_accepts_nan": true,
+    "r31_r02_metadata_10k_retained_under_32_budget": true,
+    "r31_r02_metadata_10k_estimated_tokens": 16,
+    "r31_r02_serialized_metadata_len": 10012,
+    "r31_r02_duplicate_evidence_id_accepted": true,
+    "r31_r03_min_256_requested_100_allocated": 100,
+    "r31_r03_none_requested_and_404_tokenize_allocated": null,
+    "r31_r03_server_8192_overrides_configured_2048": 8192,
+    "r31_r04_sanitize_url_raises_http://localhost:bad/v1": "ValueError: Port could not be cast to integer value as 'bad'",
+    "r31_r04_sanitize_url_raises_http://localhost:65536/v1": "ValueError: Port out of range 0-65535",
+    "r31_r04_json_quoted_opaque_api_key_unredacted": true,
+    "r31_r04_details_access_token_unredacted": true,
+    "r31_r04_details_auth_unredacted": true,
+    "r31_r04_bad_port_65536_accepted_in_init": true,
+    "r31_r05_discovery_503_retried": false,
+    "r31_r05_discovery_calls": 1,
+    "r31_r05_has_failure_phase": false,
+    "r31_r06_env_confirmation": {
+      "llm_env_keys_in_dotenv": [],
+      "resolved_llm_provider": "google-genai",
+      "resolved_llm_model": "gemini-2.5-flash",
+      "resolved_llm_base_url_is_none": true
+    }
+  },
+  "after": {
+    "r31_r01_duplicate_key_rejected": true,
+    "r31_r01_duplicate_key_category": "INVALID_JSON",
+    "r31_r01_nan_rejected": true,
+    "r31_r01_nan_category": "INVALID_JSON",
+    "r31_r02_default_excludes_metadata_from_prompt": true,
+    "r31_r02_included_metadata_omitted_under_32_budget": true,
+    "r31_r02_duplicate_evidence_id_rejected": true,
+    "r31_r03_min_256_requested_100_rejected": true,
+    "r31_r03_min_256_requested_100_category": "CONFIGURATION_ERROR",
+    "r31_r03_none_requested_and_404_tokenize_allocated": 1975,
+    "r31_r03_app_configured_2048_caps_server_8192": true,
+    "r31_r03_is_safely_bounded_when_tok404": false,
+    "r31_r04_sanitize_url_no_raise_bad_port": true,
+    "r31_r04_sanitize_url_no_raise_65536": true,
+    "r31_r04_json_quoted_opaque_api_key_redacted": true,
+    "r31_r04_details_access_token_redacted": true,
+    "r31_r04_details_auth_redacted": true,
+    "r31_r04_bad_port_65536_rejected_in_init": true,
+    "r31_r05_discovery_503_retried_and_recovered": true
+  },
+  "file_hashes": {
+    "before_closure": {
+      "src/extraction/llm.py": {
+        "sha256": "152bfc91f26f730a63d9a0f3fe04f3280a3bacebbbb890fdb583653c8e62fecc",
+        "size_bytes": 86070,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1_closure\\src__extraction__llm.py"
+      },
+      "src/config/settings.py": {
+        "sha256": "53c0f9b9e68920de1768a200f9e02a32ffa80caa40e9550b6622be4d4de9417d",
+        "size_bytes": 20060,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1_closure\\src__config__settings.py"
+      },
+      ".env.example": {
+        "sha256": "5928f3e806691fccb2ac8cd72a7943dee646077c213cb59aadc7c27e57cc415d",
+        "size_bytes": 1984,
+        "backup_path": "C:\\Users\\Vishnu R\\.gemini\\antigravity\\brain\\73544a3c-4899-49f0-9c91-0381bc99f15a\\scratch\\pre_r3_1_closure\\.env.example"
+      }
+    },
+    "after_closure": {
+      "src/extraction/llm.py": {
+        "sha256": "ab9f91cbfa0b3ddb20344b9f81ee43c06588dba7627e5e2fe32c0c14d2e3a2dd",
+        "size_bytes": 107001
+      },
+      "src/config/settings.py": {
+        "sha256": "b1a7e8788880ecb40d066abb12f8a6127534270c528555294efa1ef2373ba585",
+        "size_bytes": 21937
+      },
+      ".env.example": {
+        "sha256": "55a3421082b9d9ba27b8e15c6bfb769b9ab6ee1e103bff7af15168f071e0bdf8",
+        "size_bytes": 2018
+      },
+      "tests/test_r3_1_targeted_provider_closure.py": {
+        "sha256": "e894c95faf217413200d30996e17de13931aa7d97a95a56eda0339496d0cad63",
+        "size_bytes": 27652
+      }
+    },
+    "rollback_patch": {
+      "path": "D:\\Project_new\\Project\\docs\\stages\\stage8r\\R3_1_LLM_PROVIDER_COMPATIBILITY\\TARGETED_CLOSURE\\rollback_r3_1_targeted_closure.patch",
+      "size_bytes": 92797,
+      "sha256": "f1622b38d6def30056a06ac859a61d52704f2927cbc7e2857e60d0763b19ed4e",
+      "isolated_git_apply_check": "PASS",
+      "isolated_git_apply": "PASS",
+      "created_file_deleted": true,
+      "restored_sha256_exact_match": true
+    }
+  }
+}

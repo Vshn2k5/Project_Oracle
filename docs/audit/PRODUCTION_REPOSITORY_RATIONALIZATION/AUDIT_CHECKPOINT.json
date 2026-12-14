@@ -1,0 +1,61 @@
+{
+  "audit_name": "PROJECT_ORACLE_PRODUCTION_REPOSITORY_RATIONALIZATION",
+  "checkpoint_timestamp": "2026-12-14T23:25:00+05:30",
+  "status": "COMPLETED",
+  "primary_workspace": "D:\\Project_new\\Project",
+  "mirror_workspace": "D:\\Project_new\\Project-working",
+  "external_dataset_active_path": "D:\\Project_new\\Project-working\\ORACLE-Dataset",
+  "external_dataset_original_path": "D:\\Project_new\\ORACLE-Dataset",
+  "shared_team_repo": "D:\\Project_new\\Project\\Oracle-Team-Repo",
+  "completed_phases": [
+    "Phase A - Complete repository inventory",
+    "Phase B - Authoritative production source",
+    "Phase C - Dependency and reference mapping",
+    "Phase D - File and directory classification",
+    "Phase E - Component integration audit",
+    "Phase F - External knowledge base and dataset integration",
+    "Phase G - LLM implementation and notebook rationalization",
+    "Phase H - Backend and frontend completeness",
+    "Phase I - Dependency rationalization",
+    "Phase J - Documentation and historical artifact rationalization",
+    "Phase K - Storage and repository size analysis",
+    "Phase L - Git repository and team synchronization audit",
+    "Phase M - Outstanding core-system problems",
+    "Phase N - Safe offline verification",
+    "Phase O - Proposed final production repository design",
+    "Phase P - Controlled cleanup, migration and rollback plan"
+  ],
+  "pending_deliverables": [],
+  "generated_artifacts": [
+    "ORACLE_PRODUCTION_REPOSITORY_MASTER_AUDIT.md",
+    "ORACLE_FILE_AND_DIRECTORY_REGISTER.csv",
+    "ORACLE_COMPONENT_INTEGRATION_MATRIX.csv",
+    "ORACLE_DEPENDENCY_AND_REFERENCE_MAP.md",
+    "ORACLE_REQUIRED_AND_UNWANTED_ARTIFACTS.md",
+    "ORACLE_CURRENT_AND_PROPOSED_DIRECTORY_TREE.md",
+    "ORACLE_CORE_SYSTEM_REMAINING_WORK_REGISTER.csv",
+    "ORACLE_CLEANUP_MIGRATION_AND_ROLLBACK_PLAN.md",
+    "ORACLE_GIT_AND_TEAM_SYNC_REPORT.md",
+    "ORACLE_STORAGE_AND_DUPLICATION_REPORT.md",
+    "ORACLE_FINAL_AUDIT_ACCEPTANCE_REPORT.md",
+    "AUDIT_CHECKPOINT.json"
+  ],
+  "executed_safe_commands": [
+    "collect_inventory_storage_git.py (rc=0, 562 Project items, 332 dup groups)",
+    "collect_deps_refs_backend_frontend.py (rc=0, 137 py files, 106 fe files, 14 API routes)",
+    "collect_dataset_llm_issues.py (rc=0, 10 raw PDFs, 21 LLM.ipynb cells)",
+    "AST syntax check on 137 Python files (0 syntax errors)",
+    "Public module import & FastAPI create_app() offline check (8/8 packages ok, 14 routes)",
+    "pytest --collect-only -q (1005 collected, rc=0)",
+    "pytest --collect-only -q -m 'not integration and not embedding_integration' (983 collected, 22 deselected, rc=0)",
+    "ORACLE-Dataset pytest --collect-only -q (3 collected, rc=0)",
+    "node --test frontend/src/utils/evidenceCoverage.test.mjs (rc=0)",
+    "npx --prefix frontend tsc --noEmit (rc=0)",
+    "JSON/CSV manifest validation (22 JSON + 7 CSV, 0 errors)"
+  ],
+  "current_blockers": [
+    "CRITICAL SECURITY (WRK-01): .env tracked in Project-working HEAD (89529e2) and Project Git history (8ddcb16); plaintext Neo4j-*.txt in D:\\Project_new\\",
+    "ISS-004: Remote Colab Qwen3.5-9B-AWQ offline/localhost-only",
+    "ISS-003: Live AuraDB contains only 3-chunk Floods.pdf pilot; 10 approved Kochi batches pending ingestion"
+  ]
+}

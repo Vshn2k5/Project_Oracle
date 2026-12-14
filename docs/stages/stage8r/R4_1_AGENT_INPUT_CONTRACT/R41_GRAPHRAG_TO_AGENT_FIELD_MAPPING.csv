@@ -1,0 +1,17 @@
+upstream_source,upstream_field,downstream_target,transformation_and_validation,semantic_constraint
+RetrievedContext.query,query,AgentRequestContext.query,Validated non-blank string; sanitized in ModelVisibleContext,Untrusted user query string
+caller specialist_role,specialist_role,AgentRequestContext.specialist_role,Exact match against 5 SpecialistRole values; Decision Mediator rejected,Routing out of scope for R4.1
+caller/API request_id,request_id,AgentRequestContext.request_id,Validated safe identifier or deterministic SHA-256 fallback,Deterministic across repeated inputs
+RetrievedChunk.chunk_id,chunk_id,AgentChunkRecord.chunk_id,Validated safe ID; quarantined/conflicting chunks excluded,Never merged silently on conflict
+RetrievedChunk.text,text,AgentChunkRecord.text,Verbatim exact string preserved,Untrusted source data
+RetrievedChunk.page_number,page_number,AgentChunkRecord.page,-1 -> unknown_sentinel_ingestion (None); 0 -> unknown_sentinel_retrieval (None); >=1 -> known,Never fabricates physical page
+RetrievedChunk.final_score,final_score,AgentChunkRecord.final_score,Finite float preserved; score_calibration='uncalibrated_heuristic_fusion',Not a probability or synthesis signal
+RetrievedContext.entities[*],id/label/name,AgentEntityRecord,Deduplicated by ID; conflicting duplicates excluded,Deferred ontology types remain inactive
+RetrievedContext.relationships[*],type/source_id/target_id,AgentRelationshipRecord,"Copied with semantic_caution on FUNDS, REGULATES, APPLIES_TO",Aggregate edge does not imply approval/compliance
+Claim.id / statement / evidence_ids,id/statement,AgentClaimRecord,Filtered to valid non-quarantined retained evidence IDs post-packing,Unbacked claims dropped cleanly
+Claim.evidence_links / Evidence.claim_links,supports / polarity,ClaimEvidenceLink,Canonical supports/contradicts/uncertain/missing preserved per pair,Missing/uncertain never becomes supports
+Evidence.id / text / document_id / page_number,id/text/page,AgentEvidenceRecord,Quarantined/conflicting excluded; verbatim text kept; page normalized,Internal metadata excluded by default
+EvidenceBudgetItem / plan_evidence_token_budget,packed evidence,ResourceBudgetSummary + ModelVisibleContext.serialized_evidence_blocks,Mandatory prioritized first; integer budget check; heuristic mode flagged,Heuristic is not tokenizer upper bound
+RetrievedContext.sources[*],id/title/type/jurisdiction,AgentSourceRecord,Document metadata preserved; local source_path omitted from model surface,Zero filesystem path exposure
+evidence_coverage / retrieval_status / component_statuses,authoritative statuses,RetrievalAssessmentSummary + ReasoningEligibilityDecision,Strict status cross-check -> 6 ReasoningEligibility states,Degradation never treated as no-evidence
+Phase J obligations + adapter diagnostics,warnings/quarantine/cautions,KnownOperationalLimitations + internal_diagnostics,Sanitized via R3.1 redaction; separated from ModelVisibleContext,Raw secrets/paths omitted from ModelVisibleContext

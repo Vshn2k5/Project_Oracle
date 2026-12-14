@@ -1,0 +1,36 @@
+{
+  "defect_id": "ISS-015",
+  "scenario": "S16",
+  "endpoint_pattern": "bolt://127.0.0.1:<unbound_local_port>",
+  "before_r1_4": {
+    "db_degraded_startup_ms": 38649.07,
+    "entity_resolver_refresh_ms": 34120.85,
+    "counts": {
+      "driver_create": 2,
+      "driver_close": 1,
+      "verify_connectivity": 1,
+      "resolver_refresh": 1,
+      "read_session": 1
+    },
+    "historical_audit_total_with_embedder_ms": 42997.8,
+    "root_causes": [
+      "GraphDatabase.driver initialized without max_transaction_retry_time (defaulted to 30.0s managed tx retries)",
+      "build_app_state called db_manager.get_connection() and EntityResolver.refresh(force=False) unconditionally after db_manager.startup(verify=True) failed",
+      "db_manager.get_connection() created a second unverified Neo4jConnection + Driver after startup(verify=True) closed the first",
+      "DatabaseLifecycleManager.health() created and retained an unverified driver connection when DB failed"
+    ]
+  },
+  "after_r1_4": {
+    "db_degraded_startup_median_ms": 4530.48,
+    "db_degraded_startup_max_ms": 4558.64,
+    "entity_resolver_refresh_calls_during_degraded_startup": 0,
+    "read_session_calls_during_degraded_startup": 0,
+    "startup_drivers_created_per_run": 1,
+    "startup_drivers_closed_per_run": 1,
+    "driver_leaks_across_10_runs": 0,
+    "degraded_search_status": "database_unavailable",
+    "degraded_conclusion_readiness": "service_degraded_do_not_conclude",
+    "ready_status_code": 503,
+    "health_status_code": 200
+  }
+}

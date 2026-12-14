@@ -1,0 +1,34 @@
+{
+  "P1_unrelated_ev_with_claim": {
+    "status": "grounded_synthesis",
+    "passed": true
+  },
+  "P2_mismatched_chunk_on_ev_citation": {
+    "status": "grounded_synthesis",
+    "passed": true,
+    "cit_chunk": "CHK-2"
+  },
+  "P3_fabricated_quote": {
+    "status": "grounded_synthesis",
+    "passed": true
+  },
+  "P4_missing_polarity_affirmative": {
+    "status": "grounded_synthesis",
+    "passed": true
+  },
+  "P5_negated_financial_policy": {
+    "status": "grounded_synthesis",
+    "passed": true
+  },
+  "P6_partial_rejection_summary_survives": {
+    "summary": "Includes HALLUCINATED_CLAIM_XYZ and valid claim.",
+    "rejected": 1
+  },
+  "P7A_status_content_mismatch": {
+    "unhandled_validation_error": true,
+    "msg": "1 validation error for CanonicalAgentOutput"
+  },
+  "P7B_model_proposed_inference_failed": {
+    "status": "inference_failed"
+  }
+}

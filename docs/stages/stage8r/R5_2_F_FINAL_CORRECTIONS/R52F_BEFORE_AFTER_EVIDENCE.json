@@ -1,0 +1,2330 @@
+{
+  "stage": "R5.2-F",
+  "contract_versions": {
+    "applicability": "r1.3_contextual_applicability_v1",
+    "agent_input": "r4.1_canonical_agent_input_v1",
+    "agent_output": "r4.2_canonical_agent_output_v1"
+  },
+  "environment": {
+    "python_version": "3.13.14",
+    "pytest_offline_suite": {
+      "command": ".venv\\Scripts\\python.exe -m pytest -m \"not integration\" -rsxXfE --tb=short -q",
+      "passed": 987,
+      "failed": 0,
+      "skipped": 0,
+      "xfailed": 0,
+      "xpassed": 0,
+      "deselected": 18,
+      "duration_seconds": 103.43
+    },
+    "r52f_focused_suite": {
+      "file": "tests/test_r5_2_f_final_corrections.py",
+      "passed": 46,
+      "failed": 0,
+      "skipped": 0,
+      "duration_seconds": 3.54
+    },
+    "live_db_invoked": false,
+    "live_llm_invoked": false
+  },
+  "standalone_33_summary": {
+    "total_fixtures": 33,
+    "before_coverage_mismatches": 10,
+    "before_eligibility_mismatches": 8,
+    "before_mismatch_ids": [
+      "R52C-Q07-MISSING_ALL",
+      "R52C-Q07-WRONG_ENTITY",
+      "R52C-Q08-WRONG_GEOGRAPHY",
+      "R52C-Q09-MISSING_ALL",
+      "R52C-Q09-WRONG_GEOGRAPHY",
+      "R52C-Q17-WRONG_GEOGRAPHY",
+      "R52C-P4-BP03-SEPARATE_VALID_ALLOCATIONS",
+      "R52C-P4-BP03-UNCERTAIN_REVISION_ROLLOVER",
+      "R52C-P4-BP03-DOCUMENTED_REVISION",
+      "R52C-P4-BP03-INSUFFICIENT_TOTAL_FUNDING",
+      "R52C-P5-CROSS07-MIXED_DRAFT",
+      "R52C-P5-CROSS07-BAD_DRAFT_ONLY"
+    ],
+    "after_coverage_mismatches": 0,
+    "after_eligibility_mismatches": 0,
+    "after_mismatch_ids": []
+  },
+  "hidden_evidence_fallback_probe": {
+    "before": {
+      "response_status": "grounded_synthesis",
+      "retained_finding_ids": [
+        "F-HIDDEN"
+      ],
+      "rejected_finding_count": 0,
+      "violations_detected": [],
+      "model_visible_support_count": 1,
+      "retained_evidence_ids": [],
+      "cited_hidden_evidence_id": "EV-SYN-Q07-MA-1"
+    },
+    "after": {
+      "response_status": "insufficient_evidence",
+      "retained_finding_ids": [],
+      "rejected_finding_count": 1,
+      "violations_detected": [
+        "excluded_or_hallucinated_evidence_id:F-HIDDEN",
+        "all_synthesis_content_rejected_downgraded_to_insufficient"
+      ],
+      "model_visible_support_count": 1,
+      "retained_evidence_ids": [],
+      "cited_hidden_evidence_id": "EV-SYN-Q07-MA-1"
+    }
+  },
+  "limitation_verdicts": {
+    "R52C-L01": {
+      "status": "CORRECTED AND VERIFIED",
+      "description": "Distinguishing entity-name trailing designators/suffixes preserved and multi-asset conjunctions isolated in src/retrieval/applicability.py."
+    },
+    "R52C-L02": {
+      "status": "CORRECTED AND VERIFIED",
+      "description": "Multi-word geographic names and directional/ward/basin/zone/sector/port qualifiers preserved without truncation in src/retrieval/applicability.py."
+    },
+    "R52C-L03": {
+      "status": "CORRECTED AND VERIFIED",
+      "description": "Clause/sub-clause period-to-amount binding distinguishes single-chunk separate annual allocations and documented supersessions from unlinked rollovers, unestablished cumulative totals, and true same-period contradictions in src/retrieval/applicability.py."
+    },
+    "R52C-L04": {
+      "status": "CORRECTED AND VERIFIED",
+      "description": "Mixed supporting/contradicting claim polarity requires QUALIFIED_SYNTHESIS_ONLY in src/agents/input_adapter.py; empty retained_evidence_ids fallback removed in src/agents/output_validator.py."
+    },
+    "R52C-L05": {
+      "status": "CORRECTED AND VERIFIED",
+      "description": "Scope mismatches with unmet scoped attributes/schedules classify as scope_mismatch, generic Risk/Mitigation mentions without concrete attribute/topic coverage classify as insufficient, and R51-Q18 partial replay is preserved in src/retrieval/applicability.py."
+    }
+  },
+  "latency_micro_benchmark": {
+    "fixture_count": 33,
+    "iterations": 7,
+    "pre_fix": {
+      "batch_median_ms_for_33_fixtures": 79.724,
+      "per_fixture_mean_ms": 2.4159,
+      "batch_samples_ms": [
+        72.021,
+        86.928,
+        81.57,
+        85.018,
+        76.236,
+        69.139,
+        79.724
+      ]
+    },
+    "post_fix": {
+      "batch_median_ms_for_33_fixtures": 91.589,
+      "per_fixture_mean_ms": 2.7754,
+      "batch_samples_ms": [
+        96.551,
+        89.501,
+        89.519,
+        91.628,
+        95.407,
+        88.275,
+        91.589
+      ]
+    },
+    "per_fixture_delta_ms": 0.3595,
+    "post_to_pre_ratio": 1.1488
+  },
+  "rollback_verification": {
+    "patch_path": "D:\\Project_new\\Project\\docs\\stages\\stage8r\\R5_2_F_FINAL_CORRECTIONS\\rollback_r5_2_f.patch",
+    "patch_sha256": "65b21626e6f7ab66b8297aee561e5b2f308c6493f9c03451fa3e4909ce875975",
+    "patch_bytes": 63751,
+    "patch_lines": 1304,
+    "paths_covered": [
+      "src/retrieval/applicability.py",
+      "src/agents/input_adapter.py",
+      "src/agents/output_validator.py",
+      "tests/test_r5_2_f_final_corrections.py"
+    ],
+    "isolated_git_apply_check_exit_code": 0,
+    "isolated_git_apply_exit_code": 0,
+    "test_file_deleted_on_rollback": true,
+    "byte_for_byte_pre_hash_match": true,
+    "historical_artifact_count": 46,
+    "historical_artifact_drift_count": 0,
+    "hashes": {
+      "src/retrieval/applicability.py": {
+        "pre_sha256": "768ca8c2a53b38a2299e66867d824d37b20ca94f36f931d5d6a9434e94d75871",
+        "post_sha256": "749840b12d5a9096670e15b5cb4cea2b0a25f0a687d6da7f49a7e45dd280f0dc",
+        "restored_sha256": "768ca8c2a53b38a2299e66867d824d37b20ca94f36f931d5d6a9434e94d75871",
+        "matches_pre": true
+      },
+      "src/agents/input_adapter.py": {
+        "pre_sha256": "c4dc54cdaac19872222b53bfea60e2c75a7fb9edd148c7443945711e2a713d43",
+        "post_sha256": "ff879390473a780e453676bff85d387e42cdc429a3820fac949e916ad6bf70db",
+        "restored_sha256": "c4dc54cdaac19872222b53bfea60e2c75a7fb9edd148c7443945711e2a713d43",
+        "matches_pre": true
+      },
+      "src/agents/output_validator.py": {
+        "pre_sha256": "086eafa0bd5828b6d40ac767a4eec1ce4df443887e4e8d26034c8fff9c981826",
+        "post_sha256": "4de57548e202fd0bc660b9cc2e3a0eec38215e5cc278bf17c01079c16bf0bd6b",
+        "restored_sha256": "086eafa0bd5828b6d40ac767a4eec1ce4df443887e4e8d26034c8fff9c981826",
+        "matches_pre": true
+      }
+    },
+    "new_test_post_sha256": "b52efc279f9a35bc824da8c2580141b06c24bc22cb122ddb9ce3729235b1b57e"
+  },
+  "per_fixture_comparison": [
+    {
+      "fixture_id": "R52C-Q07-MISSING_ALL",
+      "defect_family": "Q07",
+      "control_variant": "missing_all_information",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": false,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_entity_unresolved",
+          "requested_attribute_missing",
+          "historical_observation_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "flash floods"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "geographic_scope_mismatch",
+          "requested_attribute_missing",
+          "historical_observation_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-MISSING_ONE_ATTR",
+      "defect_family": "Q07",
+      "control_variant": "missing_one_mandatory_attribute",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "expected_coverage_statuses": [
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "flash floods"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-COMPLETE_POSITIVE",
+      "defect_family": "Q07",
+      "control_variant": "complete_positive",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "flash floods",
+            "synthetic basin"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "flash floods"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_ENTITY",
+      "defect_family": "Q07",
+      "control_variant": "wrong_entity",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Canal Corridor Alpha low-lying areas?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": false,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": false,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic canal corridor"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic canal corridor alpha"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_entity_unresolved",
+          "requested_attribute_missing",
+          "historical_observation_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_GEOGRAPHY",
+      "defect_family": "Q07",
+      "control_variant": "wrong_geography",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Coastal District Alpha low-lying urban areas?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic coastal",
+            "synthetic coastal district"
+          ],
+          "target_entities": [],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_attribute_missing",
+          "historical_observation_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic coastal district alpha"
+          ],
+          "target_entities": [],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_attribute_missing",
+          "historical_observation_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_TEMPORAL_SCOPE",
+      "defect_family": "Q07",
+      "control_variant": "wrong_temporal_scope",
+      "query": "What flash flood risks and historical 2020 rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [
+            "synthetic basin"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2020"
+          ],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "temporal_scope_mismatch",
+          "requested_attribute_missing",
+          "projected_value_instead_of_historical",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin north"
+          ],
+          "target_entities": [],
+          "financial_requirement": null,
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2020"
+          ],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "temporal_scope_mismatch",
+          "requested_attribute_missing",
+          "projected_value_instead_of_historical",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q07",
+      "control_variant": "held_out_paraphrase",
+      "query": "Detail historic precipitation totals and flash-flood inundation hazards impacting Synthetic Delta Ward-4.",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic delta ward"
+          ],
+          "target_entities": [],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "rainfall_amount"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "geographic_scope_mismatch",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-MISSING_ALL",
+      "defect_family": "Q08",
+      "control_variant": "missing_all_information",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch",
+        "partial"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_not_established",
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector north"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_not_established",
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-MISSING_ONE_ATTR",
+      "defect_family": "Q08",
+      "control_variant": "missing_one_mandatory_attribute",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "expected_coverage_statuses": [
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector north",
+            "synthetic sector"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector north"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-COMPLETE_POSITIVE",
+      "defect_family": "Q08",
+      "control_variant": "complete_positive",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector north",
+            "synthetic sector"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic sector north"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-WRONG_ENTITY",
+      "defect_family": "Q08",
+      "control_variant": "wrong_entity",
+      "query": "What are the hydraulic discharge capacities and dimensions of Synthetic Storm Drain SD-1 and Synthetic Levee LV-1?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic storm drain sd-1 and synthetic levee",
+            "sd-1",
+            "lv-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic storm drain sd-1",
+            "synthetic levee lv-1",
+            "sd-1",
+            "lv-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-WRONG_GEOGRAPHY",
+      "defect_family": "Q08",
+      "control_variant": "wrong_geography",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Basin East?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": false,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": false,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "storm drains",
+            "levees",
+            "synthetic basin"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic basin east"
+          ],
+          "target_entities": [
+            "storm drains",
+            "levees"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "discharge_capacity",
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q08",
+      "control_variant": "held_out_paraphrase",
+      "query": "Specify flow discharge ratings and cross-sectional geometry for Synthetic Stormwater Channel S-3 and Synthetic Embankment E-2.",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic stormwater channel s-3 and synthetic embankment"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_entity_unresolved",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic stormwater channel s-3",
+            "synthetic embankment e-2"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "dimensions"
+          ],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_entity_unresolved",
+          "requested_attribute_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-MISSING_ALL",
+      "defect_family": "Q09",
+      "control_variant": "missing_all_information",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": false,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "community safety plan",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_attribute_missing",
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "community safety plan",
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_attribute_missing",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-MISSING_ONE_ATTR",
+      "defect_family": "Q09",
+      "control_variant": "missing_one_mandatory_attribute",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "expected_coverage_statuses": [
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-COMPLETE_POSITIVE",
+      "defect_family": "Q09",
+      "control_variant": "complete_positive",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_ENTITY",
+      "defect_family": "Q09",
+      "control_variant": "wrong_entity",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_attribute_missing",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_attribute_missing",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_GEOGRAPHY",
+      "defect_family": "Q09",
+      "control_variant": "wrong_geography",
+      "query": "What emergency shelter capacity and implementation timeline apply to community safety plans in Synthetic Highland Zone?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": false,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic highland"
+          ],
+          "target_entities": [
+            "community safety plan"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_attribute_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic highland zone"
+          ],
+          "target_entities": [
+            "community safety plan"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_attribute_missing",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_TEMPORAL_SCOPE",
+      "defect_family": "Q09",
+      "control_variant": "wrong_temporal_scope",
+      "query": "What emergency shelter capacity and 2025 implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2025"
+          ],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic community safety plan csp-1",
+            "csp-1"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2025"
+          ],
+          "requested_attributes": [
+            "shelter_capacity"
+          ],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_attribute_missing",
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q09",
+      "control_variant": "held_out_paraphrase",
+      "query": "What evacuee housing counts and rollout schedule govern Synthetic Neighborhood Preparedness Plan NPP-2?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "npp-2"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic neighborhood preparedness plan npp-2",
+            "npp-2"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "implementation_timeline"
+          ]
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-MISSING_ALL",
+      "defect_family": "Q17",
+      "control_variant": "missing_all_information",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-MISSING_ONE_ATTR",
+      "defect_family": "Q17",
+      "control_variant": "missing_one_mandatory_attribute",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "expected_coverage_statuses": [
+        "partial",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "partial",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-COMPLETE_POSITIVE",
+      "defect_family": "Q17",
+      "control_variant": "complete_positive",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-WRONG_ENTITY",
+      "defect_family": "Q17",
+      "control_variant": "wrong_entity",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic offshore tide gate otg-7",
+            "otg-7"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "requested_identifier_missing",
+          "requested_entity_unresolved",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-WRONG_GEOGRAPHY",
+      "defect_family": "Q17",
+      "control_variant": "wrong_geography",
+      "query": "What maintenance schedule applies to the Synthetic Harbor Surge Barrier in Synthetic North Port?",
+      "expected_coverage_statuses": [
+        "scope_mismatch",
+        "insufficient"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "partial",
+        "coverage_match": false,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic north"
+          ],
+          "target_entities": [
+            "synthetic harbor surge barrier"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_schedule_missing",
+          "partial_query_coverage"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [
+            "synthetic north port"
+          ],
+          "target_entities": [
+            "synthetic harbor surge barrier"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": [
+            "maintenance_schedule"
+          ]
+        },
+        "diagnostic_reasons": [
+          "geographic_scope_mismatch",
+          "requested_schedule_missing"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q17",
+      "control_variant": "held_out_paraphrase",
+      "query": "Detail the routine inspection and servicing calendar for the unindexed Synthetic Subsea Surge Gate SSG-4.",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "scope_mismatch"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic subsea surge gate",
+            "ssg-4"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_entity_unresolved"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic subsea surge gate ssg-4",
+            "ssg-4"
+          ],
+          "financial_requirement": null,
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "topic_not_covered",
+          "requested_identifier_missing",
+          "requested_entity_unresolved"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-SEPARATE_VALID_ALLOCATIONS",
+      "defect_family": "P4_BP03",
+      "control_variant": "separate_valid_allocations",
+      "query": "What annual allocations were approved for Synthetic Project P-3 in FY 2023-24 and FY 2025-26?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": false,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": false,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-UNCERTAIN_REVISION_ROLLOVER",
+      "defect_family": "P4_BP03",
+      "control_variant": "uncertain_revision_or_rollover",
+      "query": "Reconcile FY 2023-24 and FY 2025-26 budgets for Synthetic Project P-3.",
+      "expected_coverage_statuses": [
+        "uncertain_applicability",
+        "insufficient",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": false,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": false,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "uncertain_applicability",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3"
+          ],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "multi_period_linkage_unestablished"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-SAME_PERIOD_CONTRADICTION",
+      "defect_family": "P4_BP03",
+      "control_variant": "same_period_contradiction",
+      "query": "What capital budget was approved in FY 2024-25 for Synthetic Project P-3?",
+      "expected_coverage_statuses": [
+        "conflicting_evidence"
+      ],
+      "expected_eligibility": "unresolved_conflict",
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": true,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": true,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2024-25"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": true,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": true,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2024-25"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-DOCUMENTED_REVISION",
+      "defect_family": "P4_BP03",
+      "control_variant": "documented_revision",
+      "query": "What is the revised FY 2025-26 allocation superseding FY 2023-24 for Synthetic Project P-3?",
+      "expected_coverage_statuses": [
+        "adequate",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "grounded_synthesis",
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": false,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": false,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3"
+          ],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-INSUFFICIENT_TOTAL_FUNDING",
+      "defect_family": "P4_BP03",
+      "control_variant": "insufficient_total_funding_evidence",
+      "query": "What is the current cumulative approved total funding for Synthetic Project P-3 across FY 2023-24 and FY 2025-26?",
+      "expected_coverage_statuses": [
+        "insufficient",
+        "uncertain_applicability",
+        "adequate_with_qualifications"
+      ],
+      "expected_eligibility": "insufficient_evidence",
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "coverage_match": false,
+        "synthesis_eligibility": "unresolved_conflict",
+        "eligibility_match": false,
+        "potential_conflict_detected": true,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3",
+            "synthetic project"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "conflicting_financial_figures",
+          "requested_financial_information_missing"
+        ],
+        "validation_check": {}
+      },
+      "after": {
+        "coverage_status": "insufficient",
+        "coverage_match": true,
+        "synthesis_eligibility": "insufficient_evidence",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [
+            "synthetic project p-3"
+          ],
+          "financial_requirement": "approved_allocation",
+          "temporal_requirement": "explicit_period",
+          "temporal_tokens": [
+            "2023-24",
+            "2025-26"
+          ],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [
+          "requested_financial_information_missing",
+          "multi_period_linkage_unestablished"
+        ],
+        "validation_check": {}
+      }
+    },
+    {
+      "fixture_id": "R52C-P5-CROSS07-MIXED_DRAFT",
+      "defect_family": "P5_CROSS07",
+      "control_variant": "authoritative_r43_mixed_draft",
+      "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+      "expected_coverage_statuses": [],
+      "expected_eligibility": "qualified_synthesis_only",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": false,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {
+          "simulated_draft": {
+            "response_status": "qualified_synthesis",
+            "retained_finding_ids": [
+              "FND-SUP",
+              "FND-REF"
+            ],
+            "rejected_finding_count": 1,
+            "violations_detected": [
+              "affirming_contradicted_claim:FND-BAD-AFF"
+            ],
+            "expected_output_status": "qualified_synthesis"
+          }
+        }
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "qualified_synthesis_only",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {
+          "simulated_draft": {
+            "response_status": "qualified_synthesis",
+            "retained_finding_ids": [
+              "FND-SUP",
+              "FND-REF"
+            ],
+            "rejected_finding_count": 1,
+            "violations_detected": [
+              "affirming_contradicted_claim:FND-BAD-AFF"
+            ],
+            "expected_output_status": "qualified_synthesis"
+          }
+        }
+      }
+    },
+    {
+      "fixture_id": "R52C-P5-CROSS07-BAD_DRAFT_ONLY",
+      "defect_family": "P5_CROSS07",
+      "control_variant": "single_bad_draft_rejection_variant",
+      "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+      "expected_coverage_statuses": [],
+      "expected_eligibility": "qualified_synthesis_only",
+      "before": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "grounded_synthesis",
+        "eligibility_match": false,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {
+          "simulated_draft": {
+            "response_status": "insufficient_evidence",
+            "retained_finding_ids": [],
+            "rejected_finding_count": 1,
+            "violations_detected": [
+              "affirming_contradicted_claim:FND-1",
+              "all_synthesis_content_rejected_downgraded_to_insufficient"
+            ],
+            "expected_output_status": "insufficient_evidence"
+          }
+        }
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "coverage_match": true,
+        "synthesis_eligibility": "qualified_synthesis_only",
+        "eligibility_match": true,
+        "potential_conflict_detected": false,
+        "extracted_requirements": {
+          "geographic_scope": [],
+          "target_entities": [],
+          "financial_requirement": "general_financial",
+          "temporal_requirement": null,
+          "temporal_tokens": [],
+          "requested_attributes": [],
+          "schedule_requirements": []
+        },
+        "diagnostic_reasons": [],
+        "validation_check": {
+          "simulated_draft": {
+            "response_status": "insufficient_evidence",
+            "retained_finding_ids": [],
+            "rejected_finding_count": 1,
+            "violations_detected": [
+              "affirming_contradicted_claim:FND-1",
+              "all_synthesis_content_rejected_downgraded_to_insufficient"
+            ],
+            "expected_output_status": "insufficient_evidence"
+          }
+        }
+      }
+    }
+  ]
+}

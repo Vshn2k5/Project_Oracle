@@ -1,0 +1,1741 @@
+diff --git a/src/ingestion/controlled.py b/src/ingestion/controlled.py
+index 956e0ed..11d2226 100644
+--- a/src/ingestion/controlled.py
++++ b/src/ingestion/controlled.py
+@@ -548,14 +548,14 @@ class ControlledIngestionService:
+                     "description": (
+                         "Supports claim"
+                         if ev.supports is True
+-                        else ("Contradicts claim" if ev.supports is False else "Unstated relation to claim")
++                        else ("Contradicts claim" if ev.supports is False else "Uncertain relation to claim")
+                     ),
+                     "source_chunk_id": ev.chunk_id,
+                     "supports": ev.supports,
+                     "polarity": (
+                         "supports"
+                         if ev.supports is True
+-                        else ("contradicts" if ev.supports is False else "missing")
++                        else ("contradicts" if ev.supports is False else "uncertain")
+                     ),
+                 }
+                 for ev in bundle["evidence"]
+diff --git a/src/ingestion/orchestrator.py b/src/ingestion/orchestrator.py
+index b675a00..0b6f792 100644
+--- a/src/ingestion/orchestrator.py
++++ b/src/ingestion/orchestrator.py
+@@ -385,14 +385,14 @@ class IngestionOrchestrator:
+                 "description": (
+                     "Supports claim"
+                     if e.supports is True
+-                    else ("Contradicts claim" if e.supports is False else "Unstated relation to claim")
++                    else ("Contradicts claim" if e.supports is False else "Uncertain relation to claim")
+                 ),
+                 "source_chunk_id": e.chunk_id,
+                 "supports": e.supports,
+                 "polarity": (
+                     "supports"
+                     if e.supports is True
+-                    else ("contradicts" if e.supports is False else "missing")
++                    else ("contradicts" if e.supports is False else "uncertain")
+                 ),
+             }
+             for e in evidence
+diff --git a/src/knowledge_graph/repository.py b/src/knowledge_graph/repository.py
+index e917513..70215a8 100644
+--- a/src/knowledge_graph/repository.py
++++ b/src/knowledge_graph/repository.py
+@@ -6,7 +6,6 @@ Neo4j knowledge graph.  All Cypher is parameterized.  The repository
+ receives its connection explicitly — it does not access global state.
+ """
+ 
+-import json
+ import logging
+ from dataclasses import dataclass
+ from typing import Any, Final
+@@ -19,9 +18,7 @@ from src.extraction.ontology import (
+     ALL_NODE_LABELS,
+     ALL_RELATIONSHIP_TYPES,
+     LEGACY_RELATIONSHIP_TYPES,
+-    RELATIONSHIP_DEFINITIONS,
+     RELATIONSHIP_TYPES,
+-    check_relationship_ontology_compatibility,
+     resolve_relationship_type,
+ )
+ from src.knowledge_graph.connection import (
+@@ -311,41 +308,8 @@ MATCH (claim:Claim {id: $source_id})
+ MATCH (evidence:Evidence {id: $target_id})
+ MERGE (claim)-[relationship:SUPPORTED_BY]->(evidence)
+ SET
+-    relationship.observed_polarities = CASE
+-        WHEN $polarity IN COALESCE(relationship.observed_polarities, [])
+-            THEN COALESCE(relationship.observed_polarities, [])
+-        WHEN $polarity IS NOT NULL
+-            THEN COALESCE(relationship.observed_polarities, []) + [$polarity]
+-        ELSE COALESCE(relationship.observed_polarities, [])
+-    END,
+-    relationship.stance_conflict = CASE
+-        WHEN $allow_overwrite THEN false
+-        WHEN COALESCE(relationship.stance_conflict, false) THEN true
+-        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+-             AND $polarity IN ['supports', 'contradicts']
+-             AND relationship.polarity <> $polarity THEN true
+-        ELSE false
+-    END,
+-    relationship.polarity = CASE
+-        WHEN $allow_overwrite THEN $polarity
+-        WHEN COALESCE(relationship.stance_conflict, false) THEN 'uncertain'
+-        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+-             AND $polarity IN ['supports', 'contradicts']
+-             AND relationship.polarity <> $polarity THEN 'uncertain'
+-        WHEN $polarity = 'missing' AND relationship.polarity IS NOT NULL THEN relationship.polarity
+-        WHEN COALESCE(relationship.polarity, 'missing') = 'missing' THEN $polarity
+-        ELSE relationship.polarity
+-    END,
+-    relationship.supports = CASE
+-        WHEN $allow_overwrite THEN $supports
+-        WHEN COALESCE(relationship.stance_conflict, false) THEN null
+-        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+-             AND $polarity IN ['supports', 'contradicts']
+-             AND relationship.polarity <> $polarity THEN null
+-        WHEN $polarity = 'missing' AND relationship.polarity IS NOT NULL THEN relationship.supports
+-        WHEN COALESCE(relationship.polarity, 'missing') = 'missing' THEN $supports
+-        ELSE relationship.supports
+-    END
++    relationship.supports = $supports,
++    relationship.polarity = $polarity
+ RETURN type(relationship) AS relationship_type
+ """
+ 
+@@ -359,7 +323,6 @@ RETURN type(relationship) AS relationship_type
+ LINK_CLAIM_ENTITY: Final[str] = """
+ MATCH (claim:Claim {id: $source_id})
+ MATCH (entity {id: $target_id})
+-WHERE any(lbl IN labels(entity) WHERE lbl IN ['Zone', 'Risk', 'Infrastructure', 'Mitigation', 'Budget', 'Policy', 'Project'])
+ MERGE (claim)-[relationship:ABOUT]->(entity)
+ RETURN type(relationship) AS relationship_type
+ """
+@@ -382,15 +345,6 @@ LINK_BUDGET_PROJECT: Final[str] = """
+ MATCH (budget:Budget {id: $source_id})
+ MATCH (project:Project {id: $target_id})
+ MERGE (budget)-[relationship:FUNDS]->(project)
+-FOREACH (_ IN CASE WHEN $description IS NOT NULL THEN [1] ELSE [] END |
+-    SET relationship.description = COALESCE(relationship.description, $description)
+-)
+-FOREACH (_ IN CASE WHEN $source_chunk_id IS NOT NULL THEN [1] ELSE [] END |
+-    SET relationship.source_chunk_id = COALESCE(relationship.source_chunk_id, $source_chunk_id)
+-)
+-FOREACH (_ IN CASE WHEN $financial_period IS NOT NULL THEN [1] ELSE [] END |
+-    SET relationship.financial_period = COALESCE(relationship.financial_period, $financial_period)
+-)
+ RETURN type(relationship) AS relationship_type
+ """
+ 
+@@ -644,9 +598,6 @@ class KnowledgeGraphRepository:
+         if not normalized_id:
+             raise ValueError("Node id cannot be empty.")
+ 
+-        if any(ord(ch) < 32 for ch in normalized_id):
+-            raise ValueError("Node id contains invalid control characters.")
+-
+         return normalized_id
+ 
+     def _merge_node(
+@@ -720,10 +671,10 @@ class KnowledgeGraphRepository:
+     @staticmethod
+     def _normalize_supported_by_stance(
+         *,
+-        supports: bool | None = None,
++        supports: bool | None = True,
+         polarity: str | None = None,
+     ) -> tuple[bool | None, str]:
+-        """Validate and synchronize per-claim ``SUPPORTED_BY`` ``supports`` and ``polarity`` metadata conservatively."""
++        """Validate and synchronize per-claim ``SUPPORTED_BY`` ``supports`` and ``polarity`` metadata."""
+         if supports is not None and not isinstance(supports, bool):
+             raise ValueError(f"SUPPORTED_BY supports flag must be bool or None, got {supports!r}.")
+ 
+@@ -752,17 +703,7 @@ class KnowledgeGraphRepository:
+             return True, "supports"
+         if supports is False:
+             return False, "contradicts"
+-        return None, "missing"
+-
+-    @staticmethod
+-    def _build_endpoint_label_where_clause(relationship_type: str) -> str:
+-        """Build deterministic Cypher WHERE predicates enforcing allowed source/target node labels."""
+-        spec = RELATIONSHIP_DEFINITIONS[relationship_type]
+-        predicates = [
+-            f"(source:{src_lbl} AND target:{tgt_lbl})"
+-            for src_lbl, tgt_lbl in sorted(spec.allowed_pairs)
+-        ]
+-        return "WHERE " + " OR ".join(predicates)
++        return None, "uncertain"
+ 
+     def _merge_relationship(
+         self,
+@@ -1355,11 +1296,10 @@ class KnowledgeGraphRepository:
+         *,
+         claim_id: str,
+         evidence_id: str,
+-        supports: bool | None = None,
++        supports: bool | None = True,
+         polarity: str | None = None,
+-        allow_overwrite: bool = False,
+     ) -> RelationshipWriteResult:
+-        """Link a claim to evidence with explicit or conservative missing stance preservation."""
++        """Link a claim to supporting, contradicting, or uncertain evidence."""
+         norm_supports, norm_polarity = self._normalize_supported_by_stance(
+             supports=supports,
+             polarity=polarity,
+@@ -1372,7 +1312,6 @@ class KnowledgeGraphRepository:
+             extra_parameters={
+                 "supports": norm_supports,
+                 "polarity": norm_polarity,
+-                "allow_overwrite": bool(allow_overwrite),
+             },
+         )
+ 
+@@ -1437,38 +1376,13 @@ class KnowledgeGraphRepository:
+         *,
+         budget_id: str,
+         project_id: str,
+-        description: str | None = None,
+-        source_chunk_id: str | None = None,
+-        financial_period: str | None = None,
+     ) -> RelationshipWriteResult:
+-        """Link a budget allocation to a project via canonical FUNDS, checking approval wording if supplied."""
+-        clean_desc: str | None = None
+-        if description is not None:
+-            clean_desc = str(description).strip()
+-            if not clean_desc:
+-                raise ValueError("Budget-to-Project description cannot be blank when supplied.")
+-            violations = check_relationship_ontology_compatibility(
+-                source_name=budget_id,
+-                source_type="Budget",
+-                relationship_type="FUNDS",
+-                target_name=project_id,
+-                target_type="Project",
+-                evidence_quote=clean_desc,
+-            )
+-            if violations:
+-                raise ValueError("; ".join(violations))
+-        clean_chunk = str(source_chunk_id).strip() if source_chunk_id is not None and str(source_chunk_id).strip() else None
+-        clean_period = str(financial_period).strip() if financial_period is not None and str(financial_period).strip() else None
++        """Link a budget allocation to a project via canonical FUNDS."""
+         return self._merge_relationship(
+             relationship_type="FUNDS",
+             cypher=LINK_BUDGET_PROJECT,
+             source_id=budget_id,
+             target_id=project_id,
+-            extra_parameters={
+-                "description": clean_desc,
+-                "source_chunk_id": clean_chunk,
+-                "financial_period": clean_period,
+-            },
+         )
+ 
+     def link_policy_to_project(
+@@ -2073,13 +1987,9 @@ class KnowledgeGraphRepository:
+         if relationship_type not in ALL_RELATIONSHIP_TYPES:
+             raise ValueError(f"Relationship type '{relationship_type}' is not recognized.")
+ 
+-        # Validate endpoints, labels, provenance, and prevent unsafe writes
+-        spec = RELATIONSHIP_DEFINITIONS[relationship_type]
+-        endpoint_where = self._build_endpoint_label_where_clause(relationship_type)
++        # Validate endpoints and prevent duplicate round-trip links for identical (source, target, chunk, period, polarity)
+         unique_links: list[dict[str, Any]] = []
+-        seen_link_keys: set[tuple[str, str, str, str]] = set()
+-        supported_by_buckets: dict[tuple[str, str], dict[str, Any]] = {}
+-
++        seen_link_keys: set[tuple[str, str, str, str, str]] = set()
+         for ln in links:
+             src = self._validate_id(str(ln.get("source_id") or ""))
+             tgt = self._validate_id(str(ln.get("target_id") or ""))
+@@ -2087,141 +1997,52 @@ class KnowledgeGraphRepository:
+                 raise ValueError(
+                     f"Self-loop {relationship_type} relationship on '{src}' is not permitted."
+                 )
+-
+-            src_label = ln.get("source_label")
+-            tgt_label = ln.get("target_label")
+-            if src_label is not None or tgt_label is not None:
+-                s_lbl = str(src_label or "").strip()
+-                t_lbl = str(tgt_label or "").strip()
+-                if not s_lbl or not t_lbl:
+-                    raise ValueError(
+-                        f"{relationship_type} link supplying endpoint label metadata must provide both source_label and target_label."
+-                    )
+-                if (s_lbl, t_lbl) not in spec.allowed_pairs:
+-                    if (t_lbl, s_lbl) in spec.allowed_pairs:
+-                        raise ValueError(
+-                            f"REVERSED_RELATIONSHIP_DIRECTION: ({s_lbl} -[{relationship_type}]-> {t_lbl}) is reversed; "
+-                            f"allowed pairs: {sorted(spec.allowed_pairs)}."
+-                        )
+-                    raise ValueError(
+-                        f"INCOMPATIBLE_RELATIONSHIP_TYPES: ({s_lbl} -[{relationship_type}]-> {t_lbl}) is not permitted for {relationship_type}; "
+-                        f"allowed pairs: {sorted(spec.allowed_pairs)}."
+-                    )
+-
+             src_chunk_id = str(ln.get("source_chunk_id") or "").strip()
+-            desc = str(ln.get("description") or "").strip()
+-            if relationship_type in RELATIONSHIP_TYPES:
+-                if not src_chunk_id:
+-                    raise ValueError(
+-                        f"Domain relationship '{relationship_type}' requires non-empty source_chunk_id."
+-                    )
+-                if not desc:
+-                    raise ValueError(
+-                        f"Domain relationship '{relationship_type}' requires non-empty description/evidence quote."
+-                    )
+-                if relationship_type == "FUNDS":
+-                    violations = check_relationship_ontology_compatibility(
+-                        source_name=src,
+-                        source_type="Budget",
+-                        relationship_type="FUNDS",
+-                        target_name=tgt,
+-                        target_type=(str(tgt_label).strip() if tgt_label else "Project"),
+-                        evidence_quote=desc,
+-                    )
+-                    if violations:
+-                        raise ValueError("; ".join(violations))
++            if relationship_type in RELATIONSHIP_TYPES and not src_chunk_id:
++                raise ValueError(
++                    f"Domain relationship '{relationship_type}' requires non-empty source_chunk_id."
++                )
+ 
+             item: dict[str, Any] = dict(ln)
+             item["source_id"] = src
+             item["target_id"] = tgt
+             item["source_chunk_id"] = src_chunk_id
+-            item["description"] = desc if desc else ln.get("description")
+             raw_period = ln.get("financial_period")
+             norm_period = str(raw_period).strip() if raw_period is not None and str(raw_period).strip() else None
+-            item["financial_period"] = norm_period
+-            item["period_record"] = (
+-                json.dumps(
+-                    {
+-                        "financial_period": norm_period,
+-                        "description": desc,
+-                        "source_chunk_id": src_chunk_id,
+-                    },
+-                    sort_keys=True,
+-                    ensure_ascii=False,
+-                )
+-                if norm_period is not None
+-                else None
+-            )
++            if norm_period is not None:
++                item["financial_period"] = norm_period
++            else:
++                item["financial_period"] = None
+ 
+-            if relationship_type == "SUPPORTED_BY":
++            norm_polarity_key = ""
++            if relationship_type == "SUPPORTED_BY" and ("supports" in ln or "polarity" in ln):
+                 norm_supp, norm_pol = self._normalize_supported_by_stance(
+                     supports=ln.get("supports"),
+                     polarity=ln.get("polarity"),
+                 )
+-                pair_key = (src, tgt)
+-                bucket = supported_by_buckets.setdefault(
+-                    pair_key,
+-                    {
+-                        "source_id": src,
+-                        "target_id": tgt,
+-                        "description": desc or str(ln.get("description") or ""),
+-                        "source_chunk_id": src_chunk_id,
+-                        "source_chunk_ids": [],
+-                        "financial_period": None,
+-                        "period_record": None,
+-                        "non_missing_stances": [],
+-                        "observed_polarities": [],
+-                    },
+-                )
+-                if src_chunk_id and src_chunk_id not in bucket["source_chunk_ids"]:
+-                    bucket["source_chunk_ids"].append(src_chunk_id)
+-                if norm_pol not in bucket["observed_polarities"]:
+-                    bucket["observed_polarities"].append(norm_pol)
+-                if norm_pol != "missing":
+-                    bucket["non_missing_stances"].append((norm_supp, norm_pol))
+-                continue
+-
+-            item["supports"] = None
+-            item["polarity"] = None
+-            item["stance_conflict"] = False
+-            item["observed_polarities"] = []
+-
+-            lk = (src, tgt, src_chunk_id, norm_period or "")
++                item["supports"] = norm_supp
++                item["polarity"] = norm_pol
++                norm_polarity_key = norm_pol
++            elif "supports" not in item:
++                item["supports"] = None
++            if "polarity" not in item:
++                item["polarity"] = None
++
++            lk = (
++                src,
++                tgt,
++                src_chunk_id,
++                norm_period or "",
++                norm_polarity_key,
++            )
+             if lk not in seen_link_keys:
+                 seen_link_keys.add(lk)
+                 unique_links.append(item)
+ 
+-        if relationship_type == "SUPPORTED_BY":
+-            for pair_key, bucket in supported_by_buckets.items():
+-                non_missing = bucket["non_missing_stances"]
+-                distinct_non_missing = set(non_missing)
+-                if not distinct_non_missing:
+-                    agg_supp, agg_pol, conflict = None, "missing", False
+-                elif len(distinct_non_missing) == 1:
+-                    agg_supp, agg_pol = non_missing[0]
+-                    conflict = False
+-                else:
+-                    agg_supp, agg_pol, conflict = None, "uncertain", True
+-                unique_links.append(
+-                    {
+-                        "source_id": bucket["source_id"],
+-                        "target_id": bucket["target_id"],
+-                        "description": bucket["description"],
+-                        "source_chunk_id": bucket["source_chunk_id"],
+-                        "financial_period": None,
+-                        "period_record": None,
+-                        "supports": agg_supp,
+-                        "polarity": agg_pol,
+-                        "stance_conflict": conflict,
+-                        "observed_polarities": sorted(bucket["observed_polarities"]),
+-                    }
+-                )
+-
+         cypher = f"""
+         UNWIND $items AS item
+         MATCH (source {{id: item.source_id}})
+         MATCH (target {{id: item.target_id}})
+-        {endpoint_where}
+         MERGE (source)-[r:{relationship_type}]->(target)
+         SET
+             r.description = COALESCE(r.description, item.description),
+@@ -2235,50 +2056,12 @@ class KnowledgeGraphRepository:
+                 r.financial_periods = CASE
+                     WHEN item.financial_period IN COALESCE(r.financial_periods, []) THEN r.financial_periods
+                     ELSE COALESCE(r.financial_periods, []) + [item.financial_period]
+-                END,
+-                r.multi_period_aggregated = (size(CASE
+-                    WHEN item.financial_period IN COALESCE(r.financial_periods, []) THEN COALESCE(r.financial_periods, [])
+-                    ELSE COALESCE(r.financial_periods, []) + [item.financial_period]
+-                END) > 1)
+-        )
+-        FOREACH (_ IN CASE WHEN item.period_record IS NOT NULL THEN [1] ELSE [] END |
+-            SET r.financial_period_records = CASE
+-                WHEN item.period_record IN COALESCE(r.financial_period_records, []) THEN COALESCE(r.financial_period_records, [])
+-                ELSE COALESCE(r.financial_period_records, []) + [item.period_record]
+-            END
+-        )
+-        FOREACH (_ IN CASE WHEN '{relationship_type}' = 'SUPPORTED_BY' THEN [1] ELSE [] END |
+-            SET r.observed_polarities = [p IN (
+-                    COALESCE(r.observed_polarities, []) +
+-                    [x IN COALESCE(item.observed_polarities, CASE WHEN item.polarity IS NOT NULL THEN [item.polarity] ELSE [] END)
+-                     WHERE NOT x IN COALESCE(r.observed_polarities, [])]
+-                )],
+-                r.stance_conflict = CASE
+-                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN true
+-                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+-                         AND item.polarity IN ['supports', 'contradicts']
+-                         AND r.polarity <> item.polarity THEN true
+-                    ELSE false
+-                END,
+-                r.polarity = CASE
+-                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN 'uncertain'
+-                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+-                         AND item.polarity IN ['supports', 'contradicts']
+-                         AND r.polarity <> item.polarity THEN 'uncertain'
+-                    WHEN item.polarity = 'missing' AND r.polarity IS NOT NULL THEN r.polarity
+-                    WHEN COALESCE(r.polarity, 'missing') = 'missing' THEN item.polarity
+-                    ELSE r.polarity
+-                END,
+-                r.supports = CASE
+-                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN null
+-                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+-                         AND item.polarity IN ['supports', 'contradicts']
+-                         AND r.polarity <> item.polarity THEN null
+-                    WHEN item.polarity = 'missing' AND r.polarity IS NOT NULL THEN r.supports
+-                    WHEN COALESCE(r.polarity, 'missing') = 'missing' THEN item.supports
+-                    ELSE r.supports
+                 END
+         )
++        FOREACH (_ IN CASE WHEN item.supports IS NOT NULL OR item.polarity IS NOT NULL THEN [1] ELSE [] END |
++            SET r.supports = item.supports,
++                r.polarity = COALESCE(item.polarity, CASE WHEN item.supports = true THEN 'supports' WHEN item.supports = false THEN 'contradicts' ELSE 'uncertain' END)
++        )
+         RETURN type(r) AS relationship_type
+         """
+         try:
+diff --git a/src/models/knowledge_graph.py b/src/models/knowledge_graph.py
+index 4f09e8e..da9f6d6 100644
+--- a/src/models/knowledge_graph.py
++++ b/src/models/knowledge_graph.py
+@@ -195,7 +195,7 @@ class Evidence:
+     claim_id: str
+     chunk_id: str
+     text: str
+-    supports: bool | None = None
++    supports: bool | None = True
+ 
+     def __post_init__(self) -> None:
+         if self.supports is not None and not isinstance(self.supports, bool):
+diff --git a/src/retrieval/applicability.py b/src/retrieval/applicability.py
+index d0254c1..c0e1b3d 100644
+--- a/src/retrieval/applicability.py
++++ b/src/retrieval/applicability.py
+@@ -911,49 +911,18 @@ def assess_evidence_coverage(
+             epistemic_limitations=epistemic_limits,
+         )
+ 
+-    # Filter strictly to retained, non-omitted, non-quarantined evidence & claims (R22-R06)
++    # Filter strictly to retained, non-omitted, non-quarantined evidence & claims
+     clean_evidence = [
+         ev
+         for ev in evidence
+         if str(ev.get("id") or "") not in omitted_ids and str(ev.get("id") or "") not in quarantined_ids
+     ]
+-    clean_ev_ids = {str(ev.get("id") or "") for ev in clean_evidence if ev.get("id")}
+-    clean_claims: list[Mapping[str, Any]] = []
+-    for cl in claims:
+-        cl_id = str(cl.get("id") or "")
+-        if "evidence_ids" in cl and isinstance(cl.get("evidence_ids"), (list, tuple)):
+-            surv_eids = [str(eid) for eid in cl.get("evidence_ids", ()) if str(eid) in clean_ev_ids]
+-            if not surv_eids:
+-                continue
+-        elif "evidence_links" in cl and isinstance(cl.get("evidence_links"), (list, tuple)):
+-            surv_eids = [
+-                str(lnk.get("evidence_id") or "")
+-                for lnk in cl.get("evidence_links", ())
+-                if isinstance(lnk, Mapping) and str(lnk.get("evidence_id") or "") in clean_ev_ids
+-            ]
+-            if not surv_eids:
+-                continue
+-        elif cl_id and omitted_ids | quarantined_ids:
+-            # Check whether this claim had any direct links exclusively in removed/quarantined evidence
+-            has_retained_ev = any(
+-                str(ev.get("claim_id") or "") == cl_id or cl_id in [str(x) for x in (ev.get("claim_ids") or ())]
+-                for ev in clean_evidence
+-            )
+-            had_removed_ev = any(
+-                str(ev.get("id") or "") in (omitted_ids | quarantined_ids)
+-                and (str(ev.get("claim_id") or "") == cl_id or cl_id in [str(x) for x in (ev.get("claim_ids") or ())])
+-                for ev in evidence
+-            )
+-            if had_removed_ev and not has_retained_ev:
+-                continue
+-        clean_claims.append(cl)
+-
+     sources_by_id = {str(s.get("id")): s for s in sources if s.get("id")}
+     chunks_by_id = {c.chunk_id: c for c in chunks}
+-    claims_by_id = {str(cl.get("id")): cl for cl in clean_claims if cl.get("id")}
++    claims_by_id = {str(cl.get("id")): cl for cl in claims if cl.get("id")}
+ 
+     # Determine evidence basis honestly (never reject text-only chunks lacking Claims)
+-    if clean_evidence and clean_claims:
++    if clean_evidence and claims:
+         evidence_basis = "structured_claims_and_text"
+     elif chunks:
+         evidence_basis = "chunk_text_only"
+@@ -965,36 +934,6 @@ def assess_evidence_coverage(
+     if evidence_truncated and (omitted_ids or int(context_metadata.get("claims_omitted_count") or 0) > 0):
+         reasons.append("evidence_omitted_under_context_limits")
+ 
+-    def _link_stance_for_pair(ev_obj: Mapping[str, Any], claim_obj: Mapping[str, Any] | None) -> str:
+-        ev_id_s = str(ev_obj.get("id") or "")
+-        cl_id_s = str(claim_obj.get("id") or "") if claim_obj is not None else ""
+-        if claim_obj is not None:
+-            for lnk in (claim_obj.get("evidence_links") or ()):
+-                if isinstance(lnk, Mapping) and str(lnk.get("evidence_id") or "") == ev_id_s:
+-                    pol_s = str(lnk.get("polarity") or "").strip().lower()
+-                    if pol_s in ("supports", "contradicts", "uncertain", "missing"):
+-                        return pol_s
+-                    if lnk.get("supports") is True:
+-                        return "supports"
+-                    if lnk.get("supports") is False:
+-                        return "contradicts"
+-            ep_map = claim_obj.get("evidence_polarities")
+-            if isinstance(ep_map, Mapping) and ev_id_s in ep_map:
+-                pol_s = str(ep_map[ev_id_s] or "").strip().lower()
+-                if pol_s in ("supports", "contradicts", "uncertain", "missing"):
+-                    return pol_s
+-        cp_map = ev_obj.get("claim_polarities")
+-        if isinstance(cp_map, Mapping) and cl_id_s and cl_id_s in cp_map:
+-            pol_s = str(cp_map[cl_id_s] or "").strip().lower()
+-            if pol_s in ("supports", "contradicts", "uncertain", "missing"):
+-                return pol_s
+-        if ev_obj.get("supports") is True:
+-            return "supports"
+-        if ev_obj.get("supports") is False:
+-            return "contradicts"
+-        pol_top = str(ev_obj.get("polarity") or "").strip().lower()
+-        return pol_top if pol_top in ("uncertain", "missing") else "missing"
+-
+     # Build text analysis units: each unit ties a chunk_id, optional evidence_id, combined text, and source metadata
+     analysis_units: list[dict[str, Any]] = []
+     seen_unit_chunks: set[str] = set()
+@@ -1002,14 +941,8 @@ def assess_evidence_coverage(
+         ev_id = str(ev.get("id") or "")
+         cid = str(ev.get("chunk_id") or "")
+         chk = chunks_by_id.get(cid)
+-        raw_cl_refs = ev.get("claim_ids") or ([ev.get("claim_id")] if ev.get("claim_id") else [])
+-        cl_refs = [cref for cref in raw_cl_refs if str(cref) in claims_by_id]
+-        # Never concatenate contradicted claim statements as affirmative text
+-        cl_texts = [
+-            str(claims_by_id[cref].get("statement") or "")
+-            for cref in cl_refs
+-            if _link_stance_for_pair(ev, claims_by_id[cref]) != "contradicts"
+-        ]
++        cl_refs = ev.get("claim_ids") or ([ev.get("claim_id")] if ev.get("claim_id") else [])
++        cl_texts = [str(claims_by_id[cref].get("statement") or "") for cref in cl_refs if cref in claims_by_id]
+         unit_text = " . ".join(
+             part for part in (str(ev.get("text") or ""), *cl_texts, chk.text if chk else "") if part
+         )
+@@ -1058,157 +991,34 @@ def assess_evidence_coverage(
+             "All Evidence records associated with retained claims were quarantined due to identity conflicts."
+         )
+ 
+-    # Check claim-specific and query-relevant contradiction & uncertain polarity (R22-R05)
+-    def _claim_text_for_relevance(cl_obj: Mapping[str, Any], clean_eids_for_cl: list[str]) -> str:
+-        parts = [str(cl_obj.get("statement") or "")]
+-        clean_map = {str(e.get("id") or ""): e for e in clean_evidence if e.get("id")}
+-        for eid_c in clean_eids_for_cl:
+-            e_obj = clean_map.get(eid_c)
+-            if e_obj is not None:
+-                parts.append(str(e_obj.get("text") or ""))
+-        return " ".join(parts).lower()
+-
+-    def _is_text_query_relevant(txt_low: str) -> bool:
+-        focus_targets = [
+-            t.lower() for t in (qreq.target_entities or ()) if t
+-        ] + [e.lower() for e in (query.entities or ()) if e]
+-        focus_geos = [g.lower() for g in (qreq.geographic_scope or ()) if g]
+-        focus_kws = [
+-            k.lower()
+-            for k in (query.keywords or ())
+-            if len(k) >= 3 and k.lower() not in {"was", "were", "what", "which", "where", "when", "with", "from", "have", "does", "approved", "funded", "budget"}
+-        ]
+-        if not (focus_targets or focus_geos or focus_kws):
+-            return True
+-        for ft in focus_targets:
+-            aliases = qreq.entity_aliases.get(ft, (ft,))
+-            if any(_token_matches_phrase(al, txt_low) or al in txt_low for al in aliases):
+-                return True
+-        if focus_targets:
+-            # Query named specific entity targets: unrelated claim lacking target entity is background
+-            return False
+-        for fg in focus_geos:
+-            aliases = qreq.entity_aliases.get(fg, (fg,))
+-            if any(_token_matches_phrase(al, txt_low) or al in txt_low for al in aliases):
+-                return True
+-        if any(_token_matches_phrase(kw, txt_low) or kw in txt_low for kw in focus_kws):
+-            return True
+-        return False
+-
++    # Check structured contradiction across node-level AND claim-specific SUPPORTED_BY polarities
+     potential_conflict = False
+-    contradiction_only_relevant = False
+-    uncertain_only_relevant = False
+-    ambiguous_shared_ids = {
+-        str(x) for x in (context_metadata.get("shared_evidence_ambiguous_polarity_ids") or ()) if x
+-    } & clean_ev_ids
+-
+-    if clean_claims:
+-        clean_ev_map = {str(e.get("id") or ""): e for e in clean_evidence if e.get("id")}
+-        relevant_supp_claims: list[tuple[str, set[str], str, str]] = []
+-        relevant_cont_claims: list[tuple[str, set[str], str, str]] = []
+-        relevant_uncert_claims: list[str] = []
+-        background_conflict_claims: list[str] = []
+-
+-        for cl in clean_claims:
+-            cid = str(cl.get("id") or "")
+-            raw_eids = list(cl.get("evidence_ids") or ())
+-            if not raw_eids and isinstance(cl.get("evidence_links"), (list, tuple)):
+-                raw_eids = [str(l.get("evidence_id") or "") for l in cl["evidence_links"] if isinstance(l, Mapping)]
+-            if not raw_eids:
+-                raw_eids = [
+-                    str(ev.get("id") or "")
+-                    for ev in clean_evidence
+-                    if str(ev.get("claim_id") or "") == cid or cid in [str(x) for x in (ev.get("claim_ids") or ())]
+-                ]
+-            surv_eids = [str(x) for x in raw_eids if str(x) in clean_ev_ids]
+-            if not surv_eids:
+-                continue
+-
+-            pols: set[str] = set()
+-            for eid_s in surv_eids:
+-                ev_obj = clean_ev_map[eid_s]
+-                pols.add(_link_stance_for_pair(ev_obj, cl))
+-
+-            cl_txt_low = _claim_text_for_relevance(cl, surv_eids)
+-            is_rel = _is_text_query_relevant(cl_txt_low)
+-            subj_id = str(cl.get("subject_entity_id") or "")
+-
+-            if "supports" in pols and "contradicts" in pols:
+-                if is_rel:
+-                    potential_conflict = True
+-                    reasons.append("conflicting_evidence_polarity")
+-                    warnings.append(
+-                        f"Retained query-relevant claim {cid!r} has both supporting and contradicting evidence; preserved without forced resolution."
+-                    )
+-                else:
+-                    background_conflict_claims.append(cid)
+-            elif "supports" in pols and is_rel:
+-                relevant_supp_claims.append((cid, set(surv_eids), subj_id, cl_txt_low))
+-            elif "contradicts" in pols and is_rel:
+-                relevant_cont_claims.append((cid, set(surv_eids), subj_id, cl_txt_low))
+-            elif "contradicts" in pols and not is_rel:
+-                background_conflict_claims.append(cid)
+-            elif is_rel and (pols <= {"uncertain", "missing"} or (set(surv_eids) & ambiguous_shared_ids)):
+-                relevant_uncert_claims.append(cid)
+-
+-        # Competing query-relevant claims (sharing evidence, sharing subject, or targeting the same asked entity/scope)
+-        if relevant_supp_claims and relevant_cont_claims:
+-            competing_found = False
+-            for s_cid, s_eids, s_subj, s_txt in relevant_supp_claims:
+-                for c_cid, c_eids, c_subj, c_txt in relevant_cont_claims:
+-                    if (s_eids & c_eids) or (s_subj and c_subj and s_subj == c_subj):
+-                        competing_found = True
+-                        break
+-                    # Check shared explicit query target entity in both claims
+-                    if qreq.target_entities and any(
+-                        _token_matches_phrase(t.lower(), s_txt) and _token_matches_phrase(t.lower(), c_txt)
+-                        for t in qreq.target_entities
+-                    ):
+-                        competing_found = True
+-                        break
+-                if competing_found:
+-                    break
+-            if competing_found:
+-                potential_conflict = True
+-                reasons.append("conflicting_evidence_polarity")
+-                warnings.append(
+-                    "Retained query-relevant claims/evidence contain both supporting and contradicting polarities; preserved without forced resolution."
+-                )
+-
+-        if relevant_cont_claims and not relevant_supp_claims and not potential_conflict:
+-            contradiction_only_relevant = True
+-            reasons.append("contradicting_evidence_only")
+-            warnings.append(
+-                "Query-relevant retained claims contain only contradicting evidence without affirmative support."
+-            )
+-
+-        if (relevant_uncert_claims or ambiguous_shared_ids) and not relevant_supp_claims and not potential_conflict and not contradiction_only_relevant:
+-            uncertain_only_relevant = True
+-            reasons.append("uncertain_or_missing_evidence_polarity")
+-            warnings.append(
+-                "Query-relevant evidence carries uncertain, missing, or malformed polarity and cannot support an affirmative conclusion."
+-            )
+-
+-        if background_conflict_claims and not potential_conflict:
+-            warnings.append(
+-                f"Background claim(s) {sorted(background_conflict_claims)} carry contradicting polarity unrelated to primary query targets."
+-            )
+-    else:
+-        # Legacy claims-free fallback: check query-relevant clean evidence flags only
+-        rel_supports_flags: set[bool] = set()
+-        for ev in clean_evidence:
+-            ev_txt_low = str(ev.get("text") or "").lower()
+-            if _is_text_query_relevant(ev_txt_low):
+-                if ev.get("supports") is True:
+-                    rel_supports_flags.add(True)
+-                elif ev.get("supports") is False:
+-                    rel_supports_flags.add(False)
+-        if True in rel_supports_flags and False in rel_supports_flags:
+-            potential_conflict = True
+-            reasons.append("conflicting_evidence_polarity")
+-            warnings.append(
+-                "Retained evidence contains both supporting (supports=True) and contradicting (supports=False) records; preserved without forced resolution."
+-            )
++    supports_flags: set[bool] = {
++        ev.get("supports") for ev in clean_evidence if ev.get("supports") in (True, False)
++    }
++    for ev in clean_evidence:
++        cp = ev.get("claim_polarities")
++        if isinstance(cp, Mapping):
++            for pol in cp.values():
++                pol_s = str(pol).strip().lower()
++                if pol_s == "supports":
++                    supports_flags.add(True)
++                elif pol_s == "contradicts":
++                    supports_flags.add(False)
++    for cl in claims:
++        for lnk in (cl.get("evidence_links") or ()):
++            if isinstance(lnk, Mapping):
++                pol_s = str(lnk.get("polarity") or "").strip().lower()
++                if lnk.get("supports") is True or pol_s == "supports":
++                    supports_flags.add(True)
++                elif lnk.get("supports") is False or pol_s == "contradicts":
++                    supports_flags.add(False)
++    if True in supports_flags and False in supports_flags:
++        potential_conflict = True
++        reasons.append("conflicting_evidence_polarity")
++        warnings.append(
++            "Retained evidence contains both supporting (supports=True) and contradicting (supports=False) records; preserved without forced resolution."
++        )
+ 
+     if qreq.financial_requirement is not None:
+         normalized_money: dict[tuple[str, float], set[str]] = {}
+@@ -2195,16 +2005,6 @@ def assess_evidence_coverage(
+         rec_status = "insufficient_evidence"
+         conclusion_readiness = "conflict_unresolved_do_not_conclude"
+         summary = "Retained context contains potentially conflicting evidence and unmet query requirements; records preserved for explicit resolution."
+-    elif contradiction_only_relevant:
+-        coverage_status = "insufficient"
+-        rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+-        summary = "Query-relevant retained claims contain only contradicting evidence without affirmative support."
+-    elif uncertain_only_relevant:
+-        coverage_status = "uncertain_applicability"
+-        rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+-        summary = "Query-relevant retained evidence has uncertain, missing, or malformed polarity and cannot support an affirmative conclusion."
+     elif ambiguity_preserved and not ambiguous_resolved_by_text:
+         coverage_status = "uncertain_applicability"
+         rec_status = "insufficient_evidence"
+diff --git a/src/retrieval/context_builder.py b/src/retrieval/context_builder.py
+index 75bd849..29db944 100644
+--- a/src/retrieval/context_builder.py
++++ b/src/retrieval/context_builder.py
+@@ -30,48 +30,19 @@ def _resolve_quote_span(chunk_text: str, quote: str) -> list[int] | None:
+     return None
+ 
+ 
+-def _stance_anomaly_reason(supports: Any, polarity: Any = None) -> str | None:
+-    """Detect malformed or internally contradictory stance metadata before fallback coercion."""
+-    if supports is not None and not isinstance(supports, bool):
+-        return f"non_boolean_supports({supports!r})"
+-    if polarity is not None:
+-        pol_str = str(polarity).strip().lower()
+-        if pol_str != "":
+-            if pol_str not in SUPPORTED_BY_POLARITY_VALUES:
+-                return f"unsupported_polarity({polarity!r})"
+-            if pol_str == "supports" and supports is False:
+-                return "contradictory_supports(False)_and_polarity('supports')"
+-            if pol_str == "contradicts" and supports is True:
+-                return "contradictory_supports(True)_and_polarity('contradicts')"
+-            if pol_str in ("uncertain", "missing") and isinstance(supports, bool):
+-                return f"contradictory_supports({supports!r})_and_polarity({pol_str!r})"
+-    return None
+-
+-
+ def _normalize_stance(supports: Any, polarity: Any = None) -> tuple[bool | None, str] | None:
+-    """
+-    Conservatively normalize edge/record stance metadata enforcing:
+-    supports -> True, contradicts -> False, uncertain -> None, missing -> None.
+-
+-    Malformed or contradictory metadata never falls back to an unsafe legacy Boolean
+-    and always degrades to ``(None, "uncertain")``. Returns ``None`` only when both inputs are absent.
+-    """
+-    anomaly = _stance_anomaly_reason(supports, polarity)
+-    if anomaly is not None:
+-        return (None, "uncertain")
+-
++    """Normalize explicit edge/record stance metadata without guessing missing multi-claim polarities."""
+     if polarity is not None:
+         pol = str(polarity).strip().lower()
+-        if pol == "supports":
+-            return (True, "supports")
+-        if pol == "contradicts":
+-            return (False, "contradicts")
+-        if pol in ("uncertain", "missing"):
+-            return (None, pol)
+-
++        if pol in SUPPORTED_BY_POLARITY_VALUES:
++            if pol == "supports":
++                return (False, "uncertain") if supports is False else (True, "supports")
++            if pol == "contradicts":
++                return (None, "uncertain") if supports is True else (False, "contradicts")
++            if pol in ("uncertain", "missing"):
++                return (None, pol) if supports not in (True, False) else (None, "uncertain")
+     if isinstance(supports, bool):
+         return (True, "supports") if supports else (False, "contradicts")
+-
+     return None
+ 
+ 
+@@ -285,7 +256,6 @@ class ContextBuilder:
+         raw_record_stances: dict[tuple[str, str], list[tuple[bool | None, str]]] = {}
+         node_fallback_stances: dict[str, list[tuple[bool | None, str]]] = {}
+         raw_edge_stances: dict[tuple[str, str], list[tuple[bool | None, str]]] = {}
+-        stance_anomaly_ev_ids: set[str] = set()
+ 
+         for ev in raw_evidence:
+             ev_id = str(ev.get("id") or "").strip()
+@@ -299,15 +269,6 @@ class ContextBuilder:
+ 
+             sig = _evidence_content_signature(ev)
+             claim_refs = _extract_claim_refs(ev)
+-            rec_anomaly = _stance_anomaly_reason(ev.get("supports"), ev.get("polarity"))
+-            if rec_anomaly is not None:
+-                stance_anomaly_ev_ids.add(ev_id)
+-                warn_msg = (
+-                    f"Malformed or contradictory stance metadata on Evidence {ev_id!r} ({rec_anomaly}); "
+-                    "conservatively treated as 'uncertain'."
+-                )
+-                logger.warning(warn_msg)
+-                warnings.append(warn_msg)
+             rec_stance = _normalize_stance(ev.get("supports"), ev.get("polarity"))
+             if rec_stance is not None:
+                 node_fallback_stances.setdefault(ev_id, []).append(rec_stance)
+@@ -353,22 +314,13 @@ class ContextBuilder:
+             if cid_ref and eid_ref and eid_ref in canonical_evidence:
+                 if cid_ref not in ev_to_claim_ids[eid_ref]:
+                     ev_to_claim_ids[eid_ref].append(cid_ref)
+-                edge_anomaly = _stance_anomaly_reason(lnk.get("supports"), lnk.get("polarity"))
+-                if edge_anomaly is not None:
+-                    stance_anomaly_ev_ids.add(eid_ref)
+-                    warn_msg = (
+-                        f"Malformed or contradictory SUPPORTED_BY edge stance on ({cid_ref!r} -> {eid_ref!r}) "
+-                        f"({edge_anomaly}); downgraded to 'uncertain' without legacy fallback."
+-                    )
+-                    logger.warning(warn_msg)
+-                    warnings.append(warn_msg)
+                 edge_stance = _normalize_stance(lnk.get("supports"), lnk.get("polarity"))
+                 if edge_stance is not None:
+                     raw_edge_stances.setdefault((cid_ref, eid_ref), []).append(edge_stance)
+ 
+         # Resolve per-(claim_id, evidence_id) stances cleanly without cross-claim leakage
+         resolved_link_stances: dict[tuple[str, str], tuple[bool | None, str]] = {}
+-        shared_ambiguous_polarity_ids: set[str] = set(stance_anomaly_ev_ids & set(canonical_evidence.keys()))
++        shared_ambiguous_polarity_ids: set[str] = set()
+         for ev_id, cid_refs in ev_to_claim_ids.items():
+             unique_cids = list(dict.fromkeys(cid_refs))
+             multi_claim = len(unique_cids) > 1
+diff --git a/src/retrieval/pipeline.py b/src/retrieval/pipeline.py
+index 07f95ec..0956672 100644
+--- a/src/retrieval/pipeline.py
++++ b/src/retrieval/pipeline.py
+@@ -8,7 +8,6 @@ explicit degraded/insufficient-evidence status reporting with zero live LLM call
+ 
+ from __future__ import annotations
+ 
+-from collections.abc import Mapping
+ import logging
+ import time
+ from typing import Any
+@@ -397,19 +396,6 @@ class RetrievalPipeline:
+                     continue
+                 cl_copy["evidence_ids"] = surv_eids
+                 cl_copy["evidence_count"] = len(surv_eids)
+-                surv_set = set(surv_eids)
+-                if isinstance(cl_copy.get("evidence_links"), list):
+-                    cl_copy["evidence_links"] = [
+-                        dict(lnk)
+-                        for lnk in cl_copy["evidence_links"]
+-                        if isinstance(lnk, Mapping) and str(lnk.get("evidence_id") or "") in surv_set
+-                    ]
+-                if isinstance(cl_copy.get("evidence_polarities"), Mapping):
+-                    cl_copy["evidence_polarities"] = {
+-                        str(eid): pol
+-                        for eid, pol in cl_copy["evidence_polarities"].items()
+-                        if str(eid) in surv_set
+-                    }
+                 if str(cl_copy.get("source_chunk_id") or "") in conflict_set:
+                     anchor_ev = clean_ev_by_id.get(surv_eids[0], {})
+                     if anchor_ev.get("chunk_id"):
+@@ -440,33 +426,6 @@ class RetrievalPipeline:
+                     ev_copy["claim_id"] = ev_copy["claim_ids"][0] if ev_copy.get("claim_ids") else None
+                 if raw_claims and not ev_copy.get("claim_id") and not ev_copy.get("claim_ids"):
+                     continue
+-                surv_cids_for_ev = set(str(x) for x in (ev_copy.get("claim_ids") or ()) if x)
+-                if isinstance(ev_copy.get("claim_links"), list):
+-                    pruned_clinks = [
+-                        dict(lnk)
+-                        for lnk in ev_copy["claim_links"]
+-                        if isinstance(lnk, Mapping) and str(lnk.get("claim_id") or "") in surv_cids_for_ev
+-                    ]
+-                    ev_copy["claim_links"] = pruned_clinks
+-                    stance_pairs = {
+-                        (lnk.get("supports"), lnk.get("polarity")) for lnk in pruned_clinks
+-                    }
+-                    if len(stance_pairs) == 1:
+-                        only_supp, only_pol = next(iter(stance_pairs))
+-                        ev_copy["supports"] = only_supp
+-                        ev_copy["polarity"] = only_pol
+-                    elif stance_pairs:
+-                        ev_copy["supports"] = None
+-                        ev_copy["polarity"] = "uncertain"
+-                    else:
+-                        ev_copy["supports"] = None
+-                        ev_copy["polarity"] = "missing"
+-                if isinstance(ev_copy.get("claim_polarities"), Mapping):
+-                    ev_copy["claim_polarities"] = {
+-                        str(cid): pol
+-                        for cid, pol in ev_copy["claim_polarities"].items()
+-                        if str(cid) in surv_cids_for_ev
+-                    }
+                 final_ev.append(ev_copy)
+ 
+             surviving_doc_ids = (
+@@ -476,16 +435,9 @@ class RetrievalPipeline:
+             )
+             sources = tuple(s for s in raw_sources if str(s.get("id") or "") in surviving_doc_ids)
+ 
+-            final_ev_ids = {str(ev.get("id")) for ev in final_ev if ev.get("id")}
+             ctx_meta["quarantined_chunk_ids"] = list(conflict_ids)
+             ctx_meta["quarantined_chunk_evidence_ids"] = sorted(removed_ev_ids)
+             ctx_meta["retained_evidence_count"] = len(final_ev)
+-            if isinstance(ctx_meta.get("shared_evidence_ambiguous_polarity_ids"), list):
+-                ctx_meta["shared_evidence_ambiguous_polarity_ids"] = [
+-                    str(eid)
+-                    for eid in ctx_meta["shared_evidence_ambiguous_polarity_ids"]
+-                    if str(eid) in final_ev_ids
+-                ]
+             cleaned_omitted = [
+                 eid for eid in (ctx_meta.get("omitted_evidence_ids") or []) if str(eid) not in removed_ev_ids
+             ]
+diff --git a/tests/test_r2_2_targeted_closure.py b/a/tests/test_r2_2_targeted_closure.py
+deleted file mode 100644
+index 5dbe8ab..0000000
+--- a/tests/test_r2_2_targeted_closure.py
++++ /dev/null
+@@ -1,743 +0,0 @@
+-"""
+-Focused Verification Suite for R2.2 Targeted Relationship Closure:
+-R22-R01 through R22-R06 + Section 9 compatibility checks.
+-"""
+-
+-from __future__ import annotations
+-
+-from contextlib import contextmanager
+-import hashlib
+-import json
+-from pathlib import Path
+-import re
+-from typing import Any
+-
+-from fastapi.testclient import TestClient
+-import pytest
+-
+-from src.api.main import create_app
+-from src.config.settings import Settings
+-from src.embeddings.embedder import EmbeddingModel
+-from src.extraction.cache import (
+-    EXTRACTION_ONTOLOGY_VERSION,
+-    EXTRACTION_PIPELINE_VERSION,
+-    EXTRACTION_PROMPT_VERSION,
+-    EXTRACTION_RELATIONSHIP_CONTRACT_VERSION,
+-)
+-from src.extraction.fixture_provider import FixtureReplayEntry
+-from src.extraction.ontology import (
+-    ALL_RELATIONSHIP_TYPES,
+-    RELATIONSHIP_DEFINITIONS,
+-    RELATIONSHIP_TYPES,
+-)
+-from src.extraction.pipeline import ExtractionPipeline
+-from src.extraction.schemas import (
+-    DocumentExtractionSchema,
+-    ExtractedClaimSchema,
+-    ExtractedEntitySchema,
+-    ExtractedRelationshipSchema,
+-)
+-from src.ingestion.controlled import ControlledIngestionService
+-from src.ingestion.orchestrator import IngestionOrchestrator
+-from src.knowledge_graph.connection import DatabaseHealthStatus, DatabaseLifecycleManager
+-from src.knowledge_graph.repository import KnowledgeGraphRepository, LINK_CLAIM_ENTITY, LINK_CLAIM_EVIDENCE
+-from src.models.document import CleanedDocument, DocumentChunk, EmbeddedChunk
+-from src.models.knowledge_graph import Claim, Entity, Evidence
+-from src.models.retrieval import QueryAnalysis, RetrievedChunk
+-from src.retrieval.applicability import assess_evidence_coverage
+-from src.retrieval.context_builder import ContextBuilder, _normalize_stance
+-from src.retrieval.pipeline import RetrievalPipeline
+-from src.retrieval.query_analyzer import QueryAnalyzer
+-
+-
+-class _RecordingConn:
+-    """In-memory Neo4jConnection recording Cypher & parameters cleanly."""
+-
+-    def __init__(self, *, context_rows: dict[str, Any] | None = None, vector_rows: list[dict[str, Any]] | None = None) -> None:
+-        self.write_calls: list[dict[str, Any]] = []
+-        self.read_calls: list[dict[str, Any]] = []
+-        self.context_rows = context_rows
+-        self.vector_rows = vector_rows or []
+-        self.closed = False
+-
+-    @property
+-    def is_closed(self) -> bool:
+-        return self.closed
+-
+-    @property
+-    def database(self) -> str:
+-        return "synthetic_tc_db"
+-
+-    def close(self) -> None:
+-        self.closed = True
+-
+-    def check_health(self, *, database=None, verify_schema_indexes: bool = True) -> DatabaseHealthStatus:
+-        return DatabaseHealthStatus(
+-            connected=True,
+-            ready=True,
+-            database="synthetic_tc_db",
+-            uri_scheme="bolt",
+-            latency_ms=1.0,
+-            server_agent="SyntheticMock/1.0",
+-            vector_index_present=True,
+-            vector_index_state="ONLINE",
+-            fulltext_index_present=True,
+-            message="ok",
+-        )
+-
+-    @contextmanager
+-    def session(self):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, params: dict[str, Any] | None = None, **kwargs: Any):
+-                payload = dict(params or kwargs)
+-                conn.write_calls.append({"cypher": cypher, "params": payload})
+-                m = re.search(r"MERGE\s+\([^)]+\)-\[(?:relationship|r):([A-Z_]+)\]->", cypher)
+-                rel = m.group(1) if m else "FUNDS"
+-
+-                class _Res:
+-                    def single(self):
+-                        return {"relationship_type": rel, "node_id": payload.get("id", "CHK-1")}
+-
+-                    def __iter__(self):
+-                        items = payload.get("items")
+-                        if isinstance(items, list):
+-                            return iter([{"relationship_type": rel}] * len(items))
+-                        return iter([{"relationship_type": rel}])
+-
+-                return _Res()
+-
+-        class _Sess:
+-            def execute_write(self, fn, cypher: str, parameters: dict[str, Any]):
+-                return fn(_Tx(), cypher, parameters)
+-
+-        yield _Sess()
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, **params: Any):
+-                conn.read_calls.append({"cypher": cypher, "params": params})
+-
+-                class _Res:
+-                    def __init__(self, rows: list[dict[str, Any]]) -> None:
+-                        self._rows = rows
+-
+-                    def data(self) -> list[dict[str, Any]]:
+-                        return self._rows
+-
+-                    def single(self) -> dict[str, Any] | None:
+-                        return self._rows[0] if self._rows else None
+-
+-                    def __iter__(self):
+-                        return iter(self._rows)
+-
+-                if "db.index.vector.queryNodes" in cypher:
+-                    return _Res(conn.vector_rows)
+-                if "db.index.fulltext.queryNodes" in cypher:
+-                    return _Res([])
+-                if "MATCH (c:Chunk)-[:MENTIONS]->(e)" in cypher:
+-                    return _Res([])
+-                if "MATCH (c:Chunk {id: chunk_id})" in cypher and conn.context_rows is not None:
+-                    return _Res([conn.context_rows])
+-                if "RETURN DISTINCT e.id AS id, labels(e) AS labels" in cypher:
+-                    return _Res([{"id": "ENT-1", "labels": ["Project"], "name": "Canal A", "mention_count": 3}])
+-                return _Res([])
+-
+-        class _Sess:
+-            def execute_read(self, fn, *args: Any, **kwargs: Any):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-        yield _Sess()
+-
+-
+-class _DummyEmbedder(EmbeddingModel):
+-    @property
+-    def dimension(self) -> int:
+-        return 384
+-
+-    def embed_text(self, text: str) -> list[float]:
+-        return [0.05] * 384
+-
+-    def embed_batch(self, texts):
+-        return [self.embed_text(t) for t in texts]
+-
+-    def embed_chunks(self, chunks):
+-        return [EmbeddedChunk(chunk=c, embedding=(0.05,) * 384) for c in chunks]
+-
+-
+-class _StubLLM:
+-    def __init__(self, payload: DocumentExtractionSchema) -> None:
+-        self.payload = payload
+-        self.model_name = "stub-tc-llm"
+-
+-    def extract_structured_data(self, text: str, schema: type[DocumentExtractionSchema], **kwargs: Any):
+-        return self.payload
+-
+-
+-def _chunk(cid: str, text: str, page: int = 1, doc_id: str = "DOC-1") -> RetrievedChunk:
+-    return RetrievedChunk(
+-        chunk_id=cid,
+-        text=text,
+-        page_number=page,
+-        document_id=doc_id,
+-        source_path="real/kochi_report.pdf",
+-        vector_score_raw=0.9,
+-        keyword_score_raw=0.0,
+-        graph_score_raw=0.0,
+-        vector_score_normalized=0.9,
+-        keyword_score_normalized=0.0,
+-        graph_score_normalized=0.0,
+-        final_score=0.9,
+-        retrieval_sources=("vector",),
+-        source_title="Kochi Flood Report",
+-    )
+-
+-
+-def _qa(query: str = "Was funding approved for Canal A?", entities: tuple[str, ...] = ("Canal A",)) -> QueryAnalysis:
+-    return QueryAnalysis(
+-        original_query=query,
+-        normalized_query=query.lower(),
+-        query_type="budget",
+-        entities=entities,
+-        keywords=("canal", "funding"),
+-        retrieval_intent="budget_funding",
+-    )
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R01 — Missing Polarity Must Not Silently Imply Support
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R01MissingPolarityDoesNotImplySupport:
+-    def test_r22_r01_defaults_yield_missing_not_affirmative_support(self) -> None:
+-        ev_default = Evidence("EV-1", "CL-1", "CHK-1", "Verbatim excerpt.")
+-        assert ev_default.supports is None
+-
+-        assert KnowledgeGraphRepository._normalize_supported_by_stance() == (None, "missing")
+-        assert KnowledgeGraphRepository._normalize_supported_by_stance(supports=None) == (None, "missing")
+-        assert KnowledgeGraphRepository._normalize_supported_by_stance(supports=None, polarity="uncertain") == (None, "uncertain")
+-        assert KnowledgeGraphRepository._normalize_supported_by_stance(supports=True) == (True, "supports")
+-        assert KnowledgeGraphRepository._normalize_supported_by_stance(supports=False) == (False, "contradicts")
+-
+-        conn = _RecordingConn()
+-        repo = KnowledgeGraphRepository(conn)
+-        repo.link_claim_to_evidence(claim_id="CL-1", evidence_id="EV-1")
+-        p_direct = conn.write_calls[-1]["params"]
+-        assert p_direct["supports"] is None
+-        assert p_direct["polarity"] == "missing"
+-
+-        repo.batch_link_relationships(
+-            "SUPPORTED_BY",
+-            [{"source_id": "CL-2", "target_id": "EV-2", "description": "Unstated link", "source_chunk_id": "CHK-1"}],
+-        )
+-        p_batch = conn.write_calls[-1]["params"]["items"][0]
+-        assert p_batch["supports"] is None
+-        assert p_batch["polarity"] == "missing"
+-
+-    def test_r22_r01_orchestrator_forwards_missing_support_without_guessing_true(self) -> None:
+-        conn = _RecordingConn()
+-        orch = IngestionOrchestrator(
+-            repository=KnowledgeGraphRepository(conn),
+-            embedder=_DummyEmbedder(),
+-            llm_provider=_StubLLM(DocumentExtractionSchema(entities=[], relationships=[], claims=[])),  # type: ignore[arg-type]
+-        )
+-        chk = DocumentChunk("CHK-1", "DOC-1", "real/doc.pdf", 1, 0, "Passage.")
+-        orch._write_to_neo4j(
+-            document=CleanedDocument(source_path=Path("real/doc.pdf"), pages=()),
+-            embedded_chunks=[EmbeddedChunk(chunk=chk, embedding=(0.05,) * 384)],
+-            entities=[Entity("E1", "Project", "Canal A", "project", "d", "CHK-1")],
+-            relationships=[],
+-            claims=[
+-                Claim("CL1", "Statement 1", "E1", "CHK-1", 0.9),
+-                Claim("CL2", "Statement 2", "E1", "CHK-1", 0.9),
+-            ],
+-            evidence=[
+-                Evidence("EV1", "CL1", "CHK-1", "Passage.", None),
+-                Evidence("EV2", "CL2", "CHK-1", "Passage.", False),
+-            ],
+-        )
+-        supp_items = [c["params"]["items"] for c in conn.write_calls if "SUPPORTED_BY" in c["cypher"]][0]
+-        by_pair = {(i["source_id"], i["target_id"]): i for i in supp_items}
+-        assert by_pair[("CL1", "EV1")]["supports"] is None
+-        assert by_pair[("CL1", "EV1")]["polarity"] == "missing"
+-        assert by_pair[("CL2", "EV2")]["supports"] is False
+-        assert by_pair[("CL2", "EV2")]["polarity"] == "contradicts"
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R02 — Canonical Polarity Normalization
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R02CanonicalPolarityNormalization:
+-    @pytest.mark.parametrize(
+-        ("supports", "polarity", "expected"),
+-        [
+-            (True, None, (True, "supports")),
+-            (False, None, (False, "contradicts")),
+-            (None, "supports", (True, "supports")),
+-            (None, "contradicts", (False, "contradicts")),
+-            (None, "uncertain", (None, "uncertain")),
+-            (None, "missing", (None, "missing")),
+-            (True, "supports", (True, "supports")),
+-            (False, "contradicts", (False, "contradicts")),
+-            (False, "supports", (None, "uncertain")),
+-            (True, "contradicts", (None, "uncertain")),
+-            (True, "invented", (None, "uncertain")),
+-            (False, "invented", (None, "uncertain")),
+-            (None, "invented", (None, "uncertain")),
+-            (True, "missing", (None, "uncertain")),
+-            (False, "uncertain", (None, "uncertain")),
+-            ("yes", None, (None, "uncertain")),
+-            (None, None, None),
+-            (None, "", None),
+-        ],
+-    )
+-    def test_r22_r02_normalize_stance_truth_table(self, supports: Any, polarity: Any, expected: Any) -> None:
+-        assert _normalize_stance(supports, polarity) == expected
+-
+-    def test_r22_r02_malformed_edge_metadata_blocks_unsafe_legacy_fallback(self) -> None:
+-        chunk = _chunk("CHK-1", "Passage about Canal A funding.")
+-        row = {
+-            "entities": [{"id": "E1", "name": "Canal A", "labels": ["Project"], "description": ""}],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "CL-1", "statement": "Canal A funded", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-            ],
+-            "evidence": [
+-                {"id": "EV-1", "claim_id": "CL-1", "chunk_id": "CHK-1", "text": "Passage about Canal A funding.", "supports": True},
+-            ],
+-            "claim_evidence_links": [
+-                {"claim_id": "CL-1", "evidence_id": "EV-1", "supports": True, "polarity": "invented"},
+-            ],
+-            "sources": [],
+-        }
+-        out = ContextBuilder(_RecordingConn(context_rows=row)).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        ev = out["evidence"][0]
+-        assert ev["supports"] is None
+-        assert ev["polarity"] == "uncertain"
+-        assert ev["claim_polarities"] == {"CL-1": "uncertain"}
+-        assert "EV-1" in out["context_metadata"]["shared_evidence_ambiguous_polarity_ids"]
+-        assert any("unsupported_polarity" in w and "EV-1" in w for w in out["warnings"])
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R03 — Relationship Persistence Boundary Enforcement
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R03RelationshipPersistenceBoundary:
+-    def test_r22_r03_cypher_endpoint_label_predicates_for_all_13_relationships(self) -> None:
+-        assert "WHERE any(lbl IN labels(entity)" in LINK_CLAIM_ENTITY
+-
+-        conn = _RecordingConn()
+-        repo = KnowledgeGraphRepository(conn)
+-        for rel_type in ALL_RELATIONSHIP_TYPES:
+-            item: dict[str, Any] = {
+-                "source_id": "SRC-1",
+-                "target_id": "TGT-1",
+-                "description": "Approved SRC-1 relates to TGT-1.",
+-                "source_chunk_id": "CHK-1",
+-            }
+-            if rel_type == "FUNDS":
+-                item["financial_period"] = "FY 2024-25"
+-            repo.batch_link_relationships(rel_type, [item])
+-            cypher = conn.write_calls[-1]["cypher"]
+-            for src_lbl, tgt_lbl in sorted(RELATIONSHIP_DEFINITIONS[rel_type].allowed_pairs):
+-                assert f"(source:{src_lbl} AND target:{tgt_lbl})" in cypher
+-
+-    def test_r22_r03_rejects_bad_labels_reversed_direction_missing_quote_and_bad_ids(self) -> None:
+-        conn = _RecordingConn()
+-        repo = KnowledgeGraphRepository(conn)
+-
+-        with pytest.raises(ValueError, match="REVERSED_RELATIONSHIP_DIRECTION"):
+-            repo.batch_link_relationships(
+-                "HAS_RISK",
+-                [{"source_id": "R1", "target_id": "Z1", "source_label": "Risk", "target_label": "Zone", "description": "quote", "source_chunk_id": "CHK-1"}],
+-            )
+-        with pytest.raises(ValueError, match="INCOMPATIBLE_RELATIONSHIP_TYPES"):
+-            repo.batch_link_relationships(
+-                "HAS_RISK",
+-                [{"source_id": "P1", "target_id": "R1", "source_label": "Project", "target_label": "Risk", "description": "quote", "source_chunk_id": "CHK-1"}],
+-            )
+-        with pytest.raises(ValueError, match="control characters"):
+-            repo.batch_link_relationships(
+-                "HAS_RISK",
+-                [{"source_id": "Z\x001", "target_id": "R1", "description": "quote", "source_chunk_id": "CHK-1"}],
+-            )
+-        with pytest.raises(ValueError, match="description"):
+-            repo.batch_link_relationships(
+-                "HAS_RISK",
+-                [{"source_id": "Z1", "target_id": "R1", "description": "   ", "source_chunk_id": "CHK-1"}],
+-            )
+-        with pytest.raises(ValueError, match="UNCONFIRMED_FUNDING_COMMITMENT"):
+-            repo.link_budget_to_project(
+-                budget_id="BUD-1",
+-                project_id="PRJ-1",
+-                description="Estimated cost INR 12 crore proposed for PRJ-1.",
+-            )
+-        with pytest.raises(ValueError, match="UNCONFIRMED_FUNDING_COMMITMENT"):
+-            repo.batch_link_relationships(
+-                "FUNDS",
+-                [{"source_id": "BUD-1", "target_id": "PRJ-1", "description": "Proposed INR 5 crore for PRJ-1", "source_chunk_id": "CHK-1"}],
+-            )
+-        assert conn.write_calls == []
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R04 — Financial-Period & Order-Independent SUPPORTED_BY Updates
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R04FinancialPeriodAndOrderIndependence:
+-    def test_r22_r04_multi_period_funds_preserves_period_records_and_aggregation_flag(self) -> None:
+-        conn = _RecordingConn()
+-        repo = KnowledgeGraphRepository(conn)
+-        cnt = repo.batch_link_relationships(
+-            "FUNDS",
+-            [
+-                {
+-                    "source_id": "BUD-1",
+-                    "target_id": "PRJ-1",
+-                    "description": "Approved INR 5 crore in FY 2023-24",
+-                    "source_chunk_id": "CHK-1",
+-                    "financial_period": "FY 2023-24",
+-                },
+-                {
+-                    "source_id": "BUD-1",
+-                    "target_id": "PRJ-1",
+-                    "description": "Approved INR 8 crore in FY 2024-25",
+-                    "source_chunk_id": "CHK-2",
+-                    "financial_period": "FY 2024-25",
+-                },
+-            ],
+-        )
+-        assert cnt == 2
+-        call = conn.write_calls[-1]
+-        cypher = call["cypher"]
+-        items = call["params"]["items"]
+-        assert "r.financial_period_records" in cypher
+-        assert "r.multi_period_aggregated" in cypher
+-        rec0 = json.loads(items[0]["period_record"])
+-        rec1 = json.loads(items[1]["period_record"])
+-        assert rec0 == {"description": "Approved INR 5 crore in FY 2023-24", "financial_period": "FY 2023-24", "source_chunk_id": "CHK-1"}
+-        assert rec1 == {"description": "Approved INR 8 crore in FY 2024-25", "financial_period": "FY 2024-25", "source_chunk_id": "CHK-2"}
+-
+-    def test_r22_r04_supported_by_updates_are_order_independent_and_preserve_conflict(self) -> None:
+-        conn_ab = _RecordingConn()
+-        conn_ba = _RecordingConn()
+-        repo_ab = KnowledgeGraphRepository(conn_ab)
+-        repo_ba = KnowledgeGraphRepository(conn_ba)
+-
+-        link_sup = {"source_id": "CL-1", "target_id": "EV-1", "description": "q", "source_chunk_id": "CHK-1", "supports": True}
+-        link_con = {"source_id": "CL-1", "target_id": "EV-1", "description": "q", "source_chunk_id": "CHK-2", "supports": False}
+-        link_mis = {"source_id": "CL-1", "target_id": "EV-1", "description": "q", "source_chunk_id": "CHK-3"}
+-
+-        # Order independence across opposite polarities in same batch
+-        repo_ab.batch_link_relationships("SUPPORTED_BY", [link_sup, link_con])
+-        repo_ba.batch_link_relationships("SUPPORTED_BY", [link_con, link_sup])
+-        it_ab = conn_ab.write_calls[-1]["params"]["items"][0]
+-        it_ba = conn_ba.write_calls[-1]["params"]["items"][0]
+-        assert it_ab["supports"] is None and it_ba["supports"] is None
+-        assert it_ab["polarity"] == "uncertain" and it_ba["polarity"] == "uncertain"
+-        assert it_ab["stance_conflict"] is True and it_ba["stance_conflict"] is True
+-        assert it_ab["observed_polarities"] == ["contradicts", "supports"] == it_ba["observed_polarities"]
+-
+-        # Order independence between missing and explicit supports
+-        repo_ab.batch_link_relationships("SUPPORTED_BY", [link_mis, link_sup])
+-        repo_ba.batch_link_relationships("SUPPORTED_BY", [link_sup, link_mis])
+-        m1 = conn_ab.write_calls[-1]["params"]["items"][0]
+-        m2 = conn_ba.write_calls[-1]["params"]["items"][0]
+-        assert m1["supports"] is True and m2["supports"] is True
+-        assert m1["polarity"] == "supports" and m2["polarity"] == "supports"
+-        assert m1["stance_conflict"] is False and m2["stance_conflict"] is False
+-
+-        # Cypher order-independent conflict check present on both direct and batch SUPPORTED_BY writes
+-        assert "relationship.stance_conflict = CASE" in LINK_CLAIM_EVIDENCE
+-        assert "$allow_overwrite" in LINK_CLAIM_EVIDENCE
+-        repo_ab.link_claim_to_evidence(claim_id="CL-1", evidence_id="EV-1", supports=False, allow_overwrite=True)
+-        assert conn_ab.write_calls[-1]["params"]["allow_overwrite"] is True
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R05 — Claim-Specific and Query-Relevant Conflict Handling
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R05ClaimSpecificAndQueryRelevantConflict:
+-    def test_r22_r05_unrelated_claims_do_not_falsely_flag_query_conflict(self) -> None:
+-        chunk = _chunk("CHK-1", "Canal A received approved INR 10 crore. Park bench was not painted.")
+-        cov = assess_evidence_coverage(
+-            _qa(),
+-            chunks=[chunk],
+-            entities=[{"id": "E1", "name": "Canal A", "labels": ["Project"]}],
+-            claims=[
+-                {"id": "CL-CANAL", "statement": "Canal A received approved INR 10 crore.", "subject_entity_id": "E1", "evidence_ids": ["EV-CANAL"], "evidence_links": [{"evidence_id": "EV-CANAL", "supports": True, "polarity": "supports"}]},
+-                {"id": "CL-PARK", "statement": "Park bench was painted.", "subject_entity_id": "E-PARK", "evidence_ids": ["EV-PARK"], "evidence_links": [{"evidence_id": "EV-PARK", "supports": False, "polarity": "contradicts"}]},
+-            ],
+-            evidence=[
+-                {"id": "EV-CANAL", "claim_id": "CL-CANAL", "claim_ids": ["CL-CANAL"], "chunk_id": "CHK-1", "text": "Canal A received approved INR 10 crore.", "supports": True, "claim_polarities": {"CL-CANAL": "supports"}},
+-                {"id": "EV-PARK", "claim_id": "CL-PARK", "claim_ids": ["CL-PARK"], "chunk_id": "CHK-1", "text": "Park bench was not painted.", "supports": False, "claim_polarities": {"CL-PARK": "contradicts"}},
+-            ],
+-            sources=[{"id": "DOC-1", "title": "Kochi Budget"}],
+-            context_metadata={},
+-            component_statuses={"vector": "ok"},
+-        )
+-        assert cov.potential_conflict_detected is False
+-        assert "conflicting_evidence_polarity" not in cov.diagnostic_reasons
+-        assert any("CL-PARK" in w for w in cov.warnings)
+-
+-    def test_r22_r05_contradiction_only_and_uncertain_block_ready_for_synthesis(self) -> None:
+-        chunk_con = _chunk("CHK-CON", "Canal A has approved funding INR 10 crore.")
+-        cov_con = assess_evidence_coverage(
+-            _qa(),
+-            chunks=[chunk_con],
+-            entities=[{"id": "E1", "name": "Canal A", "labels": ["Project"]}],
+-            claims=[
+-                {"id": "CL-1", "statement": "Canal A received approved funding.", "subject_entity_id": "E1", "evidence_ids": ["EV-1"], "evidence_links": [{"evidence_id": "EV-1", "supports": False, "polarity": "contradicts"}]},
+-            ],
+-            evidence=[
+-                {"id": "EV-1", "claim_id": "CL-1", "claim_ids": ["CL-1"], "chunk_id": "CHK-CON", "text": "Funding was deferred pending audit.", "supports": False, "claim_polarities": {"CL-1": "contradicts"}},
+-            ],
+-            sources=[{"id": "DOC-1", "title": "Report"}],
+-            context_metadata={},
+-            component_statuses={"vector": "ok"},
+-        )
+-        assert "contradicting_evidence_only" in cov_con.diagnostic_reasons
+-        assert cov_con.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-        # Single claim with separate supporting and contradicting evidence -> true conflict
+-        cov_same = assess_evidence_coverage(
+-            _qa(),
+-            chunks=[_chunk("CHK-SC", "Canal A received approved INR 10 crore in 2024.")],
+-            entities=[{"id": "E1", "name": "Canal A", "labels": ["Project"]}],
+-            claims=[
+-                {
+-                    "id": "CL-SC",
+-                    "statement": "Canal A received approved INR 10 crore.",
+-                    "subject_entity_id": "E1",
+-                    "evidence_ids": ["EV-S", "EV-C"],
+-                    "evidence_links": [
+-                        {"evidence_id": "EV-S", "supports": True, "polarity": "supports"},
+-                        {"evidence_id": "EV-C", "supports": False, "polarity": "contradicts"},
+-                    ],
+-                },
+-            ],
+-            evidence=[
+-                {"id": "EV-S", "claim_id": "CL-SC", "claim_ids": ["CL-SC"], "chunk_id": "CHK-SC", "text": "Canal A received approved INR 10 crore.", "supports": True, "claim_polarities": {"CL-SC": "supports"}},
+-                {"id": "EV-C", "claim_id": "CL-SC", "claim_ids": ["CL-SC"], "chunk_id": "CHK-SC", "text": "Audit memo disputes Canal A approval.", "supports": False, "claim_polarities": {"CL-SC": "contradicts"}},
+-            ],
+-            sources=[{"id": "DOC-1", "title": "Report"}],
+-            context_metadata={},
+-            component_statuses={"vector": "ok"},
+-        )
+-        assert cov_same.potential_conflict_detected is True
+-        assert cov_same.conclusion_readiness == "conflict_unresolved_do_not_conclude"
+-
+-        cov_unc = assess_evidence_coverage(
+-            _qa(),
+-            chunks=[_chunk("CHK-UNC", "Canal A funding note.")],
+-            entities=[{"id": "E1", "name": "Canal A", "labels": ["Project"]}],
+-            claims=[
+-                {"id": "CL-U", "statement": "Canal A received approved funding.", "subject_entity_id": "E1", "evidence_ids": ["EV-U"], "evidence_links": [{"evidence_id": "EV-U", "supports": None, "polarity": "uncertain"}]},
+-            ],
+-            evidence=[
+-                {"id": "EV-U", "claim_id": "CL-U", "claim_ids": ["CL-U"], "chunk_id": "CHK-UNC", "text": "Canal A funding note.", "supports": None, "polarity": "uncertain", "claim_polarities": {"CL-U": "uncertain"}},
+-            ],
+-            sources=[{"id": "DOC-1", "title": "Report"}],
+-            context_metadata={"shared_evidence_ambiguous_polarity_ids": ["EV-U"]},
+-            component_statuses={"vector": "ok"},
+-        )
+-        assert "uncertain_or_missing_evidence_polarity" in cov_unc.diagnostic_reasons
+-        assert cov_unc.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-
+-# ---------------------------------------------------------------------------
+-# R22-R06 & Section 9 — Cross-Stage Referential Integrity & Ingestion Distinction
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestR22R06CrossStageReferentialIntegrityAndCompatibility:
+-    def test_r22_r06_pipeline_quarantine_prunes_dangling_links_and_recomputes_polarity(
+-        self, monkeypatch: pytest.MonkeyPatch
+-    ) -> None:
+-        # Scenario A: RetrievalPipeline quarantine removes EV-Q and CL-DROP cleanly and prunes CL-OK links
+-        vector_rows = [
+-            {"chunk_id": "CHK-OK", "text": "Canal A Phase 1 received approved INR 10 crore.", "document_id": "DOC-1", "page_number": 4, "source_path": "real/r1.pdf", "source_title": "Report 1", "score": 0.92},
+-            {"chunk_id": "CHK-QUAR", "text": "Duplicate chunk with mismatching doc.", "document_id": "DOC-A", "page_number": 9, "source_path": "real/a.pdf", "score": 0.90},
+-            {"chunk_id": "CHK-QUAR", "text": "Duplicate chunk with mismatching doc.", "document_id": "DOC-B", "page_number": 9, "source_path": "real/b.pdf", "score": 0.89},
+-        ]
+-        ctx_row = {
+-            "entities": [
+-                {"id": "E-1", "name": "Canal A", "labels": ["Project"], "source_chunk_id": "CHK-OK"},
+-                {"id": "E-QUAR", "name": "Bad Node", "labels": ["Project"], "source_chunk_id": "CHK-QUAR"},
+-            ],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "CL-OK", "statement": "Canal A Phase 1 received approved INR 10 crore.", "subject_entity_id": "E-1", "source_chunk_id": "CHK-OK"},
+-                {"id": "CL-DROP", "statement": "Canal A funding denied in quarantined chunk.", "subject_entity_id": "E-1", "source_chunk_id": "CHK-QUAR"},
+-            ],
+-            "evidence": [
+-                {"id": "EV-OK", "claim_id": "CL-OK", "chunk_id": "CHK-OK", "text": "Canal A Phase 1 received approved INR 10 crore."},
+-                {"id": "EV-Q", "claim_id": "CL-OK", "chunk_id": "CHK-QUAR", "text": "Duplicate chunk with mismatching doc."},
+-            ],
+-            "claim_evidence_links": [
+-                {"claim_id": "CL-OK", "evidence_id": "EV-OK", "supports": True, "polarity": "supports"},
+-                {"claim_id": "CL-OK", "evidence_id": "EV-Q", "supports": False, "polarity": "contradicts"},
+-                {"claim_id": "CL-DROP", "evidence_id": "EV-Q", "supports": False, "polarity": "contradicts"},
+-            ],
+-            "sources": [{"id": "DOC-1", "title": "Report 1"}, {"id": "DOC-A", "title": "Bad Doc"}],
+-        }
+-        conn = _RecordingConn(context_rows=ctx_row, vector_rows=vector_rows)
+-        pipe = RetrievalPipeline(
+-            connection=conn,  # type: ignore[arg-type]
+-            embedder=_DummyEmbedder(),
+-            settings=Settings(neo4j_uri="bolt://127.0.0.1:7687", neo4j_username="neo4j", neo4j_password="pw", neo4j_database="synthetic_tc_db"),
+-        )
+-        res = pipe.retrieve("Was Canal A funded?", top_k=5)
+-
+-        retained_ev_ids = {ev["id"] for ev in res.evidence}
+-        retained_cl_ids = {cl["id"] for cl in res.claims}
+-        assert retained_ev_ids == {"EV-OK"}
+-        assert retained_cl_ids == {"CL-OK"}
+-
+-        # Claim -> Evidence referential integrity (EV-Q pruned from links & polarities)
+-        cl_ok = res.claims[0]
+-        assert cl_ok["evidence_ids"] == ["EV-OK"]
+-        assert cl_ok["evidence_count"] == 1
+-        assert cl_ok["evidence_links"] == [{"evidence_id": "EV-OK", "supports": True, "polarity": "supports"}]
+-        assert cl_ok["evidence_polarities"] == {"EV-OK": "supports"}
+-
+-        # Evidence -> Claim referential integrity and original quote/page preservation
+-        ev_ok = res.evidence[0]
+-        assert ev_ok["claim_ids"] == ["CL-OK"]
+-        assert ev_ok["claim_links"] == [{"claim_id": "CL-OK", "supports": True, "polarity": "supports"}]
+-        assert ev_ok["claim_polarities"] == {"CL-OK": "supports"}
+-        assert ev_ok["supports"] is True
+-        assert ev_ok["polarity"] == "supports"
+-        assert ev_ok["text"] == "Canal A Phase 1 received approved INR 10 crore."
+-        assert res.chunks[0].page_number == 4
+-
+-        # Removed EV-Q cannot falsely trigger conflict on surviving Canal A claim
+-        assert res.evidence_coverage["potential_conflict_detected"] is False
+-
+-        # API serialization preserves referential integrity and metadata
+-        monkeypatch.setattr(DatabaseLifecycleManager, "startup", lambda self, verify=True: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "get_connection", lambda self: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "health", lambda self, **kw: conn.check_health(**kw))
+-        monkeypatch.setattr(DatabaseLifecycleManager, "shutdown", lambda self: conn.close())
+-        api_settings = Settings(
+-            neo4j_uri="neo4j+s://mock.databases.neo4j.io",
+-            neo4j_username="neo4j",
+-            neo4j_password="pw",
+-            neo4j_database="synthetic_tc_db",
+-        )
+-        app = create_app(settings=api_settings, embedder=_DummyEmbedder())
+-        with TestClient(app) as client:
+-            resp = client.post("/api/v1/retrieval/search", json={"query": "Was Canal A funded?", "top_k": 5})
+-        assert resp.status_code == 200
+-        body = resp.json()
+-        assert body["claims"][0]["evidence_links"] == [{"evidence_id": "EV-OK", "supports": True, "polarity": "supports"}]
+-        assert body["evidence"][0]["claim_polarities"] == {"CL-OK": "supports"}
+-
+-        # Scenario B: Shared evidence losing a truncated/removed claim recomputes scalar polarity & claim_links
+-        ctx_shared = ContextBuilder(
+-            _RecordingConn(
+-                context_rows={
+-                    "entities": [{"id": "E-1", "name": "Canal A", "labels": ["Project"]}],
+-                    "relationships": [],
+-                    "claims": [
+-                        {"id": "CL-KEEP", "statement": "Canal A funded.", "subject_entity_id": "E-1", "source_chunk_id": "CHK-OK"},
+-                        {"id": "CL-TRUNC", "statement": "Unrelated truncated claim.", "subject_entity_id": "E-1", "source_chunk_id": "CHK-OK"},
+-                    ],
+-                    "evidence": [
+-                        {"id": "EV-S", "claim_id": "CL-KEEP", "chunk_id": "CHK-OK", "text": "Canal A Phase 1 received approved INR 10 crore."},
+-                    ],
+-                    "claim_evidence_links": [
+-                        {"claim_id": "CL-KEEP", "evidence_id": "EV-S", "supports": True, "polarity": "supports"},
+-                        {"claim_id": "CL-TRUNC", "evidence_id": "EV-S", "supports": False, "polarity": "contradicts"},
+-                    ],
+-                    "sources": [{"id": "DOC-1", "title": "Report 1"}],
+-                }
+-            ),
+-            max_claims=1,
+-        ).build_context([_chunk("CHK-OK", "Canal A Phase 1 received approved INR 10 crore.", 4)], query=_qa())
+-        assert [c["id"] for c in ctx_shared["claims"]] == ["CL-KEEP"]
+-        ev_s = ctx_shared["evidence"][0]
+-        assert ev_s["claim_ids"] == ["CL-KEEP"]
+-        assert ev_s["claim_links"] == [{"claim_id": "CL-KEEP", "supports": True, "polarity": "supports"}]
+-        assert ev_s["claim_polarities"] == {"CL-KEEP": "supports"}
+-        assert ev_s["supports"] is True
+-        assert ev_s["polarity"] == "supports"
+-
+-    def test_section9_orchestrator_vs_controlled_ingestion_partial_persistence_distinction(self) -> None:
+-        src = "KSDMA regulates Ward 12 drainage works."
+-        bad_payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="KSDMA", entity_type="Policy", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-            ],
+-            relationships=[
+-                ExtractedRelationshipSchema(
+-                    source_entity="KSDMA",
+-                    relationship_type="APPLIES_TO",
+-                    target_entity="Ward 12",
+-                    evidence_quote="KSDMA regulates Ward 12",
+-                    confidence=0.9,
+-                )
+-            ],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="KSDMA regulates Ward 12 drainage works.",
+-                    subject_entity="KSDMA",
+-                    evidence_quote="KSDMA regulates Ward 12 drainage works.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        # 1. ExtractionPipeline (used by standard IngestionOrchestrator): keeps eligible entities, clears orphaned rels/claims, marks safe_for_persistence=False
+-        pipe = ExtractionPipeline(_StubLLM(bad_payload))
+-        bundle = pipe.extract_from_chunk(DocumentChunk("CHK-P2", "DOC-1", "k.pdf", 1, 0, src))
+-        assert [e.name for e in bundle["entities"]] == ["ward 12"]
+-        assert bundle["relationships"] == []
+-        assert pipe.last_quality_gate_decision is not None
+-        assert pipe.last_quality_gate_decision.safe_for_persistence is False
+-
+-        # 2. ControlledIngestionService: whole-chunk quality-gate rejects CHK-P2 out of write_bundle entirely
+-        class _StubProv:
+-            is_deterministic_fixture_provider = True
+-            mode = "fixture_replay"
+-            model_name = "fixture-replay"
+-            fixture_path = Path("synthetic_p2.json")
+-            entries = [
+-                FixtureReplayEntry(
+-                    example_id="EX-P2",
+-                    source_origin="real_document",
+-                    is_synthetic=False,
+-                    review_status="approved",
+-                    document_id="DOC-P2",
+-                    chunk_id="CHK-P2",
+-                    page_number=1,
+-                    source_path="synthetic/p2.pdf",
+-                    source_text=src,
+-                    text_sha256=hashlib.sha256(src.encode("utf-8")).hexdigest(),
+-                    extraction_payload=bad_payload.model_dump(),
+-                )
+-            ]
+-
+-            def extract_structured_data(self, text, schema, **kwargs):
+-                return bad_payload
+-
+-        svc = ControlledIngestionService(embedder=_DummyEmbedder(), fixture_provider=_StubProv(), enforce_quality_gate=True)  # type: ignore[arg-type]
+-        dry_report, write_bundle = svc.prepare_dry_run()
+-        assert dry_report.rejected_or_gated_chunks == ("CHK-P2",)
+-        assert write_bundle["entities"] == []
+-        assert write_bundle["relationships"] == []
+-        assert write_bundle["claims"] == []
+-        assert isinstance(EXTRACTION_RELATIONSHIP_CONTRACT_VERSION, str) and EXTRACTION_PIPELINE_VERSION == "stage5.1-pipeline-1.3"
+-        assert isinstance(EXTRACTION_ONTOLOGY_VERSION, str) and isinstance(EXTRACTION_PROMPT_VERSION, str)

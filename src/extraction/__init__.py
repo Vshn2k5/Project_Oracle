@@ -3,6 +3,10 @@ Extraction layer for Project Oracle.
 Converts unstructured text chunks into ontology-validated knowledge-graph elements.
 """
 
+from src.extraction.fixture_provider import (
+    FixtureReplayEntry,
+    FixtureReplayLLMProvider,
+)
 from src.extraction.llm import (
     GoogleGenAIProvider,
     LLMCompletionResult,
@@ -52,6 +56,8 @@ from src.extraction.schemas import (
 )
 
 __all__ = [
+    "FixtureReplayEntry",
+    "FixtureReplayLLMProvider",
     "GoogleGenAIProvider",
     "LLMCompletionResult",
     "LLMFailureCategory",

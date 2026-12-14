@@ -1,0 +1,197 @@
+{
+  "artifact": "R21_TARGETED_BEFORE_AFTER_EVIDENCE",
+  "auradb_invariance": {
+    "database": "d6cee752",
+    "nodes": 32,
+    "relationships": 48,
+    "indexes": 17,
+    "invariant": true
+  },
+  "before": {
+    "r21_r01_unrelated_canal": {
+      "name": "Canal A",
+      "classification": "engineered_infrastructure",
+      "compatible_with_infrastructure": true,
+      "requires_review": false,
+      "reason": "Context provides engineered drainage/canal construction or maintenance evidence for 'Canal A'."
+    },
+    "r21_r02_negated_canal": {
+      "name": "Canal A",
+      "classification": "engineered_infrastructure",
+      "compatible_with_infrastructure": true,
+      "requires_review": false,
+      "reason": "Context provides engineered drainage/canal construction or maintenance evidence for 'Canal A'."
+    },
+    "r21_r03_hazard_vs_event": {
+      "Cyclone risk": {
+        "name": "Cyclone risk",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'Cyclone risk' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      },
+      "Cyclone hazard": {
+        "name": "Cyclone hazard",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'Cyclone hazard' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      },
+      "Projected cyclone risk": {
+        "name": "Projected cyclone risk",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'Projected cyclone risk' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      },
+      "2018 Kerala floods": {
+        "name": "2018 Kerala floods",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General or projected hazard/risk category compatible with Risk."
+      },
+      "August 2018 rainfall event": {
+        "name": "August 2018 rainfall event",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'August 2018 rainfall event' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      },
+      "Monsoon flooding": {
+        "name": "Monsoon flooding",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General or projected hazard/risk category compatible with Risk."
+      },
+      "Projected 2050 flood risk": {
+        "name": "Projected 2050 flood risk",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General or projected hazard/risk category compatible with Risk."
+      },
+      "Cyclone Ockhi 2017": {
+        "name": "Cyclone Ockhi 2017",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'Cyclone Ockhi 2017' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      }
+    },
+    "r21_r04_ambiguous_canal_pipeline": {
+      "gate_status": "ACCEPTED",
+      "safe_for_persistence": true,
+      "accepted_entity_names": [
+        "champakkara canal"
+      ],
+      "warnings": [
+        "AMBIGUOUS_WATERCOURSE_CLASSIFICATION: Watercourse 'Champakkara Canal' cannot be definitively separated into engineered asset vs natural watercourse from available evidence; preserve uncertainty and flag for review."
+      ]
+    },
+    "r21_r06_cache_versions": {
+      "PROMPT_VERSION": "oracle-flood-extraction-v3.1",
+      "EXTRACTION_PROMPT_VERSION": "flood-extraction-prompt-1.0",
+      "EXTRACTION_ONTOLOGY_VERSION": "stage5.1-ontology-1.0"
+    }
+  },
+  "after": {
+    "r21_r01_unrelated_canal": {
+      "name": "Canal A",
+      "classification": "ambiguous_watercourse",
+      "compatible_with_infrastructure": true,
+      "requires_review": true,
+      "reason": "Watercourse 'Canal A' cannot be definitively separated into engineered asset vs natural watercourse from target-associated evidence; preserve uncertainty and flag for review."
+    },
+    "r21_r02_negated_canal": {
+      "name": "Canal A",
+      "classification": "ambiguous_watercourse",
+      "compatible_with_infrastructure": true,
+      "requires_review": true,
+      "reason": "Engineering cues associated with 'Canal A' are negated, proposed, or conditional; cannot confirm existing engineered Infrastructure without review."
+    },
+    "r21_r02_proposed_canal": {
+      "name": "Canal A",
+      "classification": "ambiguous_watercourse",
+      "compatible_with_infrastructure": true,
+      "requires_review": true,
+      "reason": "Engineering cues associated with 'Canal A' are negated, proposed, or conditional; cannot confirm existing engineered Infrastructure without review."
+    },
+    "r21_r02_maintenance_control": {
+      "name": "Perandoor Canal",
+      "classification": "engineered_infrastructure",
+      "compatible_with_infrastructure": true,
+      "requires_review": false,
+      "reason": "Target-specific context provides affirmative engineered drainage/canal evidence for 'Perandoor Canal'."
+    },
+    "r21_r03_hazard_vs_event": {
+      "Cyclone risk": {
+        "name": "Cyclone risk",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General, risk-category, or projected hazard framing compatible with Risk.",
+        "requires_review": false
+      },
+      "Cyclone hazard": {
+        "name": "Cyclone hazard",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General, risk-category, or projected hazard framing compatible with Risk.",
+        "requires_review": false
+      },
+      "Projected cyclone risk": {
+        "name": "Projected cyclone risk",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General, risk-category, or projected hazard framing compatible with Risk.",
+        "requires_review": false
+      },
+      "2018 Kerala floods": {
+        "name": "2018 Kerala floods",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'2018 Kerala floods' matches a year-and-place historical flood/weather event pattern rather than a general Risk type.",
+        "requires_review": false
+      },
+      "August 2018 rainfall event": {
+        "name": "August 2018 rainfall event",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'August 2018 rainfall event' matches a named or calendar-dated WeatherEvent candidate rather than a standing Risk category.",
+        "requires_review": false
+      },
+      "Monsoon flooding": {
+        "name": "Monsoon flooding",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General or projected hazard/risk category compatible with Risk.",
+        "requires_review": false
+      },
+      "Projected 2050 flood risk": {
+        "name": "Projected 2050 flood risk",
+        "classification": "general_or_hypothetical_hazard",
+        "compatible_with_risk": true,
+        "reason": "General, risk-category, or projected hazard framing compatible with Risk.",
+        "requires_review": false
+      },
+      "Cyclone Ockhi 2017": {
+        "name": "Cyclone Ockhi 2017",
+        "classification": "observed_weather_event",
+        "compatible_with_risk": false,
+        "reason": "'Cyclone Ockhi 2017' matches a year-and-place historical flood/weather event pattern rather than a general Risk type.",
+        "requires_review": false
+      }
+    },
+    "r21_r04_ambiguous_canal_pipeline": {
+      "gate_status": "REVIEW_REQUIRED",
+      "safe_for_persistence": false,
+      "accepted_entity_names": [],
+      "quarantined_summaries": [
+        "'Champakkara Canal' (Infrastructure) [review_required]"
+      ],
+      "warnings": [
+        "AMBIGUOUS_WATERCOURSE_CLASSIFICATION: Watercourse 'Champakkara Canal' cannot be definitively separated into engineered asset vs natural watercourse from target-associated evidence; preserve uncertainty and flag for review."
+      ]
+    },
+    "r21_r06_cache_versions": {
+      "PROMPT_VERSION": "oracle-flood-extraction-v3.1",
+      "PROMPT_CONTENT_SHA256": "f1063731a8b13333",
+      "PROMPT_FINGERPRINT": "oracle-flood-extraction-v3.1@f1063731a8b13333",
+      "EXTRACTION_PROMPT_VERSION": "oracle-flood-extraction-v3.1@f1063731a8b13333",
+      "EXTRACTION_ONTOLOGY_VERSION": "r2.1_canonical_entity_vocabulary_v1"
+    }
+  }
+}

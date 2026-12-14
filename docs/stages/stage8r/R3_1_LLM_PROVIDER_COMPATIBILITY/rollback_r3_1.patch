@@ -1,0 +1,2488 @@
+diff --git a/.env.example b/.env.example
+index d9869fe..cac2f25 100644
+--- a/.env.example
++++ b/.env.example
+@@ -23,11 +23,6 @@ LLM_TIMEOUT_SECONDS=180
+ LLM_MAX_RETRIES=2
+ # Optional reasoning toggle for OpenAI-compatible servers that support chat_template_kwargs (true/false)
+ LLM_ENABLE_THINKING=
+-# Optional model revision / cache identity pin, concurrency cap, context length fallback, and structured output mode
+-LLM_MODEL_REVISION=
+-LLM_MAX_CONCURRENT_REQUESTS=1
+-LLM_MAX_MODEL_LEN=
+-LLM_STRUCTURED_OUTPUT_MODE=auto
+ 
+ # Example configuration for an OpenAI-compatible vLLM server (e.g. inside Google Colab):
+ # LLM_PROVIDER=openai_compatible
+diff --git a/src/config/settings.py b/src/config/settings.py
+index 24eb1a2..8648065 100644
+--- a/src/config/settings.py
++++ b/src/config/settings.py
+@@ -107,10 +107,6 @@ class Settings:
+     llm_timeout_seconds: float = 180.0
+     llm_max_retries: int = 2
+     llm_enable_thinking: bool | None = None
+-    llm_model_revision: str | None = None
+-    llm_max_concurrent_requests: int = 1
+-    llm_max_model_len: int | None = None
+-    llm_structured_output_mode: str = "auto"
+ 
+     # Embedding Configuration
+     embedding_model: str = "all-MiniLM-L6-v2"
+@@ -238,24 +234,6 @@ class Settings:
+             raise ConfigurationError(
+                 f"llm_max_retries must be non-negative, got {self.llm_max_retries}."
+             )
+-        if isinstance(self.llm_max_concurrent_requests, bool) or self.llm_max_concurrent_requests < 1:
+-            raise ConfigurationError(
+-                f"llm_max_concurrent_requests must be >= 1, got {self.llm_max_concurrent_requests}."
+-            )
+-        if self.llm_max_model_len is not None and (
+-            isinstance(self.llm_max_model_len, bool) or self.llm_max_model_len <= 0
+-        ):
+-            raise ConfigurationError(
+-                f"llm_max_model_len must be positive when configured, got {self.llm_max_model_len}."
+-            )
+-        valid_structured_modes = ("auto", "structured_outputs", "response_format", "none")
+-        if (self.llm_structured_output_mode or "").strip().lower() not in valid_structured_modes:
+-            raise ConfigurationError(
+-                "llm_structured_output_mode must be one of "
+-                f"{valid_structured_modes}, got {self.llm_structured_output_mode!r}."
+-            )
+-        if self.llm_model_revision is not None and not self.llm_model_revision.strip():
+-            raise ConfigurationError("llm_model_revision cannot be whitespace-only; use None instead.")
+         if self.embedding_dimension <= 0:
+             raise ConfigurationError(
+                 f"embedding_dimension must be positive, got {self.embedding_dimension}."
+@@ -389,16 +367,6 @@ class Settings:
+             llm_timeout_seconds=_get_float_env("LLM_TIMEOUT_SECONDS", 180.0),
+             llm_max_retries=_get_int_env("LLM_MAX_RETRIES", 2),
+             llm_enable_thinking=_get_optional_bool_env("LLM_ENABLE_THINKING"),
+-            llm_model_revision=os.getenv("LLM_MODEL_REVISION", "").strip() or None,
+-            llm_max_concurrent_requests=_get_int_env("LLM_MAX_CONCURRENT_REQUESTS", 1),
+-            llm_max_model_len=(
+-                _get_int_env("LLM_MAX_MODEL_LEN", 0)
+-                if os.getenv("LLM_MAX_MODEL_LEN", "").strip()
+-                else None
+-            ),
+-            llm_structured_output_mode=(
+-                os.getenv("LLM_STRUCTURED_OUTPUT_MODE", "auto").strip().lower() or "auto"
+-            ),
+             embedding_model=os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2").strip(),
+             embedding_dimension=_get_int_env("EMBEDDING_DIMENSION", 384),
+             embedding_device=os.getenv("EMBEDDING_DEVICE", "cpu").strip() or "cpu",
+diff --git a/src/extraction/llm.py b/src/extraction/llm.py
+index f4f8c04..6ea498a 100644
+--- a/src/extraction/llm.py
++++ b/src/extraction/llm.py
+@@ -13,14 +13,10 @@ from dataclasses import dataclass, field
+ from enum import Enum
+ import json
+ import logging
+-import math
+-import re
+ import socket
+-import threading
+ import time
+-from typing import Any, Callable, Generic, Sequence, Type, TypeVar
++from typing import Any, Callable, Sequence, Type, TypeVar
+ import urllib.error
+-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+ import urllib.request
+ 
+ from pydantic import BaseModel, ValidationError
+@@ -38,93 +34,14 @@ HTTPTransport = Callable[
+     tuple[int, str],
+ ]
+ 
+-_SENSITIVE_QUERY_KEYS = frozenset(
+-    {"key", "api_key", "apikey", "token", "access_token", "secret", "password", "auth", "sig"}
+-)
+-_RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+-_BEARER_RE = re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9._\-+=/:]+")
+-_SK_SECRET_RE = re.compile(r"\b(?:sk|rk|pk)-[A-Za-z0-9_\-]{6,}")
+-_HF_SECRET_RE = re.compile(r"\bhf_[A-Za-z0-9]{6,}")
+-_AIZA_SECRET_RE = re.compile(r"\bAIza[A-Za-z0-9_\-]{10,}")
+-_KV_SECRET_RE = re.compile(
+-    r"(?i)(\b(?:api_key|apikey|token|access_token|secret|password|authorization)\b\s*[:=]\s*)(?:Bearer\s+)?([^\s,;\"'}\]]+)"
+-)
+-_URL_USERINFO_RE = re.compile(r"(https?://)([^/\s@]+@)")
+-
+-
+-def _sanitize_url(url: str) -> str:
+-    """Strip embedded credentials and sensitive query parameters from a URL."""
+-    raw = str(url or "").strip()
+-    if not raw:
+-        return raw
+-    try:
+-        parts = urlsplit(raw)
+-    except ValueError:
+-        return _URL_USERINFO_RE.sub(r"\1[REDACTED]@", raw)
+-
+-    hostname = parts.hostname or ""
+-    if ":" in hostname and not hostname.startswith("["):
+-        hostname = f"[{hostname}]"
+-    netloc = f"{hostname}:{parts.port}" if parts.port is not None and hostname else hostname
+-    if parts.query:
+-        sanitized_pairs = [
+-            (k, "[REDACTED]" if k.strip().lower() in _SENSITIVE_QUERY_KEYS else v)
+-            for k, v in parse_qsl(parts.query, keep_blank_values=True)
+-        ]
+-        query = urlencode(sanitized_pairs)
+-    else:
+-        query = ""
+-    return urlunsplit((parts.scheme, netloc, parts.path, query, ""))
+-
+-
+-def _sanitize_diagnostic_text(text: str, *, secrets: Sequence[str] = ()) -> str:
+-    """Redact credentials, tokens, and API keys before surfacing diagnostics or logs."""
+-    cleaned = str(text or "")
+-    for secret in secrets:
+-        s = (secret or "").strip()
+-        if s and len(s) >= 4:
+-            cleaned = cleaned.replace(s, "[REDACTED]")
+-    cleaned = _URL_USERINFO_RE.sub(r"\1[REDACTED]@", cleaned)
+-    cleaned = _BEARER_RE.sub(r"\1[REDACTED]", cleaned)
+-    cleaned = _SK_SECRET_RE.sub("[REDACTED]", cleaned)
+-    cleaned = _HF_SECRET_RE.sub("[REDACTED]", cleaned)
+-    cleaned = _AIZA_SECRET_RE.sub("[REDACTED]", cleaned)
+-    cleaned = _KV_SECRET_RE.sub(r"\1[REDACTED]", cleaned)
+-    return cleaned
+-
+-
+-def _sanitize_details(obj: Any, *, secrets: Sequence[str] = ()) -> Any:
+-    """Recursively redact secrets across diagnostic details dictionaries and lists."""
+-    if isinstance(obj, str):
+-        return _sanitize_diagnostic_text(obj, secrets=secrets)
+-    if isinstance(obj, dict):
+-        sanitized: dict[str, Any] = {}
+-        for key, value in obj.items():
+-            key_str = str(key)
+-            if key_str.lower() in {"api_key", "authorization", "token", "secret", "password"}:
+-                sanitized[key_str] = "[REDACTED]" if value else value
+-            elif key_str.lower() == "url" and isinstance(value, str):
+-                sanitized[key_str] = _sanitize_url(_sanitize_diagnostic_text(value, secrets=secrets))
+-            else:
+-                sanitized[key_str] = _sanitize_details(value, secrets=secrets)
+-        return sanitized
+-    if isinstance(obj, (list, tuple)):
+-        return [_sanitize_details(item, secrets=secrets) for item in obj]
+-    return obj
+-
+ 
+ class LLMFailureCategory(str, Enum):
+     """Explicit classification for LLM communication and structured output failures."""
+ 
+     CONFIGURATION_ERROR = "CONFIGURATION_ERROR"
+     TRANSPORT_ERROR = "TRANSPORT_ERROR"
+-    ENDPOINT_UNAVAILABLE = "ENDPOINT_UNAVAILABLE"
+     TIMEOUT_ERROR = "TIMEOUT_ERROR"
+     HTTP_ERROR = "HTTP_ERROR"
+-    AUTHENTICATION_ERROR = "AUTHENTICATION_ERROR"
+-    RATE_LIMIT_ERROR = "RATE_LIMIT_ERROR"
+-    INVALID_REQUEST_ERROR = "INVALID_REQUEST_ERROR"
+-    TRANSIENT_SERVER_ERROR = "TRANSIENT_SERVER_ERROR"
+     MODEL_NOT_FOUND = "MODEL_NOT_FOUND"
+     CONTEXT_WINDOW_INSUFFICIENT = "CONTEXT_WINDOW_INSUFFICIENT"
+     TRUNCATED_OUTPUT = "TRUNCATED_OUTPUT"
+@@ -134,7 +51,6 @@ class LLMFailureCategory(str, Enum):
+     INVALID_JSON = "INVALID_JSON"
+     SCHEMA_VALIDATION_ERROR = "SCHEMA_VALIDATION_ERROR"
+     UNEXPECTED_RESPONSE_STRUCTURE = "UNEXPECTED_RESPONSE_STRUCTURE"
+-    EXHAUSTED_RETRIES = "EXHAUSTED_RETRIES"
+     PROVIDER_ERROR = "PROVIDER_ERROR"
+ 
+ 
+@@ -146,24 +62,13 @@ class LLMProviderError(RuntimeError):
+         message: str,
+         *,
+         category: str | LLMFailureCategory = LLMFailureCategory.PROVIDER_ERROR,
+-        sub_category: str | LLMFailureCategory | None = None,
+-        status_code: int | None = None,
+-        retryable: bool = False,
+         details: dict[str, Any] | None = None,
+     ) -> None:
+-        safe_message = _sanitize_diagnostic_text(message)
+-        super().__init__(safe_message)
++        super().__init__(message)
+         self.category = (
+             category.value if isinstance(category, LLMFailureCategory) else str(category)
+         )
+-        self.sub_category: str | None = (
+-            sub_category.value
+-            if isinstance(sub_category, LLMFailureCategory)
+-            else (str(sub_category) if sub_category is not None else None)
+-        )
+-        self.status_code: int | None = int(status_code) if status_code is not None else None
+-        self.retryable: bool = bool(retryable)
+-        self.details: dict[str, Any] = _sanitize_details(dict(details or {}))
++        self.details: dict[str, Any] = dict(details or {})
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -197,168 +102,6 @@ class ModelMetadata:
+     raw: dict[str, Any] = field(default_factory=dict)
+ 
+ 
+-@dataclass(frozen=True, slots=True)
+-class VerificationStages:
+-    """Explicit separation between transport, inference, JSON, schema, and domain checks."""
+-
+-    transport_ok: bool
+-    inference_ok: bool
+-    json_parsed: bool
+-    schema_valid: bool
+-    domain_validated: bool = False
+-
+-    def to_dict(self) -> dict[str, bool]:
+-        return {
+-            "transport_ok": self.transport_ok,
+-            "inference_ok": self.inference_ok,
+-            "json_parsed": self.json_parsed,
+-            "schema_valid": self.schema_valid,
+-            "domain_validated": self.domain_validated,
+-        }
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class TokenBudgetReport:
+-    """Detailed pre-flight token budget computation for prompt and schema output."""
+-
+-    served_max_model_len: int | None
+-    tokenized_prompt_tokens: int | None
+-    estimated_prompt_tokens: int
+-    measurement_mode: str
+-    safety_margin_tokens: int
+-    reserved_output_tokens: int
+-    available_completion_tokens: int | None
+-    allocated_max_tokens: int | None
+-    system_tokens_est: int
+-    user_tokens_est: int
+-    template_overhead_tokens: int
+-    schema_overhead_tokens: int
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return {
+-            "served_max_model_len": self.served_max_model_len,
+-            "tokenized_prompt_tokens": self.tokenized_prompt_tokens,
+-            "estimated_prompt_tokens": self.estimated_prompt_tokens,
+-            "measurement_mode": self.measurement_mode,
+-            "safety_margin_tokens": self.safety_margin_tokens,
+-            "reserved_output_tokens": self.reserved_output_tokens,
+-            "available_completion_tokens": self.available_completion_tokens,
+-            "allocated_max_tokens": self.allocated_max_tokens,
+-            "system_tokens_est": self.system_tokens_est,
+-            "user_tokens_est": self.user_tokens_est,
+-            "template_overhead_tokens": self.template_overhead_tokens,
+-            "schema_overhead_tokens": self.schema_overhead_tokens,
+-        }
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class EvidenceBudgetItem:
+-    """Whole evidence unit eligible for token-budgeted context packing."""
+-
+-    evidence_id: str
+-    text: str
+-    document_id: str | None = None
+-    page_number: int | None = None
+-    metadata: dict[str, Any] = field(default_factory=dict)
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class EvidenceBudgetPlan:
+-    """Deterministic whole-item evidence packing plan that preserves intact quotes."""
+-
+-    retained_items: list[EvidenceBudgetItem]
+-    omitted_evidence_ids: list[str]
+-    estimated_tokens_used: int
+-    max_evidence_tokens: int
+-    truncated_any_item: bool = False
+-
+-
+-def plan_evidence_token_budget(
+-    evidence_items: Sequence[EvidenceBudgetItem],
+-    *,
+-    max_evidence_tokens: int,
+-    chars_per_token: float = 3.2,
+-    per_item_overhead_tokens: int = 12,
+-) -> EvidenceBudgetPlan:
+-    """
+-    Deterministically select whole evidence items within ``max_evidence_tokens``.
+-
+-    Preserves complete verbatim quotes and provenance metadata; never slices inside
+-    an evidence quote and explicitly lists omitted item IDs when capacity is reached.
+-    """
+-    if max_evidence_tokens < 0:
+-        raise ValueError(f"max_evidence_tokens must be >= 0, got {max_evidence_tokens}.")
+-    if chars_per_token <= 0:
+-        raise ValueError(f"chars_per_token must be positive, got {chars_per_token}.")
+-    if per_item_overhead_tokens < 0:
+-        raise ValueError(
+-            f"per_item_overhead_tokens must be >= 0, got {per_item_overhead_tokens}."
+-        )
+-
+-    retained: list[EvidenceBudgetItem] = []
+-    omitted: list[str] = []
+-    used_tokens = 0
+-
+-    for item in evidence_items:
+-        provenance_str = f"{item.evidence_id} {item.document_id or ''} p.{item.page_number or ''}"
+-        item_tokens = (
+-            math.ceil(len(item.text) / chars_per_token)
+-            + math.ceil(len(provenance_str) / chars_per_token)
+-            + per_item_overhead_tokens
+-        )
+-        if used_tokens + item_tokens <= max_evidence_tokens:
+-            retained.append(item)
+-            used_tokens += item_tokens
+-        else:
+-            omitted.append(item.evidence_id)
+-
+-    return EvidenceBudgetPlan(
+-        retained_items=retained,
+-        omitted_evidence_ids=omitted,
+-        estimated_tokens_used=used_tokens,
+-        max_evidence_tokens=max_evidence_tokens,
+-        truncated_any_item=False,
+-    )
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class StructuredGenerationResult(Generic[T]):
+-    """Typed structured-output response for both extraction and future specialist agents."""
+-
+-    parsed: T
+-    completion: LLMCompletionResult
+-    verification: VerificationStages
+-    token_budget: dict[str, Any]
+-    attempts: int
+-    attempt_log: list[dict[str, Any]]
+-    structured_mechanism_used: str
+-    provider_metadata: dict[str, Any] = field(default_factory=dict)
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class ConcurrencySnapshot:
+-    """Point-in-time request concurrency telemetry for shared inference clients."""
+-
+-    max_concurrent_requests: int
+-    active_requests: int
+-    peak_concurrent_requests: int
+-    total_requests: int
+-    total_failures: int
+-
+-
+-def _classify_http_status(status_code: int) -> tuple[LLMFailureCategory | None, bool]:
+-    """Map HTTP status codes to an explicit sub-category and retryability boolean."""
+-    if status_code in (401, 403):
+-        return LLMFailureCategory.AUTHENTICATION_ERROR, False
+-    if status_code in (400, 422):
+-        return LLMFailureCategory.INVALID_REQUEST_ERROR, False
+-    if status_code == 429:
+-        return LLMFailureCategory.RATE_LIMIT_ERROR, True
+-    if status_code in (500, 502, 503, 504):
+-        return LLMFailureCategory.TRANSIENT_SERVER_ERROR, True
+-    return None, False
+-
+-
+ class LLMProvider(abc.ABC):
+     """Abstract interface for LLM structured extraction and chat completion."""
+ 
+@@ -402,29 +145,6 @@ class LLMProvider(abc.ABC):
+             f"{type(self).__name__} does not implement generate_completion()."
+         )
+ 
+-    def generate_structured(
+-        self,
+-        messages: Sequence[dict[str, str]],
+-        schema: Type[T],
+-        *,
+-        temperature: float | None = None,
+-        max_tokens: int | None = None,
+-        min_output_tokens: int | None = None,
+-        schema_name: str | None = None,
+-        chat_template_kwargs: dict[str, Any] | None = None,
+-        request_metadata: dict[str, Any] | None = None,
+-        max_retries_override: int | None = None,
+-        retry_messages_builder: Callable[[int, str], Sequence[dict[str, str]]] | None = None,
+-    ) -> StructuredGenerationResult[T]:
+-        """
+-        Execute schema-validated structured reasoning for any Pydantic schema.
+-
+-        Intended for both knowledge extraction and future specialist agents.
+-        """
+-        raise NotImplementedError(
+-            f"{type(self).__name__} does not implement generate_structured()."
+-        )
+-
+ 
+ def _default_urllib_transport(
+     method: str,
+@@ -434,7 +154,6 @@ def _default_urllib_transport(
+     timeout_seconds: float,
+ ) -> tuple[int, str]:
+     """Standard-library HTTP JSON transport (zero external dependencies)."""
+-    safe_url = _sanitize_url(url)
+     body_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+     req_headers = dict(headers)
+     if body_bytes is not None:
+@@ -453,36 +172,27 @@ def _default_urllib_transport(
+         return int(exc.code), err_body
+     except (socket.timeout, TimeoutError) as exc:
+         raise LLMProviderError(
+-            f"Request to {safe_url} timed out after {timeout_seconds}s.",
++            f"Request to {url} timed out after {timeout_seconds}s.",
+             category=LLMFailureCategory.TIMEOUT_ERROR,
+-            retryable=True,
+-            details={"url": safe_url, "timeout_seconds": timeout_seconds},
++            details={"url": url, "timeout_seconds": timeout_seconds},
+         ) from exc
+     except urllib.error.URLError as exc:
+         if isinstance(exc.reason, (socket.timeout, TimeoutError)):
+             raise LLMProviderError(
+-                f"Request to {safe_url} timed out after {timeout_seconds}s.",
++                f"Request to {url} timed out after {timeout_seconds}s.",
+                 category=LLMFailureCategory.TIMEOUT_ERROR,
+-                retryable=True,
+-                details={"url": safe_url, "timeout_seconds": timeout_seconds},
++                details={"url": url, "timeout_seconds": timeout_seconds},
+             ) from exc
+         raise LLMProviderError(
+-            f"Transport error contacting {safe_url}: {_sanitize_diagnostic_text(str(exc.reason))}",
++            f"Transport error contacting {url}: {exc.reason}",
+             category=LLMFailureCategory.TRANSPORT_ERROR,
+-            sub_category=LLMFailureCategory.ENDPOINT_UNAVAILABLE,
+-            retryable=True,
+-            details={"url": safe_url},
++            details={"url": url},
+         ) from exc
+     except Exception as exc:
+         raise LLMProviderError(
+-            (
+-                f"Unexpected transport error contacting {safe_url}: "
+-                f"{type(exc).__name__}: {_sanitize_diagnostic_text(str(exc))}"
+-            ),
++            f"Unexpected transport error contacting {url}: {type(exc).__name__}: {exc}",
+             category=LLMFailureCategory.TRANSPORT_ERROR,
+-            sub_category=LLMFailureCategory.ENDPOINT_UNAVAILABLE,
+-            retryable=True,
+-            details={"url": safe_url},
++            details={"url": url},
+         ) from exc
+ 
+ 
+@@ -517,44 +227,14 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         safety_margin_tokens: int = 64,
+         min_output_tokens: int = 256,
+         default_max_tokens: int | None = None,
+-        model_revision: str | None = None,
+-        max_concurrent_requests: int = 1,
+-        configured_max_model_len: int | None = None,
+-        use_connection_pool: bool = True,
+-        retry_backoff_seconds: float = 0.0,
+         transport: HTTPTransport | None = None,
+         extraction_messages_builder: Callable[..., list[dict[str, str]]] | None = None,
+     ) -> None:
+-        raw_input_url = base_url or ""
+-        if any(ord(ch) < 32 for ch in raw_input_url):
+-            raise ValueError(
+-                f"base_url must not contain control characters, got {base_url!r}."
+-            )
+-        raw_url = raw_input_url.strip()
+-        if not raw_url or any(ch.isspace() for ch in raw_url):
+-            raise ValueError(
+-                f"base_url must not be empty or contain whitespace, got {base_url!r}."
+-            )
+-        try:
+-            parsed_url = urlsplit(raw_url)
+-        except ValueError as exc:
++        cleaned_url = (base_url or "").strip().rstrip("/")
++        if not cleaned_url or not cleaned_url.startswith(("http://", "https://")):
+             raise ValueError(
+                 f"base_url must be a valid http:// or https:// URL, got {base_url!r}."
+-            ) from exc
+-        if (
+-            parsed_url.scheme.lower() not in ("http", "https")
+-            or not parsed_url.hostname
+-            or parsed_url.query
+-            or parsed_url.fragment
+-        ):
+-            raise ValueError(
+-                f"base_url must be a valid http:// or https:// URL with a hostname, got {base_url!r}."
+             )
+-        norm_path = parsed_url.path.rstrip("/")
+-        cleaned_url = urlunsplit(
+-            (parsed_url.scheme.lower(), parsed_url.netloc, norm_path, "", "")
+-        )
+-
+         cleaned_model = (model_name or "").strip()
+         if not cleaned_model:
+             raise ValueError("model_name must be a non-empty string.")
+@@ -578,20 +258,6 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+             raise ValueError(
+                 f"default_max_tokens must be positive when set, got {default_max_tokens}."
+             )
+-        if isinstance(max_concurrent_requests, bool) or int(max_concurrent_requests) < 1:
+-            raise ValueError(
+-                f"max_concurrent_requests must be >= 1, got {max_concurrent_requests}."
+-            )
+-        if configured_max_model_len is not None and (
+-            isinstance(configured_max_model_len, bool) or int(configured_max_model_len) <= 0
+-        ):
+-            raise ValueError(
+-                f"configured_max_model_len must be positive when set, got {configured_max_model_len}."
+-            )
+-        if float(retry_backoff_seconds) < 0.0:
+-            raise ValueError(
+-                f"retry_backoff_seconds must be non-negative, got {retry_backoff_seconds}."
+-            )
+         mode = structured_output_mode.strip().lower()
+         if mode not in self.VALID_STRUCTURED_MODES:
+             raise ValueError(
+@@ -601,9 +267,6 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+ 
+         self.base_url = cleaned_url
+         self.model_name = cleaned_model
+-        self.model_revision = (
+-            model_revision.strip() if isinstance(model_revision, str) and model_revision.strip() else None
+-        )
+         self._api_key = api_key.strip() if api_key and api_key.strip() else None
+         self.timeout_seconds = float(timeout_seconds)
+         self.max_retries = int(max_retries)
+@@ -615,129 +278,12 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         self.safety_margin_tokens = int(safety_margin_tokens)
+         self.min_output_tokens = int(min_output_tokens)
+         self.default_max_tokens = default_max_tokens
+-        self.max_concurrent_requests = int(max_concurrent_requests)
+-        self.configured_max_model_len = (
+-            int(configured_max_model_len) if configured_max_model_len is not None else None
+-        )
+-        self.use_connection_pool = bool(use_connection_pool)
+-        self.retry_backoff_seconds = float(retry_backoff_seconds)
+-
+-        self._custom_transport: HTTPTransport | None = transport
+-        self._httpx_client: Any = None
+-        self._client_lock = threading.Lock()
+-        self._meta_lock = threading.Lock()
+-        self._stats_lock = threading.Lock()
+-        self._request_semaphore = threading.BoundedSemaphore(self.max_concurrent_requests)
+-        self._active_requests = 0
+-        self._peak_concurrent_requests = 0
+-        self._total_requests = 0
+-        self._total_failures = 0
+-
++        self._transport: HTTPTransport = transport or _default_urllib_transport
+         self._extraction_messages_builder = extraction_messages_builder
++
+         self._cached_model_metadata: ModelMetadata | None = None
+         self.last_extraction_metadata: dict[str, Any] | None = None
+ 
+-    def _get_httpx_client(self) -> Any | None:
+-        """Lazily create a pooled httpx.Client when no custom transport is supplied."""
+-        if self._custom_transport is not None or not self.use_connection_pool:
+-            return None
+-        with self._client_lock:
+-            if self._httpx_client is None:
+-                try:
+-                    import httpx
+-                except ImportError:
+-                    return None
+-                self._httpx_client = httpx.Client(
+-                    limits=httpx.Limits(
+-                        max_connections=max(4, self.max_concurrent_requests * 2),
+-                        max_keepalive_connections=max(2, self.max_concurrent_requests),
+-                    )
+-                )
+-            return self._httpx_client
+-
+-    def _pooled_httpx_transport(
+-        self,
+-        method: str,
+-        url: str,
+-        headers: dict[str, str],
+-        payload: dict[str, Any] | None,
+-        timeout_seconds: float,
+-    ) -> tuple[int, str]:
+-        client = self._get_httpx_client()
+-        if client is None:
+-            return _default_urllib_transport(method, url, headers, payload, timeout_seconds)
+-        import httpx
+-
+-        safe_url = _sanitize_url(url)
+-        secrets = [self._api_key] if self._api_key else []
+-        try:
+-            resp = client.request(
+-                method=method.upper(),
+-                url=url,
+-                headers=headers,
+-                json=payload,
+-                timeout=timeout_seconds,
+-            )
+-            return int(resp.status_code), resp.text
+-        except httpx.TimeoutException as exc:
+-            raise LLMProviderError(
+-                f"Request to {safe_url} timed out after {timeout_seconds}s.",
+-                category=LLMFailureCategory.TIMEOUT_ERROR,
+-                retryable=True,
+-                details={"url": safe_url, "timeout_seconds": timeout_seconds},
+-            ) from exc
+-        except httpx.HTTPError as exc:
+-            raise LLMProviderError(
+-                f"Transport error contacting {safe_url}: "
+-                f"{_sanitize_diagnostic_text(str(exc), secrets=secrets)}",
+-                category=LLMFailureCategory.TRANSPORT_ERROR,
+-                sub_category=LLMFailureCategory.ENDPOINT_UNAVAILABLE,
+-                retryable=True,
+-                details={"url": safe_url},
+-            ) from exc
+-
+-    def close(self) -> None:
+-        """Close the pooled HTTP client cleanly (safe to call repeatedly)."""
+-        with self._client_lock:
+-            if self._httpx_client is not None:
+-                try:
+-                    self._httpx_client.close()
+-                finally:
+-                    self._httpx_client = None
+-
+-    def __enter__(self) -> "OpenAICompatibleLLMProvider":
+-        return self
+-
+-    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+-        self.close()
+-
+-    def get_concurrency_snapshot(self) -> ConcurrencySnapshot:
+-        """Return current and peak concurrency telemetry for this provider instance."""
+-        with self._stats_lock:
+-            return ConcurrencySnapshot(
+-                max_concurrent_requests=self.max_concurrent_requests,
+-                active_requests=self._active_requests,
+-                peak_concurrent_requests=self._peak_concurrent_requests,
+-                total_requests=self._total_requests,
+-                total_failures=self._total_failures,
+-            )
+-
+-    def cache_fingerprint_dict(self) -> dict[str, Any]:
+-        """Return secret-free behavioral fingerprint dictionary for extraction cache invalidation."""
+-        return {
+-            "provider": type(self).__name__,
+-            "model_name": self.model_name,
+-            "model_revision": self.model_revision or "unspecified",
+-            "structured_output_mode": self.structured_output_mode,
+-            "default_temperature": self.default_temperature,
+-            "chat_template_kwargs": (
+-                dict(self.chat_template_kwargs) if self.chat_template_kwargs is not None else None
+-            ),
+-        }
+-
+-    def _secrets_to_redact(self) -> list[str]:
+-        return [self._api_key] if self._api_key else []
+-
+     def _build_headers(self) -> dict[str, str]:
+         headers: dict[str, str] = {"Accept": "application/json"}
+         if self._api_key:
+@@ -750,11 +296,6 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+             return self.base_url[:-3]
+         return self.base_url
+ 
+-    def _sleep_backoff(self, attempt: int) -> None:
+-        if self.retry_backoff_seconds > 0.0:
+-            delay = min(4.0, self.retry_backoff_seconds * (2 ** max(0, attempt - 1)))
+-            time.sleep(delay)
+-
+     def _request_json(
+         self,
+         method: str,
+@@ -763,101 +304,41 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         *,
+         timeout_seconds: float | None = None,
+     ) -> tuple[int, dict[str, Any], float]:
+-        safe_url = _sanitize_url(url)
+-        secrets = self._secrets_to_redact()
+-        effective_timeout = timeout_seconds if timeout_seconds is not None else self.timeout_seconds
+-        transport_fn = (
+-            self._custom_transport
+-            if self._custom_transport is not None
+-            else (self._pooled_httpx_transport if self.use_connection_pool else _default_urllib_transport)
++        t0 = time.monotonic()
++        status, raw_text = self._transport(
++            method,
++            url,
++            self._build_headers(),
++            payload,
++            timeout_seconds if timeout_seconds is not None else self.timeout_seconds,
+         )
+-
+-        with self._request_semaphore:
+-            with self._stats_lock:
+-                self._active_requests += 1
+-                self._total_requests += 1
+-                if self._active_requests > self._peak_concurrent_requests:
+-                    self._peak_concurrent_requests = self._active_requests
+-            t0 = time.monotonic()
+-            failed = False
+-            try:
+-                status, raw_text = transport_fn(
+-                    method,
+-                    url,
+-                    self._build_headers(),
+-                    payload,
+-                    effective_timeout,
+-                )
+-                latency = round(time.monotonic() - t0, 3)
+-            except LLMProviderError as exc:
+-                failed = True
+-                safe_msg = _sanitize_diagnostic_text(str(exc), secrets=secrets)
+-                safe_details = _sanitize_details(exc.details, secrets=secrets)
+-                raise LLMProviderError(
+-                    safe_msg,
+-                    category=exc.category,
+-                    sub_category=exc.sub_category,
+-                    status_code=exc.status_code,
+-                    retryable=exc.retryable,
+-                    details=safe_details,
+-                ) from exc
+-            except Exception as exc:
+-                failed = True
+-                raise LLMProviderError(
+-                    f"Transport error contacting {safe_url}: "
+-                    f"{_sanitize_diagnostic_text(f'{type(exc).__name__}: {exc}', secrets=secrets)}",
+-                    category=LLMFailureCategory.TRANSPORT_ERROR,
+-                    sub_category=LLMFailureCategory.ENDPOINT_UNAVAILABLE,
+-                    retryable=True,
+-                    details={"url": safe_url},
+-                ) from exc
+-            finally:
+-                with self._stats_lock:
+-                    self._active_requests -= 1
+-                    if failed:
+-                        self._total_failures += 1
++        latency = round(time.monotonic() - t0, 3)
+ 
+         if status < 200 or status >= 300:
+-            sub_cat, is_retryable = _classify_http_status(status)
+-            with self._stats_lock:
+-                self._total_failures += 1
+-            safe_preview_500 = _sanitize_diagnostic_text(raw_text[:500], secrets=secrets)
+-            safe_preview_1000 = _sanitize_diagnostic_text(raw_text[:1000], secrets=secrets)
+             raise LLMProviderError(
+-                f"HTTP {status} from {safe_url}: {safe_preview_500}",
++                f"HTTP {status} from {url}: {raw_text[:500]}",
+                 category=LLMFailureCategory.HTTP_ERROR,
+-                sub_category=sub_cat,
+-                status_code=status,
+-                retryable=is_retryable,
+                 details={
+                     "status_code": status,
+-                    "url": safe_url,
+-                    "response_preview": safe_preview_1000,
+-                    "retryable": is_retryable,
++                    "url": url,
++                    "response_preview": raw_text[:1000],
+                 },
+             )
+ 
+         try:
+             parsed = json.loads(raw_text)
+         except json.JSONDecodeError as exc:
+-            with self._stats_lock:
+-                self._total_failures += 1
+-            safe_preview = _sanitize_diagnostic_text(raw_text[:400], secrets=secrets)
+             raise LLMProviderError(
+-                f"Server returned non-JSON HTTP {status} body from {safe_url}: {exc}",
++                f"Server returned non-JSON HTTP {status} body from {url}: {exc}",
+                 category=LLMFailureCategory.UNEXPECTED_RESPONSE_STRUCTURE,
+-                status_code=status,
+-                details={"status_code": status, "url": safe_url, "raw_preview": safe_preview},
++                details={"status_code": status, "url": url, "raw_preview": raw_text[:400]},
+             ) from exc
+ 
+         if not isinstance(parsed, dict):
+-            with self._stats_lock:
+-                self._total_failures += 1
+             raise LLMProviderError(
+-                f"Expected JSON object from {safe_url}, received {type(parsed).__name__}.",
++                f"Expected JSON object from {url}, received {type(parsed).__name__}.",
+                 category=LLMFailureCategory.UNEXPECTED_RESPONSE_STRUCTURE,
+-                status_code=status,
+-                details={"status_code": status, "url": safe_url},
++                details={"status_code": status, "url": url},
+             )
+         return status, parsed, latency
+ 
+@@ -869,9 +350,8 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         but raises ``MODEL_NOT_FOUND`` if ``/models`` returns a model list that excludes
+         the configured ``model_name``.
+         """
+-        with self._meta_lock:
+-            if self._cached_model_metadata is not None and not force_refresh:
+-                return self._cached_model_metadata
++        if self._cached_model_metadata is not None and not force_refresh:
++            return self._cached_model_metadata
+ 
+         models_url = f"{self.base_url}/models"
+         try:
+@@ -885,28 +365,16 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                 exc.category == LLMFailureCategory.HTTP_ERROR.value
+                 and exc.details.get("status_code") in (404, 405, 501)
+             ):
+-                logger.debug(
+-                    "Endpoint %s not supported; continuing without model metadata.",
+-                    _sanitize_url(models_url),
+-                )
+-                meta = ModelMetadata(
+-                    model_id=self.model_name,
+-                    max_model_len=self.configured_max_model_len,
+-                )
+-                with self._meta_lock:
+-                    self._cached_model_metadata = meta
++                logger.debug("Endpoint %s not supported; continuing without model metadata.", models_url)
++                meta = ModelMetadata(model_id=self.model_name, max_model_len=None)
++                self._cached_model_metadata = meta
+                 return meta
+             raise
+ 
+         models_list = payload.get("data")
+         if not isinstance(models_list, list):
+-            meta = ModelMetadata(
+-                model_id=self.model_name,
+-                max_model_len=self.configured_max_model_len,
+-                raw=payload,
+-            )
+-            with self._meta_lock:
+-                self._cached_model_metadata = meta
++            meta = ModelMetadata(model_id=self.model_name, max_model_len=None, raw=payload)
++            self._cached_model_metadata = meta
+             return meta
+ 
+         available_ids: list[str] = []
+@@ -918,31 +386,21 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                 available_ids.append(mid)
+             if mid == self.model_name:
+                 raw_len = entry.get("max_model_len")
+-                max_len = (
+-                    int(raw_len)
+-                    if isinstance(raw_len, int) and raw_len > 0
+-                    else self.configured_max_model_len
+-                )
++                max_len = int(raw_len) if isinstance(raw_len, int) and raw_len > 0 else None
+                 meta = ModelMetadata(model_id=self.model_name, max_model_len=max_len, raw=entry)
+-                with self._meta_lock:
+-                    self._cached_model_metadata = meta
++                self._cached_model_metadata = meta
+                 return meta
+ 
+         if available_ids:
+             raise LLMProviderError(
+-                f"Configured model {self.model_name!r} is not listed by {_sanitize_url(models_url)}. "
++                f"Configured model {self.model_name!r} is not listed by {models_url}. "
+                 f"Available models: {available_ids}",
+                 category=LLMFailureCategory.MODEL_NOT_FOUND,
+                 details={"configured_model": self.model_name, "available_models": available_ids},
+             )
+ 
+-        meta = ModelMetadata(
+-            model_id=self.model_name,
+-            max_model_len=self.configured_max_model_len,
+-            raw=payload,
+-        )
+-        with self._meta_lock:
+-            self._cached_model_metadata = meta
++        meta = ModelMetadata(model_id=self.model_name, max_model_len=None, raw=payload)
++        self._cached_model_metadata = meta
+         return meta
+ 
+     def count_prompt_tokens(
+@@ -1007,45 +465,20 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         messages: Sequence[dict[str, str]],
+         *,
+         requested_max_tokens: int | None = None,
+-        min_output_tokens: int | None = None,
+-        json_schema: dict[str, Any] | None = None,
+         chat_template_kwargs: dict[str, Any] | None = None,
+     ) -> dict[str, Any]:
+         """
+         Compute a safe ``max_tokens`` budget bounded by the served context window.
+ 
+-        Uses exact server-side tokenization when ``POST /tokenize`` is available and falls back
+-        to a deterministic conservative estimate when ``/tokenize`` is unsupported (while keeping
+-        ``tokenized_prompt_tokens=None``). Raises ``CONTEXT_WINDOW_INSUFFICIENT`` if remaining
+-        context capacity is smaller than ``min_output_tokens``.
++        Raises ``CONTEXT_WINDOW_INSUFFICIENT`` if remaining context capacity is smaller
++        than ``self.min_output_tokens``.
+         """
+         meta = self.discover_model_metadata()
+         prompt_tokens, tok_max_len = self.count_prompt_tokens(
+             messages,
+             chat_template_kwargs=chat_template_kwargs,
+         )
+-        effective_max_len = tok_max_len or meta.max_model_len or self.configured_max_model_len
+-        required_min_output = (
+-            int(min_output_tokens) if min_output_tokens is not None else self.min_output_tokens
+-        )
+-
+-        system_chars = sum(
+-            len(str(m.get("content", ""))) for m in messages if m.get("role") == "system"
+-        )
+-        user_chars = sum(
+-            len(str(m.get("content", ""))) for m in messages if m.get("role") != "system"
+-        )
+-        system_tokens_est = math.ceil(system_chars / 3.2) if system_chars > 0 else 0
+-        user_tokens_est = math.ceil(user_chars / 3.2) if user_chars > 0 else 0
+-        template_overhead_tokens = 8 * max(1, len(messages))
+-        schema_overhead_tokens = (
+-            math.ceil(len(json.dumps(json_schema, sort_keys=True)) / 6.0)
+-            if json_schema is not None
+-            else 0
+-        )
+-        estimated_prompt_tokens = (
+-            system_tokens_est + user_tokens_est + template_overhead_tokens + schema_overhead_tokens
+-        )
++        effective_max_len = tok_max_len or meta.max_model_len
+ 
+         available_tokens: int | None = None
+         allocated_max_tokens = (
+@@ -1053,73 +486,39 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         )
+ 
+         if effective_max_len is not None and prompt_tokens is not None:
+-            measurement_mode = "exact_server_tokenize"
+             available_tokens = effective_max_len - prompt_tokens - self.safety_margin_tokens
+-            if available_tokens < required_min_output:
++            if available_tokens < self.min_output_tokens:
+                 raise LLMProviderError(
+                     (
+                         f"Served context window ({effective_max_len} tokens) leaves only "
+                         f"{available_tokens} output tokens after {prompt_tokens} prompt tokens "
+                         f"and {self.safety_margin_tokens} safety margin "
+-                        f"(minimum required: {required_min_output})."
++                        f"(minimum required: {self.min_output_tokens})."
+                     ),
+                     category=LLMFailureCategory.CONTEXT_WINDOW_INSUFFICIENT,
+                     details={
+                         "max_model_len": effective_max_len,
+                         "prompt_tokens": prompt_tokens,
+-                        "estimated_prompt_tokens": estimated_prompt_tokens,
+-                        "measurement_mode": measurement_mode,
+                         "safety_margin_tokens": self.safety_margin_tokens,
+                         "available_completion_tokens": available_tokens,
+-                        "min_output_tokens": required_min_output,
++                        "min_output_tokens": self.min_output_tokens,
+                     },
+                 )
+             if allocated_max_tokens is None:
+                 allocated_max_tokens = available_tokens
+             else:
+                 allocated_max_tokens = min(allocated_max_tokens, available_tokens)
+-        elif effective_max_len is not None:
+-            measurement_mode = "conservative_estimate"
+-            available_est = effective_max_len - estimated_prompt_tokens - self.safety_margin_tokens
+-            if available_est < required_min_output:
+-                raise LLMProviderError(
+-                    (
+-                        f"Estimated prompt ({estimated_prompt_tokens} tokens) exceeds safe capacity of "
+-                        f"context window ({effective_max_len} tokens) after {self.safety_margin_tokens} "
+-                        f"safety margin (estimated remaining: {available_est}, "
+-                        f"minimum required: {required_min_output})."
+-                    ),
+-                    category=LLMFailureCategory.CONTEXT_WINDOW_INSUFFICIENT,
+-                    details={
+-                        "max_model_len": effective_max_len,
+-                        "prompt_tokens": None,
+-                        "estimated_prompt_tokens": estimated_prompt_tokens,
+-                        "measurement_mode": measurement_mode,
+-                        "safety_margin_tokens": self.safety_margin_tokens,
+-                        "available_completion_tokens": available_est,
+-                        "min_output_tokens": required_min_output,
+-                    },
+-                )
+-            if allocated_max_tokens is not None:
+-                allocated_max_tokens = min(allocated_max_tokens, available_est)
+-        else:
+-            measurement_mode = "unbounded_no_context_limit"
+-
+-        report = TokenBudgetReport(
+-            served_max_model_len=effective_max_len,
+-            tokenized_prompt_tokens=prompt_tokens,
+-            estimated_prompt_tokens=estimated_prompt_tokens,
+-            measurement_mode=measurement_mode,
+-            safety_margin_tokens=self.safety_margin_tokens,
+-            reserved_output_tokens=required_min_output,
+-            available_completion_tokens=available_tokens,
+-            allocated_max_tokens=allocated_max_tokens,
+-            system_tokens_est=system_tokens_est,
+-            user_tokens_est=user_tokens_est,
+-            template_overhead_tokens=template_overhead_tokens,
+-            schema_overhead_tokens=schema_overhead_tokens,
+-        )
+-        return report.to_dict()
++        elif effective_max_len is not None and allocated_max_tokens is not None:
++            max_safe = max(1, effective_max_len - self.safety_margin_tokens)
++            allocated_max_tokens = min(allocated_max_tokens, max_safe)
++
++        return {
++            "served_max_model_len": effective_max_len,
++            "tokenized_prompt_tokens": prompt_tokens,
++            "safety_margin_tokens": self.safety_margin_tokens,
++            "available_completion_tokens": available_tokens,
++            "allocated_max_tokens": allocated_max_tokens,
++        }
+ 
+     def _build_chat_payload(
+         self,
+@@ -1262,76 +661,12 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+             raw_response=resp_body,
+         )
+ 
+-    @staticmethod
+-    def _is_retryable_failure(exc: LLMProviderError) -> bool:
+-        if exc.retryable:
+-            return True
+-        if exc.category in (
+-            LLMFailureCategory.TIMEOUT_ERROR.value,
+-            LLMFailureCategory.TRANSPORT_ERROR.value,
+-        ):
+-            return True
+-        if (
+-            exc.category == LLMFailureCategory.HTTP_ERROR.value
+-            and exc.details.get("status_code") in _RETRYABLE_HTTP_STATUS_CODES
+-        ):
+-            return True
+-        return False
+-
+-    @staticmethod
+-    def _wrap_exhausted_failure(
+-        exc: LLMProviderError,
+-        *,
+-        attempts_made: int,
+-        max_retries: int,
+-        extra_details: dict[str, Any] | None = None,
+-    ) -> LLMProviderError:
+-        details = dict(exc.details)
+-        if extra_details:
+-            details.update(extra_details)
+-        exhausted = attempts_made > max_retries and (
+-            exc.retryable
+-            or exc.category
+-            in (
+-                LLMFailureCategory.TIMEOUT_ERROR.value,
+-                LLMFailureCategory.TRANSPORT_ERROR.value,
+-                LLMFailureCategory.INVALID_JSON.value,
+-                LLMFailureCategory.SCHEMA_VALIDATION_ERROR.value,
+-                LLMFailureCategory.EMPTY_RESPONSE.value,
+-                LLMFailureCategory.THINKING_LEAKAGE.value,
+-                LLMFailureCategory.TRUNCATED_OUTPUT.value,
+-            )
+-            or (
+-                exc.category == LLMFailureCategory.HTTP_ERROR.value
+-                and exc.details.get("status_code") in _RETRYABLE_HTTP_STATUS_CODES
+-            )
+-        )
+-        details["attempts_made"] = attempts_made
+-        details["max_retries"] = max_retries
+-        details["exhausted_retries"] = exhausted
+-        if exc.sub_category:
+-            details["last_sub_category"] = exc.sub_category
+-        terminal_sub_cat = (
+-            LLMFailureCategory.EXHAUSTED_RETRIES
+-            if exhausted
+-            else exc.sub_category
+-        )
+-        return LLMProviderError(
+-            str(exc),
+-            category=exc.category,
+-            sub_category=terminal_sub_cat,
+-            status_code=exc.status_code,
+-            retryable=exc.retryable,
+-            details=details,
+-        )
+-
+     def generate_completion(
+         self,
+         messages: Sequence[dict[str, str]],
+         *,
+         temperature: float | None = None,
+         max_tokens: int | None = None,
+-        min_output_tokens: int | None = None,
+         json_schema: dict[str, Any] | None = None,
+         schema_name: str = "structured_output",
+         chat_template_kwargs: dict[str, Any] | None = None,
+@@ -1349,8 +684,6 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+         budget = self.compute_output_token_budget(
+             messages,
+             requested_max_tokens=max_tokens,
+-            min_output_tokens=min_output_tokens,
+-            json_schema=json_schema,
+             chat_template_kwargs=chat_template_kwargs,
+         )
+         mechanism = (
+@@ -1374,9 +707,10 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                 _, resp_body, latency = self._request_json("POST", completions_url, payload)
+                 return self._parse_chat_response(resp_body, latency, reject_truncation=True)
+             except LLMProviderError as exc:
++                if attempt > self.max_retries:
++                    raise
+                 if (
+-                    attempt <= self.max_retries
+-                    and exc.category == LLMFailureCategory.HTTP_ERROR.value
++                    exc.category == LLMFailureCategory.HTTP_ERROR.value
+                     and exc.details.get("status_code") in (400, 422)
+                     and json_schema is not None
+                     and self.structured_output_mode == "auto"
+@@ -1388,270 +722,22 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                     )
+                     mechanism = "response_format"
+                     continue
+-                if attempt <= self.max_retries and self._is_retryable_failure(exc):
++                if exc.category == LLMFailureCategory.TIMEOUT_ERROR.value or (
++                    exc.category == LLMFailureCategory.HTTP_ERROR.value
++                    and exc.details.get("status_code") in (502, 503, 504)
++                ):
+                     logger.warning(
+                         "Transient LLM failure on attempt %d/%d (%s); retrying.",
+                         attempt,
+                         self.max_retries + 1,
+-                        exc.sub_category or exc.category,
++                        exc.category,
+                     )
+-                    self._sleep_backoff(attempt)
+                     continue
+-                raise self._wrap_exhausted_failure(
+-                    exc,
+-                    attempts_made=attempt,
+-                    max_retries=self.max_retries,
+-                ) from exc
++                raise
+ 
+         raise LLMProviderError(
+             "Exhausted completion retries unexpectedly.",
+             category=LLMFailureCategory.PROVIDER_ERROR,
+-            sub_category=LLMFailureCategory.EXHAUSTED_RETRIES,
+-        )
+-
+-    def _validate_structured_content(
+-        self,
+-        completion: LLMCompletionResult,
+-        schema: Type[T],
+-    ) -> tuple[T, VerificationStages]:
+-        """Strictly parse JSON and validate Pydantic schema without silent fabrication."""
+-        try:
+-            parsed_dict = json.loads(completion.content)
+-        except json.JSONDecodeError as exc:
+-            raise LLMProviderError(
+-                f"Failed to parse JSON from LLM output: {exc}",
+-                category=LLMFailureCategory.INVALID_JSON,
+-                retryable=True,
+-                details={
+-                    "raw_tail": completion.content[-300:],
+-                    "verification_stages": VerificationStages(
+-                        transport_ok=True,
+-                        inference_ok=True,
+-                        json_parsed=False,
+-                        schema_valid=False,
+-                        domain_validated=False,
+-                    ).to_dict(),
+-                },
+-            ) from exc
+-
+-        if not isinstance(parsed_dict, dict):
+-            raise LLMProviderError(
+-                f"Expected top-level JSON object, got {type(parsed_dict).__name__}.",
+-                category=LLMFailureCategory.INVALID_JSON,
+-                retryable=True,
+-                details={
+-                    "verification_stages": VerificationStages(
+-                        transport_ok=True,
+-                        inference_ok=True,
+-                        json_parsed=False,
+-                        schema_valid=False,
+-                        domain_validated=False,
+-                    ).to_dict()
+-                },
+-            )
+-
+-        try:
+-            validated = schema.model_validate(parsed_dict)
+-        except ValidationError as exc:
+-            raise LLMProviderError(
+-                f"Structured output failed {schema.__name__} validation: {exc}",
+-                category=LLMFailureCategory.SCHEMA_VALIDATION_ERROR,
+-                retryable=True,
+-                details={
+-                    "errors": exc.errors(),
+-                    "verification_stages": VerificationStages(
+-                        transport_ok=True,
+-                        inference_ok=True,
+-                        json_parsed=True,
+-                        schema_valid=False,
+-                        domain_validated=False,
+-                    ).to_dict(),
+-                },
+-            ) from exc
+-
+-        return validated, VerificationStages(
+-            transport_ok=True,
+-            inference_ok=True,
+-            json_parsed=True,
+-            schema_valid=True,
+-            domain_validated=False,
+-        )
+-
+-    def generate_structured(
+-        self,
+-        messages: Sequence[dict[str, str]],
+-        schema: Type[T],
+-        *,
+-        temperature: float | None = None,
+-        max_tokens: int | None = None,
+-        min_output_tokens: int | None = None,
+-        schema_name: str | None = None,
+-        chat_template_kwargs: dict[str, Any] | None = None,
+-        request_metadata: dict[str, Any] | None = None,
+-        max_retries_override: int | None = None,
+-        retry_messages_builder: Callable[[int, str], Sequence[dict[str, str]]] | None = None,
+-    ) -> StructuredGenerationResult[T]:
+-        """
+-        Execute schema-validated structured reasoning for any Pydantic schema.
+-
+-        Separates transport, inference, JSON parsing, schema validation, and
+-        downstream domain validation, never repairs broken JSON or fabricates fields,
+-        and leaves zero residual state across independent requests.
+-        """
+-        if not messages:
+-            raise LLMProviderError(
+-                "messages must contain at least one message.",
+-                category=LLMFailureCategory.CONFIGURATION_ERROR,
+-            )
+-
+-        json_schema = schema.model_json_schema()
+-        effective_schema_name = schema_name or schema.__name__
+-        effective_temp = (
+-            self.default_temperature if temperature is None else float(temperature)
+-        )
+-        effective_max_retries = (
+-            self.max_retries
+-            if max_retries_override is None
+-            else max(0, int(max_retries_override))
+-        )
+-        mechanism = (
+-            "structured_outputs"
+-            if self.structured_output_mode == "auto"
+-            else self.structured_output_mode
+-        )
+-        completions_url = f"{self.base_url}/chat/completions"
+-        attempt_log: list[dict[str, Any]] = []
+-        base_messages = [dict(m) for m in messages]
+-        active_messages = [dict(m) for m in base_messages]
+-
+-        for attempt in range(1, effective_max_retries + 2):
+-            budget = self.compute_output_token_budget(
+-                active_messages,
+-                requested_max_tokens=max_tokens if max_tokens is not None else self.default_max_tokens,
+-                min_output_tokens=min_output_tokens,
+-                json_schema=json_schema,
+-                chat_template_kwargs=chat_template_kwargs,
+-            )
+-            payload = self._build_chat_payload(
+-                active_messages,
+-                temperature=effective_temp,
+-                max_tokens=budget["allocated_max_tokens"],
+-                json_schema=json_schema,
+-                schema_name=effective_schema_name,
+-                structured_mechanism=mechanism,
+-                chat_template_kwargs=chat_template_kwargs,
+-            )
+-            attempt_rec: dict[str, Any] = {
+-                "attempt": attempt,
+-                "mechanism": mechanism,
+-                "served_max_model_len": budget.get("served_max_model_len"),
+-                "tokenized_prompt_tokens": budget.get("tokenized_prompt_tokens"),
+-                "estimated_prompt_tokens": budget.get("estimated_prompt_tokens"),
+-                "measurement_mode": budget.get("measurement_mode"),
+-                "allocated_max_tokens": budget.get("allocated_max_tokens"),
+-            }
+-            try:
+-                _, resp_body, latency = self._request_json("POST", completions_url, payload)
+-                attempt_rec["latency_seconds"] = latency
+-                completion = self._parse_chat_response(
+-                    resp_body,
+-                    latency,
+-                    reject_truncation=True,
+-                )
+-                validated, stages = self._validate_structured_content(completion, schema)
+-                attempt_rec["status"] = "PASSED"
+-                attempt_rec["verification_stages"] = stages.to_dict()
+-                attempt_log.append(attempt_rec)
+-                return StructuredGenerationResult(
+-                    parsed=validated,
+-                    completion=completion,
+-                    verification=stages,
+-                    token_budget=budget,
+-                    attempts=len(attempt_log),
+-                    attempt_log=attempt_log,
+-                    structured_mechanism_used=mechanism,
+-                    provider_metadata={
+-                        "provider": type(self).__name__,
+-                        "model_name": self.model_name,
+-                        "model_revision": self.model_revision,
+-                        "schema_class": schema.__name__,
+-                        "request_metadata": dict(request_metadata or {}),
+-                    },
+-                )
+-            except LLMProviderError as exc:
+-                attempt_rec["status"] = f"FAILED:{exc.category}"
+-                attempt_rec["sub_category"] = exc.sub_category
+-                attempt_rec["error"] = str(exc)
+-                attempt_log.append(attempt_rec)
+-
+-                if attempt > effective_max_retries:
+-                    raise self._wrap_exhausted_failure(
+-                        exc,
+-                        attempts_made=attempt,
+-                        max_retries=effective_max_retries,
+-                        extra_details={
+-                            "token_budget": budget,
+-                            "attempt_log": attempt_log,
+-                        },
+-                    ) from exc
+-
+-                if (
+-                    exc.category == LLMFailureCategory.HTTP_ERROR.value
+-                    and exc.details.get("status_code") in (400, 422)
+-                    and self.structured_output_mode == "auto"
+-                    and mechanism == "structured_outputs"
+-                ):
+-                    logger.info(
+-                        "Server rejected 'structured_outputs' (HTTP %s); falling back once to 'response_format'.",
+-                        exc.details.get("status_code"),
+-                    )
+-                    mechanism = "response_format"
+-                    continue
+-
+-                if self._is_retryable_failure(exc):
+-                    logger.warning(
+-                        "Transient failure on attempt %d/%d (%s); retrying.",
+-                        attempt,
+-                        effective_max_retries + 1,
+-                        exc.sub_category or exc.category,
+-                    )
+-                    self._sleep_backoff(attempt)
+-                    continue
+-
+-                if exc.category in (
+-                    LLMFailureCategory.INVALID_JSON.value,
+-                    LLMFailureCategory.SCHEMA_VALIDATION_ERROR.value,
+-                    LLMFailureCategory.EMPTY_RESPONSE.value,
+-                    LLMFailureCategory.THINKING_LEAKAGE.value,
+-                    LLMFailureCategory.TRUNCATED_OUTPUT.value,
+-                ):
+-                    concise_fb = " ".join(str(exc).split())[:180]
+-                    if retry_messages_builder is not None:
+-                        active_messages = [dict(m) for m in retry_messages_builder(attempt + 1, concise_fb)]
+-                    else:
+-                        active_messages = [dict(m) for m in base_messages]
+-                        active_messages.append(
+-                            {
+-                                "role": "user",
+-                                "content": (
+-                                    f"Previous response failed ({exc.category}): {concise_fb}. "
+-                                    f"Return ONLY valid compact JSON matching schema {effective_schema_name}."
+-                                ),
+-                            }
+-                        )
+-                    continue
+-
+-                raise self._wrap_exhausted_failure(
+-                    exc,
+-                    attempts_made=attempt,
+-                    max_retries=effective_max_retries,
+-                    extra_details={"token_budget": budget, "attempt_log": attempt_log},
+-                ) from exc
+-
+-        raise LLMProviderError(
+-            "Exhausted structured generation retries unexpectedly.",
+-            category=LLMFailureCategory.PROVIDER_ERROR,
+-            sub_category=LLMFailureCategory.EXHAUSTED_RETRIES,
+         )
+ 
+     @staticmethod
+@@ -1729,7 +815,6 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+             budget = self.compute_output_token_budget(
+                 messages,
+                 requested_max_tokens=self.default_max_tokens,
+-                json_schema=json_schema,
+             )
+             req_signature = (
+                 mechanism,
+@@ -1739,11 +824,7 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+             )
+             prev_status = attempt_log[-1].get("status", "") if attempt_log else ""
+             prev_was_transient = (
+-                prev_status
+-                in (
+-                    f"FAILED:{LLMFailureCategory.TIMEOUT_ERROR.value}",
+-                    f"FAILED:{LLMFailureCategory.TRANSPORT_ERROR.value}",
+-                )
++                prev_status == f"FAILED:{LLMFailureCategory.TIMEOUT_ERROR.value}"
+                 or (
+                     prev_status == f"FAILED:{LLMFailureCategory.HTTP_ERROR.value}"
+                     and attempt_log[-1].get("transient_http", False)
+@@ -1818,7 +899,29 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                     reject_truncation=True,
+                 )
+ 
+-                validated, _stages = self._validate_structured_content(completion, schema)
++                try:
++                    parsed_dict = json.loads(completion.content)
++                except json.JSONDecodeError as exc:
++                    raise LLMProviderError(
++                        f"Failed to parse JSON from LLM output: {exc}",
++                        category=LLMFailureCategory.INVALID_JSON,
++                        details={"raw_tail": completion.content[-300:]},
++                    ) from exc
++
++                if not isinstance(parsed_dict, dict):
++                    raise LLMProviderError(
++                        f"Expected top-level JSON object, got {type(parsed_dict).__name__}.",
++                        category=LLMFailureCategory.INVALID_JSON,
++                    )
++
++                try:
++                    validated = schema.model_validate(parsed_dict)
++                except ValidationError as exc:
++                    raise LLMProviderError(
++                        f"Structured output failed {schema.__name__} validation: {exc}",
++                        category=LLMFailureCategory.SCHEMA_VALIDATION_ERROR,
++                        details={"errors": exc.errors()},
++                    ) from exc
+ 
+                 attempt_rec["status"] = "PASSED"
+                 attempt_log.append(attempt_rec)
+@@ -1854,12 +957,7 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                 }
+ 
+                 if attempt > effective_max_retries:
+-                    raise self._wrap_exhausted_failure(
+-                        exc,
+-                        attempts_made=attempt,
+-                        max_retries=effective_max_retries,
+-                        extra_details={"token_budget": budget, "attempt_log": attempt_log},
+-                    ) from exc
++                    raise
+ 
+                 # Bounded, targeted recovery for recoverable failures only
+                 if (
+@@ -1910,24 +1008,21 @@ class OpenAICompatibleLLMProvider(LLMProvider):
+                     retry_feedback = str(exc)[:160]
+                     continue
+ 
+-                if self._is_retryable_failure(exc):
++                if exc.category == LLMFailureCategory.TIMEOUT_ERROR.value or (
++                    exc.category == LLMFailureCategory.HTTP_ERROR.value
++                    and exc.details.get("status_code") in (502, 503, 504)
++                ):
+                     if exc.category == LLMFailureCategory.HTTP_ERROR.value:
+                         attempt_rec["transient_http"] = True
+                     logger.warning(
+                         "Transient extraction failure (%s) on attempt %d; retrying.",
+-                        exc.sub_category or exc.category,
++                        exc.category,
+                         attempt,
+                     )
+-                    self._sleep_backoff(attempt)
+                     continue
+ 
+                 # Permanent errors (401, 403, 404, MODEL_NOT_FOUND, CONTEXT_WINDOW_INSUFFICIENT, etc.)
+-                raise self._wrap_exhausted_failure(
+-                    exc,
+-                    attempts_made=attempt,
+-                    max_retries=effective_max_retries,
+-                    extra_details={"token_budget": budget, "attempt_log": attempt_log},
+-                ) from exc
++                raise
+ 
+         raise LLMProviderError(
+             "Exhausted structured extraction retries unexpectedly.",
+@@ -2049,11 +1144,7 @@ def create_llm_provider(settings: Settings) -> LLMProvider:
+             api_key=settings.llm_api_key,
+             timeout_seconds=settings.llm_timeout_seconds,
+             max_retries=settings.llm_max_retries,
+-            structured_output_mode=getattr(settings, "llm_structured_output_mode", "auto"),
+             chat_template_kwargs=chat_template_kwargs,
+-            model_revision=getattr(settings, "llm_model_revision", None),
+-            max_concurrent_requests=getattr(settings, "llm_max_concurrent_requests", 1),
+-            configured_max_model_len=getattr(settings, "llm_max_model_len", None),
+         )
+ 
+     raise ValueError(f"Unsupported LLM provider: {settings.llm_provider}")
+diff --git a/src/extraction/pipeline.py b/src/extraction/pipeline.py
+index bbf706d..049b77c 100644
+--- a/src/extraction/pipeline.py
++++ b/src/extraction/pipeline.py
+@@ -613,23 +613,19 @@ class ExtractionPipeline:
+             or type(self._llm).__name__
+         )
+         model_rev = str(getattr(self._llm, "model_revision", "unspecified") or "unspecified")
+-        config_dict: dict[str, Any] = {
+-            "enforce_quality_gate": self.enforce_quality_gate,
+-            "reject_on_review_required": self.reject_on_review_required,
+-            "enable_segmentation_fallback": self.enable_segmentation_fallback,
+-            "max_segment_chars": self.max_segment_chars,
+-            "enable_conditional_recovery": self.enable_conditional_recovery,
+-        }
+-        fp_fn = getattr(self._llm, "cache_fingerprint_dict", None)
+-        if callable(fp_fn):
+-            config_dict["provider_fingerprint"] = fp_fn()
+         return ExtractionCacheIdentity.from_components(
+             chunk_text=chunk.text,
+             provider_name=type(self._llm).__name__,
+             model_name=model_name,
+             model_revision=model_rev,
+             prompt_version=self._prompt_version,
+-            config_dict=config_dict,
++            config_dict={
++                "enforce_quality_gate": self.enforce_quality_gate,
++                "reject_on_review_required": self.reject_on_review_required,
++                "enable_segmentation_fallback": self.enable_segmentation_fallback,
++                "max_segment_chars": self.max_segment_chars,
++                "enable_conditional_recovery": self.enable_conditional_recovery,
++            },
+             is_fixture_provider=bool(getattr(self._llm, "is_deterministic_fixture_provider", False)),
+         )
+ 
+diff --git a/tests/test_r3_1_llm_provider_compatibility.py b/tests/test_r3_1_llm_provider_compatibility.py
+deleted file mode 100644
+index e02596a..0000000
+--- a/tests/test_r3_1_llm_provider_compatibility.py
++++ /dev/null
+@@ -1,929 +0,0 @@
+-"""
+-Targeted Regression and Traceability Suite for Project Oracle R3.1:
+-LLM Provider Compatibility, Shared Inference Infrastructure, Token Budgeting,
+-Error Classification, Secret-Safe Diagnostics, Concurrency Control, and
+-Future Specialist-Agent Structured Output Readiness (LLM-T01 through LLM-T36).
+-"""
+-
+-from __future__ import annotations
+-
+-import json
+-import logging
+-import socket
+-import threading
+-import time
+-import urllib.error
+-from typing import Any
+-
+-import pytest
+-from pydantic import BaseModel, ConfigDict, Field
+-
+-from src.config.settings import ConfigurationError, Settings
+-from src.extraction.llm import (
+-    EvidenceBudgetItem,
+-    LLMFailureCategory,
+-    LLMProviderError,
+-    OpenAICompatibleLLMProvider,
+-    StructuredGenerationResult,
+-    VerificationStages,
+-    _default_urllib_transport,
+-    create_llm_provider,
+-    plan_evidence_token_budget,
+-)
+-from src.extraction.ontology import QualityGateStatus
+-from src.extraction.pipeline import ExtractionPipeline
+-from src.extraction.schemas import DocumentExtractionSchema
+-from src.models.document import DocumentChunk
+-
+-
+-class AgentRiskAssessmentDraft(BaseModel):
+-    """Representative specialist-agent structured output schema for R3.1 verification."""
+-
+-    model_config = ConfigDict(extra="forbid")
+-
+-    zone_name: str = Field(min_length=1)
+-    hazard_level: str = Field(pattern="^(low|moderate|high|critical)$")
+-    supporting_evidence_ids: list[str] = Field(min_length=1)
+-    identified_gaps: list[str] = Field(default_factory=list)
+-    confidence: float = Field(ge=0.0, le=1.0)
+-
+-
+-class _ScriptedTransport:
+-    """Thread-safe scripted transport simulating an OpenAI-compatible vLLM endpoint."""
+-
+-    def __init__(
+-        self,
+-        *,
+-        models_response: tuple[int, Any] = (
+-            200,
+-            {"data": [{"id": "qwen3.5-9b", "max_model_len": 2048}]},
+-        ),
+-        tokenize_handler: Any = None,
+-        chat_responses: list[Any] | None = None,
+-        delay_seconds: float = 0.0,
+-    ) -> None:
+-        self.models_response = models_response
+-        self.tokenize_handler = tokenize_handler
+-        self.chat_responses = list(chat_responses or [])
+-        self.delay_seconds = delay_seconds
+-        self.calls: list[dict[str, Any]] = []
+-        self._lock = threading.Lock()
+-        self.concurrent_now = 0
+-        self.concurrent_peak = 0
+-
+-    def __call__(
+-        self,
+-        method: str,
+-        url: str,
+-        headers: dict[str, str],
+-        payload: dict[str, Any] | None,
+-        timeout_seconds: float,
+-    ) -> tuple[int, str]:
+-        with self._lock:
+-            self.concurrent_now += 1
+-            if self.concurrent_now > self.concurrent_peak:
+-                self.concurrent_peak = self.concurrent_now
+-            self.calls.append(
+-                {
+-                    "method": method,
+-                    "url": url,
+-                    "headers": dict(headers),
+-                    "payload": json.loads(json.dumps(payload)) if payload is not None else None,
+-                    "timeout_seconds": timeout_seconds,
+-                }
+-            )
+-        try:
+-            if self.delay_seconds > 0:
+-                time.sleep(self.delay_seconds)
+-
+-            if url.endswith("/models"):
+-                status, body = self.models_response
+-                return status, body if isinstance(body, str) else json.dumps(body)
+-
+-            if url.endswith("/tokenize"):
+-                if self.tokenize_handler is not None:
+-                    status, body = self.tokenize_handler(payload)
+-                else:
+-                    chars = sum(len(m.get("content", "")) for m in (payload or {}).get("messages", []))
+-                    status, body = 200, {"count": max(20, chars // 4 + 16), "max_model_len": 2048}
+-                return status, body if isinstance(body, str) else json.dumps(body)
+-
+-            if url.endswith("/chat/completions"):
+-                with self._lock:
+-                    if not self.chat_responses:
+-                        raise AssertionError("No remaining scripted /chat/completions response")
+-                    nxt = self.chat_responses.pop(0)
+-                if callable(nxt) and not isinstance(nxt, tuple):
+-                    nxt = nxt(payload)
+-                if isinstance(nxt, BaseException):
+-                    raise nxt
+-                status, body = nxt
+-                return status, body if isinstance(body, str) else json.dumps(body)
+-
+-            raise AssertionError(f"Unexpected request URL: {url}")
+-        finally:
+-            with self._lock:
+-                self.concurrent_now -= 1
+-
+-
+-def _chat_response(
+-    content: str | None,
+-    *,
+-    finish_reason: str | None = "stop",
+-    prompt_tokens: int = 120,
+-    completion_tokens: int = 45,
+-) -> tuple[int, dict[str, Any]]:
+-    return (
+-        200,
+-        {
+-            "id": "chatcmpl-test",
+-            "model": "qwen3.5-9b",
+-            "choices": [
+-                {
+-                    "index": 0,
+-                    "message": {"role": "assistant", "content": content},
+-                    "finish_reason": finish_reason,
+-                }
+-            ],
+-            "usage": {
+-                "prompt_tokens": prompt_tokens,
+-                "completion_tokens": completion_tokens,
+-                "total_tokens": prompt_tokens + completion_tokens,
+-            },
+-        },
+-    )
+-
+-
+-class TestR31ConfigurationAndFactory:
+-    """Covers LLM-T01 through LLM-T05."""
+-
+-    def test_llm_t01_settings_from_environment_loads_r31_fields(
+-        self, monkeypatch: pytest.MonkeyPatch
+-    ) -> None:
+-        monkeypatch.setattr("dotenv.load_dotenv", lambda **kwargs: True)
+-        monkeypatch.setenv("NEO4J_URI", "bolt://localhost:7687")
+-        monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
+-        monkeypatch.setenv("NEO4J_PASSWORD", "secret")
+-        monkeypatch.setenv("LLM_PROVIDER", "openai_compatible")
+-        monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:8000/v1")
+-        monkeypatch.setenv("LLM_MODEL", "qwen3.5-9b")
+-        monkeypatch.setenv("LLM_MODEL_REVISION", "acf12fac67b9591c99f97f6716a9d0e7c20bbff5")
+-        monkeypatch.setenv("LLM_MAX_CONCURRENT_REQUESTS", "2")
+-        monkeypatch.setenv("LLM_MAX_MODEL_LEN", "2048")
+-        monkeypatch.setenv("LLM_STRUCTURED_OUTPUT_MODE", "structured_outputs")
+-        monkeypatch.setenv("LLM_ENABLE_THINKING", "false")
+-
+-        settings = Settings.from_environment()
+-        assert settings.llm_model_revision == "acf12fac67b9591c99f97f6716a9d0e7c20bbff5"
+-        assert settings.llm_max_concurrent_requests == 2
+-        assert settings.llm_max_model_len == 2048
+-        assert settings.llm_structured_output_mode == "structured_outputs"
+-        assert settings.llm_enable_thinking is False
+-
+-    def test_llm_t02_invalid_r31_settings_rejected(self) -> None:
+-        with pytest.raises(ConfigurationError, match="llm_max_concurrent_requests"):
+-            Settings(
+-                neo4j_uri="bolt://localhost:7687",
+-                neo4j_username="neo4j",
+-                neo4j_password="secret",
+-                llm_max_concurrent_requests=0,
+-            )
+-        with pytest.raises(ConfigurationError, match="llm_max_model_len"):
+-            Settings(
+-                neo4j_uri="bolt://localhost:7687",
+-                neo4j_username="neo4j",
+-                neo4j_password="secret",
+-                llm_max_model_len=-100,
+-            )
+-        with pytest.raises(ConfigurationError, match="llm_structured_output_mode"):
+-            Settings(
+-                neo4j_uri="bolt://localhost:7687",
+-                neo4j_username="neo4j",
+-                neo4j_password="secret",
+-                llm_structured_output_mode="invalid_mode",
+-            )
+-        with pytest.raises(ConfigurationError, match="llm_model_revision"):
+-            Settings(
+-                neo4j_uri="bolt://localhost:7687",
+-                neo4j_username="neo4j",
+-                neo4j_password="secret",
+-                llm_model_revision="   ",
+-            )
+-
+-    def test_llm_t03_url_normalization_and_malformed_url_rejection(self) -> None:
+-        ok = OpenAICompatibleLLMProvider(
+-            base_url="HTTP://127.0.0.1:8000/v1///",
+-            model_name="qwen3.5-9b",
+-        )
+-        assert ok.base_url == "http://127.0.0.1:8000/v1"
+-        assert ok._server_root_url() == "http://127.0.0.1:8000"
+-
+-        for bad_url in (
+-            "",
+-            "   ",
+-            "http://",
+-            "http://:8000/v1",
+-            "ftp://127.0.0.1:8000/v1",
+-            "http://127.0.0.1:8000/v1\n",
+-            "http://127.0.0.1:8000/v1?token=secret",
+-            "http://127.0.0.1:8000/v1#frag",
+-        ):
+-            with pytest.raises(ValueError):
+-                OpenAICompatibleLLMProvider(base_url=bad_url, model_name="qwen3.5-9b")
+-
+-    def test_llm_t04_factory_wiring_and_no_paid_api_fallback(self, tmp_path: Any) -> None:
+-        settings = Settings(
+-            neo4j_uri="bolt://localhost:7687",
+-            neo4j_username="neo4j",
+-            neo4j_password="secret",
+-            llm_provider="openai_compatible",
+-            llm_base_url="http://127.0.0.1:8000/v1",
+-            llm_model="qwen3.5-9b",
+-            llm_model_revision="acf12fac67b9591c99f97f6716a9d0e7c20bbff5",
+-            llm_max_concurrent_requests=2,
+-            llm_max_model_len=2048,
+-            llm_structured_output_mode="response_format",
+-            llm_enable_thinking=False,
+-        )
+-        provider = create_llm_provider(settings)
+-        assert isinstance(provider, OpenAICompatibleLLMProvider)
+-        assert provider.model_revision == "acf12fac67b9591c99f97f6716a9d0e7c20bbff5"
+-        assert provider.max_concurrent_requests == 2
+-        assert provider.configured_max_model_len == 2048
+-        assert provider.structured_output_mode == "response_format"
+-        assert provider.chat_template_kwargs == {"enable_thinking": False}
+-
+-        # Unknown provider never falls back to paid cloud API
+-        bad_settings = Settings(
+-            neo4j_uri="bolt://localhost:7687",
+-            neo4j_username="neo4j",
+-            neo4j_password="secret",
+-            llm_provider="unknown_vendor",
+-        )
+-        with pytest.raises(ValueError, match="Unsupported LLM provider"):
+-            create_llm_provider(bad_settings)
+-
+-    def test_llm_t05_single_structured_mechanism_payload_serialization(self) -> None:
+-        draft_json = json.dumps(
+-            {
+-                "zone_name": "Ward 12",
+-                "hazard_level": "high",
+-                "supporting_evidence_ids": ["EV-1"],
+-                "identified_gaps": [],
+-                "confidence": 0.85,
+-            }
+-        )
+-        transport = _ScriptedTransport(chat_responses=[_chat_response(draft_json)])
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            structured_output_mode="structured_outputs",
+-            chat_template_kwargs={"enable_thinking": False},
+-            transport=transport,
+-        )
+-        res = provider.generate_structured(
+-            [{"role": "user", "content": "Assess Ward 12."}],
+-            AgentRiskAssessmentDraft,
+-        )
+-        assert res.structured_mechanism_used == "structured_outputs"
+-        chat_call = next(c for c in transport.calls if c["url"].endswith("/chat/completions"))
+-        payload = chat_call["payload"]
+-        assert "structured_outputs" in payload
+-        assert "response_format" not in payload
+-        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+-        assert payload["stream"] is False
+-
+-
+-class TestR31StructuredValidationAndVerification:
+-    """Covers LLM-T06 through LLM-T13 and LLM-T33, LLM-T35."""
+-
+-    def test_llm_t06_and_t33_generic_specialist_agent_schema_and_verification_stages(self) -> None:
+-        draft_json = json.dumps(
+-            {
+-                "zone_name": "Ernakulam Ward 12",
+-                "hazard_level": "critical",
+-                "supporting_evidence_ids": ["EV-101", "EV-102"],
+-                "identified_gaps": ["Pump capacity data missing for 2026"],
+-                "confidence": 0.91,
+-            }
+-        )
+-        transport = _ScriptedTransport(chat_responses=[_chat_response(draft_json)])
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            model_revision="rev-pin-1",
+-            transport=transport,
+-        )
+-        res = provider.generate_structured(
+-            [
+-                {"role": "system", "content": "Risk agent."},
+-                {"role": "user", "content": "Assess flood risk in Ernakulam Ward 12."},
+-            ],
+-            AgentRiskAssessmentDraft,
+-            request_metadata={"agent_role": "risk_analyst", "query_id": "Q-1"},
+-        )
+-        assert isinstance(res, StructuredGenerationResult)
+-        assert res.parsed.zone_name == "Ernakulam Ward 12"
+-        assert res.parsed.supporting_evidence_ids == ["EV-101", "EV-102"]
+-        assert res.verification == VerificationStages(
+-            transport_ok=True,
+-            inference_ok=True,
+-            json_parsed=True,
+-            schema_valid=True,
+-            domain_validated=False,
+-        )
+-        assert res.provider_metadata["model_revision"] == "rev-pin-1"
+-        assert res.provider_metadata["request_metadata"]["agent_role"] == "risk_analyst"
+-
+-    @pytest.mark.parametrize(
+-        "bad_content,finish_reason,expected_category,expected_json_parsed",
+-        [
+-            ("", "stop", LLMFailureCategory.EMPTY_RESPONSE.value, None),
+-            ("   ", "stop", LLMFailureCategory.EMPTY_RESPONSE.value, None),
+-            ("not json {broken", "stop", LLMFailureCategory.INVALID_JSON.value, False),
+-            ("```json\n{}\n```", "stop", LLMFailureCategory.INVALID_JSON.value, False),
+-            ("[1, 2, 3]", "stop", LLMFailureCategory.INVALID_JSON.value, False),
+-            (
+-                json.dumps({"zone_name": "Ward 12", "hazard_level": "extreme", "supporting_evidence_ids": [], "confidence": 1.5}),
+-                "stop",
+-                LLMFailureCategory.SCHEMA_VALIDATION_ERROR.value,
+-                True,
+-            ),
+-            ('{"zone_name": "Ward 12"', "length", LLMFailureCategory.TRUNCATED_OUTPUT.value, None),
+-            ("Thinking Process: Let me think...\n{}", "stop", LLMFailureCategory.THINKING_LEAKAGE.value, None),
+-        ],
+-    )
+-    def test_llm_t07_to_t12_output_failure_classifications_without_repair(
+-        self,
+-        bad_content: str,
+-        finish_reason: str,
+-        expected_category: str,
+-        expected_json_parsed: bool | None,
+-    ) -> None:
+-        transport = _ScriptedTransport(
+-            chat_responses=[_chat_response(bad_content, finish_reason=finish_reason)]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=0,
+-            transport=transport,
+-        )
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.generate_structured(
+-                [{"role": "user", "content": "Analyze"}],
+-                AgentRiskAssessmentDraft,
+-            )
+-        assert exc_info.value.category == expected_category
+-        if expected_json_parsed is not None:
+-            stages = exc_info.value.details["verification_stages"]
+-            assert stages["transport_ok"] is True
+-            assert stages["inference_ok"] is True
+-            assert stages["json_parsed"] is expected_json_parsed
+-            assert stages["schema_valid"] is False
+-
+-    def test_llm_t13_schema_valid_vs_domain_ontology_separation(self) -> None:
+-        # Schema is structurally valid JSON matching DocumentExtractionSchema,
+-        # while domain/ontology grounding validation belongs to downstream ExtractionPipeline.
+-        extraction_payload = {
+-            "entities": [
+-                {
+-                    "name": "Ward 12",
+-                    "entity_type": "Zone",
+-                    "properties": {},
+-                    "confidence": 0.9,
+-                },
+-                {
+-                    "name": "severe flooding",
+-                    "entity_type": "Risk",
+-                    "properties": {},
+-                    "confidence": 0.9,
+-                },
+-            ],
+-            "relationships": [
+-                {
+-                    "source_entity": "Ward 12",
+-                    "relationship_type": "HAS_RISK",
+-                    "target_entity": "severe flooding",
+-                    "evidence_quote": "Invented sentence not present in source passage.",
+-                    "confidence": 0.9,
+-                }
+-            ],
+-            "claims": [],
+-        }
+-        transport = _ScriptedTransport(chat_responses=[_chat_response(json.dumps(extraction_payload))])
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=0,
+-            transport=transport,
+-        )
+-        structured_res = provider.generate_structured(
+-            [{"role": "user", "content": "Ward 12 drainage inspection report."}],
+-            DocumentExtractionSchema,
+-        )
+-        assert structured_res.verification.schema_valid is True
+-        assert structured_res.verification.domain_validated is False
+-
+-        # Downstream ontology/grounding gate catches the ungrounded quote and quarantines it
+-        transport_pipe = _ScriptedTransport(chat_responses=[_chat_response(json.dumps(extraction_payload))])
+-        pipe_provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=0,
+-            transport=transport_pipe,
+-        )
+-        pipeline = ExtractionPipeline(
+-            pipe_provider,
+-            enable_conditional_recovery=False,
+-            enable_segmentation_fallback=False,
+-        )
+-        chunk = DocumentChunk("C1", "D1", "doc.pdf", 1, 0, "Ward 12 drainage inspection report.")
+-        accepted = pipeline.extract_from_chunk(chunk)
+-        assert accepted["relationships"] == []
+-        assert pipeline.last_quality_gate_decision is not None
+-        assert pipeline.last_quality_gate_decision.status in (
+-            QualityGateStatus.REVIEW_REQUIRED,
+-            QualityGateStatus.REJECTED,
+-        )
+-        assert pipeline.last_quality_gate_decision.safe_for_persistence is False
+-
+-    def test_llm_t35_auto_mode_single_fallback_in_generate_structured(self) -> None:
+-        valid = json.dumps(
+-            {
+-                "zone_name": "Zone A",
+-                "hazard_level": "moderate",
+-                "supporting_evidence_ids": ["EV-1"],
+-                "identified_gaps": [],
+-                "confidence": 0.8,
+-            }
+-        )
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                (400, {"error": "structured_outputs unsupported"}),
+-                _chat_response(valid),
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            structured_output_mode="auto",
+-            max_retries=1,
+-            transport=transport,
+-        )
+-        res = provider.generate_structured(
+-            [{"role": "user", "content": "Assess Zone A"}],
+-            AgentRiskAssessmentDraft,
+-        )
+-        assert res.structured_mechanism_used == "response_format"
+-        chat_calls = [c for c in transport.calls if c["url"].endswith("/chat/completions")]
+-        assert len(chat_calls) == 2
+-        assert "structured_outputs" in chat_calls[0]["payload"]
+-        assert "response_format" in chat_calls[1]["payload"]
+-        assert "structured_outputs" not in chat_calls[1]["payload"]
+-
+-
+-class TestR31TokenBudgetingAndEvidencePacking:
+-    """Covers LLM-T14 through LLM-T20."""
+-
+-    def test_llm_t14_to_t18_exact_and_conservative_budgeting_guards(self) -> None:
+-        # Fallback when /tokenize returns 404: short prompt succeeds, huge prompt rejected pre-flight!
+-        transport_404 = _ScriptedTransport(
+-            models_response=(200, {"data": [{"id": "qwen3.5-9b", "max_model_len": 2048}]}),
+-            tokenize_handler=lambda payload: (404, {"detail": "Not Found"}),
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            safety_margin_tokens=64,
+-            min_output_tokens=256,
+-            transport=transport_404,
+-        )
+-        short_budget = provider.compute_output_token_budget(
+-            [
+-                {"role": "system", "content": "Extract facts."},
+-                {"role": "user", "content": "Ward 12 drainage check."},
+-            ],
+-            requested_max_tokens=1024,
+-            json_schema=AgentRiskAssessmentDraft.model_json_schema(),
+-        )
+-        assert short_budget["measurement_mode"] == "conservative_estimate"
+-        assert short_budget["tokenized_prompt_tokens"] is None
+-        assert short_budget["allocated_max_tokens"] == 1024
+-        assert short_budget["system_tokens_est"] > 0
+-        assert short_budget["user_tokens_est"] > 0
+-        assert short_budget["template_overhead_tokens"] == 16
+-        assert short_budget["schema_overhead_tokens"] > 0
+-
+-        huge_prompt = "Ward 12 drainage flood risk report line. " * 400
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.compute_output_token_budget(
+-                [{"role": "user", "content": huge_prompt}],
+-                json_schema=AgentRiskAssessmentDraft.model_json_schema(),
+-            )
+-        assert exc_info.value.category == LLMFailureCategory.CONTEXT_WINDOW_INSUFFICIENT.value
+-        assert not any(c["url"].endswith("/chat/completions") for c in transport_404.calls)
+-
+-    def test_llm_t19_evidence_budget_packing_preserves_quotes_and_provenance(self) -> None:
+-        items = [
+-            EvidenceBudgetItem(
+-                evidence_id="EV-1",
+-                text="Ward 12 drain capacity reached 95 percent during monsoon surge.",
+-                document_id="DOC-FLOOD",
+-                page_number=4,
+-            ),
+-            EvidenceBudgetItem(
+-                evidence_id="EV-2",
+-                text="Proposed canal widening budget of INR 45 lakh approved in 2024.",
+-                document_id="DOC-BUDGET",
+-                page_number=11,
+-            ),
+-            EvidenceBudgetItem(
+-                evidence_id="EV-3",
+-                text="Long tertiary audit note " + ("detail " * 40),
+-                document_id="DOC-AUDIT",
+-                page_number=29,
+-            ),
+-        ]
+-        plan = plan_evidence_token_budget(items, max_evidence_tokens=90)
+-        assert plan.truncated_any_item is False
+-        assert [i.evidence_id for i in plan.retained_items] == ["EV-1", "EV-2"]
+-        assert plan.omitted_evidence_ids == ["EV-3"]
+-        # Provenance and exact quote remain untouched
+-        assert plan.retained_items[0].text == items[0].text
+-        assert plan.retained_items[0].document_id == "DOC-FLOOD"
+-        assert plan.retained_items[0].page_number == 4
+-        assert plan.estimated_tokens_used <= 90
+-
+-    def test_llm_t20_configured_max_model_len_fallback_when_models_404(self) -> None:
+-        transport = _ScriptedTransport(
+-            models_response=(404, {"detail": "Not Found"}),
+-            tokenize_handler=lambda payload: (404, {"detail": "Not Found"}),
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            configured_max_model_len=1024,
+-            transport=transport,
+-        )
+-        meta = provider.discover_model_metadata()
+-        assert meta.max_model_len == 1024
+-        budget = provider.compute_output_token_budget([{"role": "user", "content": "Hi"}])
+-        assert budget["served_max_model_len"] == 1024
+-
+-
+-class TestR31FailureTaxonomyRetriesAndSecretSafety:
+-    """Covers LLM-T21 through LLM-T29."""
+-
+-    def test_llm_t21_endpoint_unavailable_mapped_cleanly(self) -> None:
+-        def refused_transport(method: str, url: str, headers: dict, payload: Any, timeout: float) -> tuple[int, str]:
+-            raise ConnectionRefusedError("Connection refused to 127.0.0.1:8000")
+-
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=0,
+-            transport=refused_transport,
+-        )
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.discover_model_metadata()
+-        assert exc_info.value.category == LLMFailureCategory.TRANSPORT_ERROR.value
+-        assert exc_info.value.sub_category == LLMFailureCategory.ENDPOINT_UNAVAILABLE.value
+-        assert exc_info.value.retryable is True
+-
+-    def test_llm_t22_timeout_mapped_and_retried_bounded(self) -> None:
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                LLMProviderError("timed out", category=LLMFailureCategory.TIMEOUT_ERROR, retryable=True),
+-                _chat_response("ok"),
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=1,
+-            transport=transport,
+-        )
+-        res = provider.generate_completion([{"role": "user", "content": "Ping"}])
+-        assert res.content == "ok"
+-
+-    @pytest.mark.parametrize("status_code", [401, 403])
+-    def test_llm_t23_auth_errors_non_retryable(self, status_code: int) -> None:
+-        transport = _ScriptedTransport(
+-            chat_responses=[(status_code, {"error": "Unauthorized"})]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=2,
+-            transport=transport,
+-        )
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.generate_completion([{"role": "user", "content": "Ping"}])
+-        assert exc_info.value.category == LLMFailureCategory.HTTP_ERROR.value
+-        assert exc_info.value.sub_category == LLMFailureCategory.AUTHENTICATION_ERROR.value
+-        assert exc_info.value.status_code == status_code
+-        assert exc_info.value.retryable is False
+-        chat_calls = [c for c in transport.calls if c["url"].endswith("/chat/completions")]
+-        assert len(chat_calls) == 1
+-
+-    def test_llm_t24_invalid_request_422_sub_category(self) -> None:
+-        transport = _ScriptedTransport(
+-            chat_responses=[(422, {"error": "Unprocessable"})]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            structured_output_mode="response_format",
+-            max_retries=2,
+-            transport=transport,
+-        )
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.generate_completion([{"role": "user", "content": "Ping"}])
+-        assert exc_info.value.category == LLMFailureCategory.HTTP_ERROR.value
+-        assert exc_info.value.sub_category == LLMFailureCategory.INVALID_REQUEST_ERROR.value
+-        assert exc_info.value.retryable is False
+-
+-    @pytest.mark.parametrize(
+-        "status_code,expected_sub",
+-        [
+-            (429, LLMFailureCategory.RATE_LIMIT_ERROR.value),
+-            (500, LLMFailureCategory.TRANSIENT_SERVER_ERROR.value),
+-            (502, LLMFailureCategory.TRANSIENT_SERVER_ERROR.value),
+-            (503, LLMFailureCategory.TRANSIENT_SERVER_ERROR.value),
+-            (504, LLMFailureCategory.TRANSIENT_SERVER_ERROR.value),
+-        ],
+-    )
+-    def test_llm_t25_transient_rate_limit_and_server_errors_retried_and_recovered(
+-        self, status_code: int, expected_sub: str
+-    ) -> None:
+-        draft_json = json.dumps(
+-            {
+-                "zone_name": "Ward 12",
+-                "hazard_level": "high",
+-                "supporting_evidence_ids": ["EV-1"],
+-                "identified_gaps": [],
+-                "confidence": 0.9,
+-            }
+-        )
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                (status_code, {"error": "transient failure"}),
+-                _chat_response(draft_json),
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=1,
+-            transport=transport,
+-        )
+-        res = provider.generate_structured(
+-            [{"role": "user", "content": "Assess"}],
+-            AgentRiskAssessmentDraft,
+-        )
+-        assert res.attempts == 2
+-        assert res.attempt_log[0]["sub_category"] == expected_sub
+-
+-    def test_llm_t26_and_t27_bounded_retries_and_exhausted_metadata(self) -> None:
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                (503, {"error": "busy"}),
+-                (503, {"error": "busy"}),
+-                (503, {"error": "busy"}),
+-                (503, {"error": "should never be called"}),
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=2,
+-            transport=transport,
+-        )
+-        with pytest.raises(LLMProviderError) as exc_info:
+-            provider.generate_structured(
+-                [{"role": "user", "content": "Assess"}],
+-                AgentRiskAssessmentDraft,
+-            )
+-        chat_calls = [c for c in transport.calls if c["url"].endswith("/chat/completions")]
+-        assert len(chat_calls) == 3  # 1 initial + 2 retries max
+-        assert exc_info.value.sub_category == LLMFailureCategory.EXHAUSTED_RETRIES.value
+-        assert exc_info.value.details["exhausted_retries"] is True
+-        assert exc_info.value.details["attempts_made"] == 3
+-
+-    def test_llm_t28_clean_subsequent_request_after_failed_request(self) -> None:
+-        valid = json.dumps(
+-            {
+-                "zone_name": "Kochi Fort",
+-                "hazard_level": "low",
+-                "supporting_evidence_ids": ["EV-9"],
+-                "identified_gaps": [],
+-                "confidence": 0.75,
+-            }
+-        )
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                _chat_response("{bad json", finish_reason="stop"),
+-                _chat_response(valid, finish_reason="stop"),
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_retries=0,
+-            transport=transport,
+-        )
+-        with pytest.raises(LLMProviderError):
+-            provider.generate_structured([{"role": "user", "content": "Fail"}], AgentRiskAssessmentDraft)
+-
+-        res = provider.generate_structured([{"role": "user", "content": "Succeed"}], AgentRiskAssessmentDraft)
+-        assert res.parsed.zone_name == "Kochi Fort"
+-        assert res.attempts == 1
+-        assert res.verification.schema_valid is True
+-
+-    def test_llm_t29_secret_safe_diagnostics_and_logging(
+-        self, caplog: pytest.LogCaptureFixture
+-    ) -> None:
+-        secret = "sk-ultra-secret-oracle-token-998877"
+-        bearer = "Bearer eyJhbGciOiJIUzI1NiJ9.secretpayload.sig"
+-        transport = _ScriptedTransport(
+-            chat_responses=[
+-                (
+-                    500,
+-                    {
+-                        "error": f"Auth failed with key={secret} header={bearer} hf_abc123456",
+-                        "api_key": secret,
+-                    },
+-                )
+-            ]
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            api_key=secret,
+-            max_retries=0,
+-            transport=transport,
+-        )
+-        with caplog.at_level(logging.DEBUG):
+-            with pytest.raises(LLMProviderError) as exc_info:
+-                provider.generate_completion([{"role": "user", "content": "Test"}])
+-
+-        err_str = str(exc_info.value)
+-        details_str = json.dumps(exc_info.value.details)
+-        assert secret not in err_str
+-        assert secret not in details_str
+-        assert "secretpayload" not in err_str
+-        assert "secretpayload" not in details_str
+-        assert "hf_abc123456" not in err_str
+-        assert "[REDACTED]" in err_str
+-        for rec in caplog.records:
+-            assert secret not in rec.getMessage()
+-
+-        # Also test urllib transport timeout sanitization with embedded userinfo
+-        def timeout_urlopen(*args: Any, **kwargs: Any) -> Any:
+-            raise socket.timeout("timed out")
+-
+-        import unittest.mock as mock
+-
+-        with mock.patch("urllib.request.urlopen", side_effect=timeout_urlopen):
+-            with pytest.raises(LLMProviderError) as timeout_exc:
+-                _default_urllib_transport(
+-                    "GET",
+-                    "https://user:topsecret@127.0.0.1:8000/v1/models?api_key=sk-1234567",
+-                    {},
+-                    None,
+-                    1.0,
+-                )
+-        assert "topsecret" not in str(timeout_exc.value)
+-        assert "sk-1234567" not in str(timeout_exc.value)
+-        assert "topsecret" not in json.dumps(timeout_exc.value.details)
+-
+-
+-class TestR31PipelineCacheConcurrencyAndLifecycle:
+-    """Covers LLM-T30, LLM-T31, LLM-T32, LLM-T34, LLM-T36."""
+-
+-    def test_llm_t30_and_t31_extraction_pipeline_and_cache_invalidation(self) -> None:
+-        chunk = DocumentChunk(
+-            chunk_id="C-1",
+-            document_id="D-1",
+-            source_path="Floods.pdf",
+-            page_number=2,
+-            chunk_index=0,
+-            text="Ward 12 drainage faces severe monsoon flooding.",
+-        )
+-        p1 = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            model_revision="rev-a",
+-            chat_template_kwargs={"enable_thinking": False},
+-            structured_output_mode="structured_outputs",
+-        )
+-        p2 = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            model_revision="rev-b",
+-            chat_template_kwargs={"enable_thinking": False},
+-            structured_output_mode="structured_outputs",
+-        )
+-        p3 = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            model_revision="rev-a",
+-            chat_template_kwargs={"enable_thinking": True},
+-            structured_output_mode="response_format",
+-        )
+-        k1 = ExtractionPipeline(p1)._build_cache_identity(chunk).cache_key()
+-        k2 = ExtractionPipeline(p2)._build_cache_identity(chunk).cache_key()
+-        k3 = ExtractionPipeline(p3)._build_cache_identity(chunk).cache_key()
+-        assert k1 != k2
+-        assert k1 != k3
+-        assert k2 != k3
+-        # Cache fingerprint never includes api_key or URLs
+-        fp = p1.cache_fingerprint_dict()
+-        assert "api_key" not in fp
+-        assert "base_url" not in fp
+-
+-    def test_llm_t32_concurrency_semaphore_and_release_on_failure(self) -> None:
+-        payload = json.dumps(
+-            {
+-                "zone_name": "Ward 12",
+-                "hazard_level": "high",
+-                "supporting_evidence_ids": ["EV-1"],
+-                "identified_gaps": [],
+-                "confidence": 0.9,
+-            }
+-        )
+-        transport = _ScriptedTransport(
+-            delay_seconds=0.03,
+-            chat_responses=[_chat_response(payload) for _ in range(6)],
+-        )
+-        provider = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_concurrent_requests=1,
+-            transport=transport,
+-        )
+-        errors: list[BaseException] = []
+-
+-        def worker() -> None:
+-            try:
+-                provider.generate_structured(
+-                    [{"role": "user", "content": "Assess"}],
+-                    AgentRiskAssessmentDraft,
+-                )
+-            except BaseException as exc:
+-                errors.append(exc)
+-
+-        threads = [threading.Thread(target=worker) for _ in range(4)]
+-        for t in threads:
+-            t.start()
+-        for t in threads:
+-            t.join(timeout=10.0)
+-
+-        assert not errors
+-        snap = provider.get_concurrency_snapshot()
+-        assert snap.max_concurrent_requests == 1
+-        assert snap.peak_concurrent_requests == 1
+-        assert snap.active_requests == 0
+-        assert transport.concurrent_peak == 1
+-
+-        # Verify semaphore releases cleanly on failure
+-        failing_transport = _ScriptedTransport(
+-            chat_responses=[(500, {"error": "boom"})]
+-        )
+-        p_fail = OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            max_concurrent_requests=1,
+-            max_retries=0,
+-            transport=failing_transport,
+-        )
+-        with pytest.raises(LLMProviderError):
+-            p_fail.generate_completion([{"role": "user", "content": "Fail"}])
+-        snap_fail = p_fail.get_concurrency_snapshot()
+-        assert snap_fail.active_requests == 0
+-        assert snap_fail.total_failures >= 1
+-
+-    def test_llm_t34_and_t36_httpx_pool_and_context_manager_lifecycle(self) -> None:
+-        import httpx
+-
+-        mock_httpx = httpx.MockTransport(
+-            lambda request: httpx.Response(
+-                200,
+-                json={"data": [{"id": "qwen3.5-9b", "max_model_len": 2048}]},
+-            )
+-        )
+-        with OpenAICompatibleLLMProvider(
+-            base_url="http://127.0.0.1:8000/v1",
+-            model_name="qwen3.5-9b",
+-            use_connection_pool=True,
+-        ) as provider:
+-            # Swap transport on the lazily constructed pooled httpx.Client
+-            client = provider._get_httpx_client()
+-            assert client is not None
+-            provider._httpx_client = httpx.Client(transport=mock_httpx)
+-            meta = provider.discover_model_metadata()
+-            assert meta.max_model_len == 2048
+-        assert provider._httpx_client is None
+-        # Calling close() again is idempotent
+-        provider.close()

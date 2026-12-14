@@ -1,0 +1,609 @@
+{
+  "dataset_version": "stage7-controlled-seed-1.0",
+  "human_approved_for_production": false,
+  "policy": "Explicitly separates real document extractions (data/raw/Floods.pdf) from clearly labeled synthetic test scenarios. Proposed budgets are never converted into FUNDS/ALLOCATES edges. Every record is routed through ExtractionPipeline and the Stage 5.1 Quality Gate before any Neo4j write.",
+  "records": [
+    {
+      "example_id": "real_floods_pdf_p03_c0004",
+      "source_origin": "real_document",
+      "is_synthetic": false,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "Source-grounded extraction derived verbatim from Floods.pdf page 3; requires developer sign-off before operational graph writes.",
+      "document_id": "DOC-47556119c8318226",
+      "chunk_id": "DOC-47556119c8318226-P03-C0004",
+      "page_number": 3,
+      "chunk_index": 4,
+      "source_path": "data/raw/Floods.pdf",
+      "text_sha256": "c746bcbe83627ecb65a675802a39b4508e6b0ec2ca1040fadb448f883869db76",
+      "source_text": "What Are Flash Floods? A flash flood is a rapid rise of water along a stream or low-lying urban area. Flash\nflood damage and most fatalities tend to occur in areas immediately adjacent to a\nstream or arroyo, due to a combination of heavy rain, dam break, levee failure, rapid\nsnowmelt, and ice jams. Additionally, heavy rain falling on steep terrain can weaken\nsoil and cause debris flow, damaging homes, roads, and property. Flash floods can be produced when slow moving or multiple thunderstorms occur\nover the same area. When storms move faster, flash flooding is less likely since\nthe rain is distributed over a broader area. Flash Flood Risk in Your Car, Truck, or Sport Utility Vehicle (SUV)\nAlmost half of all flash flood fatalities occur in vehicles. Contrary to popular belief,\nmany people don\u2019t realize two feet of water on a bridge or highway can float most\nvehicles. If the water is moving rapidly, the car, truck, or SUV can be swept off the\nbridge and into the creek. Water can erode the road bed, creating unsafe driving conditions. Underpasses can\nfill rapidly with water, while the adjacent roadway remains clear.",
+      "extraction": {
+        "entities": [
+          {
+            "name": "low-lying urban area",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "urban_flood_zone",
+              "description": "Low-lying urban area adjacent to streams"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "flash floods",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "flash_flood",
+              "severity": "high",
+              "description": "Rapid rise of water along a stream or low-lying urban area"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "homes",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "residential_building",
+              "description": "Residential buildings damaged by debris flow"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "roads",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "roadway",
+              "description": "Roadways damaged by debris flow or flooding"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "underpasses",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "underpass",
+              "description": "Underpasses that can fill rapidly with water"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "bridges",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "bridge",
+              "description": "Bridges submerged by two feet of floodwater"
+            },
+            "confidence": 1.0
+          }
+        ],
+        "relationships": [
+          {
+            "source_entity": "low-lying urban area",
+            "relationship_type": "HAS_RISK",
+            "target_entity": "flash floods",
+            "evidence_quote": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+            "confidence": 1.0,
+            "evidence_span": [
+              23,
+              101
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "claim_text": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+            "subject_entity": "flash floods",
+            "evidence_quote": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+            "confidence": 1.0,
+            "evidence_span": [
+              23,
+              101
+            ]
+          },
+          {
+            "claim_text": "Underpasses can fill rapidly with water while the adjacent roadway remains clear.",
+            "subject_entity": "underpasses",
+            "evidence_quote": "Underpasses can\nfill rapidly with water, while the adjacent roadway remains clear.",
+            "confidence": 1.0,
+            "evidence_span": [
+              1048,
+              1130
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "example_id": "real_floods_pdf_p04_c0006",
+      "source_origin": "real_document",
+      "is_synthetic": false,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "Source-grounded extraction from Floods.pdf page 4 reference chunk DOC-47556119c8318226-P04-C0006.",
+      "document_id": "DOC-47556119c8318226",
+      "chunk_id": "DOC-47556119c8318226-P04-C0006",
+      "page_number": 4,
+      "chunk_index": 6,
+      "source_path": "data/raw/Floods.pdf",
+      "text_sha256": "f66654bbd5ba3934e2f7d1ce05ec02e56b3fd3d9456183c1782e682f912a3eb9",
+      "source_text": "Flash Flood Risks at Home, Work, or School\nSince many flash floods occur along small streams, you can determine your risk\nby knowing your proximity to streams. Flooding can be caused by rain falling\nseveral miles upstream and then moving downstream rapidly. Densely populated areas have a high risk for flash floods. The construction of\nbuildings, highways, driveways, and parking lots increases runoff by reducing\nthe amount of rain absorbed by the ground. This runoff increases the flash flood\npotential. Sometimes, streams through cities and towns are routed underground\ninto storm drains. During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings. Low spots, such as underpasses,\nunderground parking garages, and basements can become death traps. Embankments, known as levees, are built along rivers and are used to prevent\nhigh water from flooding bordering land. In 1993, many levees failed along the\nMississippi River, resulting in devastating flash floods. Dam failures have played a deadly role in the history of flash flooding. The\nUnited States has about 76,000 dams, and about 80 percent of those are of\nearthfill construction.",
+      "extraction": {
+        "entities": [
+          {
+            "name": "densely populated areas",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "urban_zone"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "cities and towns",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "urban_zone"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "flash floods",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "flash_flood",
+              "severity": "high"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "dam failures",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "dam_failure",
+              "severity": "high"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "storm drains",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "drainage"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "roads",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "roadway"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "buildings",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "building"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "underpasses",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "underpass"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "levees",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "embankment"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "dams",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "dam"
+            },
+            "confidence": 1.0
+          }
+        ],
+        "relationships": [
+          {
+            "source_entity": "densely populated areas",
+            "relationship_type": "HAS_RISK",
+            "target_entity": "flash floods",
+            "evidence_quote": "Densely populated areas have a high risk for flash floods.",
+            "confidence": 1.0,
+            "evidence_span": [
+              258,
+              316
+            ]
+          },
+          {
+            "source_entity": "flash floods",
+            "relationship_type": "AFFECTS",
+            "target_entity": "roads",
+            "evidence_quote": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings.",
+            "confidence": 1.0,
+            "evidence_span": [
+              593,
+              693
+            ]
+          },
+          {
+            "source_entity": "flash floods",
+            "relationship_type": "AFFECTS",
+            "target_entity": "buildings",
+            "evidence_quote": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings.",
+            "confidence": 1.0,
+            "evidence_span": [
+              593,
+              693
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "claim_text": "Densely populated areas have a high risk for flash floods.",
+            "subject_entity": "densely populated areas",
+            "evidence_quote": "Densely populated areas have a high risk for flash floods.",
+            "confidence": 1.0,
+            "evidence_span": [
+              258,
+              316
+            ]
+          },
+          {
+            "claim_text": "About 80 percent of the 76,000 dams in the United States are of earthfill construction.",
+            "subject_entity": "dams",
+            "evidence_quote": "The\nUnited States has about 76,000 dams, and about 80 percent of those are of\nearthfill construction.",
+            "confidence": 1.0,
+            "evidence_span": [
+              1080,
+              1181
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "example_id": "real_floods_pdf_p10_c0017",
+      "source_origin": "real_document",
+      "is_synthetic": false,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "Source-grounded extraction from Floods.pdf page 10 covering community preparedness mitigation and NFIP flood insurance policy.",
+      "document_id": "DOC-47556119c8318226",
+      "chunk_id": "DOC-47556119c8318226-P10-C0017",
+      "page_number": 10,
+      "chunk_index": 17,
+      "source_path": "data/raw/Floods.pdf",
+      "text_sha256": "3950cef94874b9a42b62f79b5f61cc6f789b8e7c2387de5a96fac1e0dbd84da7",
+      "source_text": "Community Preparedness Plans\nAfter you have developed a personal/family safety plan, find out about your community\nsafety plan. Each community prone to a flash flood/flood should develop a safety\nplan. Local officials should have detailed information for your immediate area. Please listen and follow their recommendations before, during, and after a storm. The best way to prevent loss of life is to design and build communities where roads\nremain usable and undamaged during floods, and where homes and businesses are\nprotected. While this may not always be possible, it is a goal we hope every community strives to reach. Protect yourself, your home, your family, and your financial future. National Flood Insurance Program\nOne of the most important things you can do to protect your home and family before\na flood is to purchase a flood insurance policy. You can obtain one through your\ninsurance company or agent. Your agent can tell you whether the standard or preferred policy (for medium or low risk) is most appropriate for you. Flood insurance\nis backed by the National Flood Insurance Program (NFIP), administered by the\nFederal Emergency Management Agency.",
+      "extraction": {
+        "entities": [
+          {
+            "name": "flood-prone community",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "community"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "flash floods",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "flash_flood"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "community safety plan",
+            "entity_type": "Mitigation",
+            "properties": {
+              "type": "preparedness_plan"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "roads",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "roadway"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "homes",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "residential"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "flood insurance policy",
+            "entity_type": "Policy",
+            "properties": {
+              "type": "insurance_policy"
+            },
+            "confidence": 1.0
+          }
+        ],
+        "relationships": [
+          {
+            "source_entity": "flood-prone community",
+            "relationship_type": "HAS_RISK",
+            "target_entity": "flash floods",
+            "evidence_quote": "Each community prone to a flash flood/flood should develop a safety\nplan.",
+            "confidence": 1.0,
+            "evidence_span": [
+              128,
+              201
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "claim_text": "Each community prone to a flash flood or flood should develop a safety plan.",
+            "subject_entity": "community safety plan",
+            "evidence_quote": "Each community prone to a flash flood/flood should develop a safety\nplan.",
+            "confidence": 1.0,
+            "evidence_span": [
+              128,
+              201
+            ]
+          },
+          {
+            "claim_text": "Flood insurance is backed by the National Flood Insurance Program, administered by the Federal Emergency Management Agency.",
+            "subject_entity": "flood insurance policy",
+            "evidence_quote": "Flood insurance\nis backed by the National Flood Insurance Program (NFIP), administered by the\nFederal Emergency Management Agency.",
+            "confidence": 1.0,
+            "evidence_span": [
+              1038,
+              1168
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "example_id": "synthetic_policy_mitigation_ward7",
+      "source_origin": "synthetic_test_scenario",
+      "is_synthetic": true,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "SYNTHETIC TEST SCENARIO (not real municipal data): exercises Policy REGULATES Infrastructure, Policy REQUIRES Mitigation, Budget FUNDS Mitigation, Mitigation ADDRESSES Risk.",
+      "document_id": "DOC-SYNTH-STAGE7-001",
+      "chunk_id": "DOC-SYNTH-STAGE7-001-P01-C0000",
+      "page_number": 1,
+      "chunk_index": 0,
+      "source_path": "synthetic://tests/fixtures/flood_extraction_reference.json#synthetic_policy_mitigation",
+      "source_text": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits. A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+      "extraction": {
+        "entities": [
+          {
+            "name": "Municipal Floodplain Zoning Policy",
+            "entity_type": "Policy",
+            "properties": {
+              "type": "zoning_policy"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "riverside drainage culverts",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "culvert"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "permeable pavement retrofits",
+            "entity_type": "Mitigation",
+            "properties": {
+              "type": "green_infrastructure"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "INR 40 lakh",
+            "entity_type": "Budget",
+            "properties": {
+              "type": "sanctioned_grant"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "urban flash flooding",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "flash_flood"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "Ward 7",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "municipal_ward"
+            },
+            "confidence": 1.0
+          }
+        ],
+        "relationships": [
+          {
+            "source_entity": "Municipal Floodplain Zoning Policy",
+            "relationship_type": "REGULATES",
+            "target_entity": "riverside drainage culverts",
+            "evidence_quote": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits.",
+            "confidence": 1.0,
+            "evidence_span": [
+              0,
+              119
+            ]
+          },
+          {
+            "source_entity": "Municipal Floodplain Zoning Policy",
+            "relationship_type": "REQUIRES",
+            "target_entity": "permeable pavement retrofits",
+            "evidence_quote": "The Municipal Floodplain Zoning Policy regulates riverside drainage culverts and requires permeable pavement retrofits.",
+            "confidence": 1.0,
+            "evidence_span": [
+              0,
+              119
+            ]
+          },
+          {
+            "source_entity": "INR 40 lakh",
+            "relationship_type": "FUNDS",
+            "target_entity": "permeable pavement retrofits",
+            "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+            "confidence": 1.0,
+            "evidence_span": [
+              120,
+              231
+            ]
+          },
+          {
+            "source_entity": "permeable pavement retrofits",
+            "relationship_type": "ADDRESSES",
+            "target_entity": "urban flash flooding",
+            "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+            "confidence": 1.0,
+            "evidence_span": [
+              120,
+              231
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "claim_text": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+            "subject_entity": "INR 40 lakh",
+            "evidence_quote": "A sanctioned grant of INR 40 lakh funds permeable pavement retrofits to address urban flash flooding in Ward 7.",
+            "confidence": 1.0,
+            "evidence_span": [
+              120,
+              231
+            ]
+          }
+        ]
+      },
+      "text_sha256": "40187e8ca0bc87d62e887ad5687d44b911302c7fdd00cc0ad0647ec8c2b9d720"
+    },
+    {
+      "example_id": "synthetic_project_ward12",
+      "source_origin": "synthetic_test_scenario",
+      "is_synthetic": true,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "SYNTHETIC TEST SCENARIO (not real municipal data): INR 25 lakh is an estimated cost for a proposed Project, intentionally NOT modeled as an approved FUNDS/ALLOCATES edge.",
+      "document_id": "DOC-SYNTH-STAGE7-001",
+      "chunk_id": "DOC-SYNTH-STAGE7-001-P02-C0001",
+      "page_number": 2,
+      "chunk_index": 1,
+      "source_path": "synthetic://tests/fixtures/flood_extraction_reference.json#synthetic_ward_12",
+      "source_text": "Ward 12 experiences recurring monsoon flooding. The municipal engineering department identified blocked stormwater drains as a contributing factor. A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh.",
+      "extraction": {
+        "entities": [
+          {
+            "name": "Ward 12",
+            "entity_type": "Zone",
+            "properties": {
+              "type": "municipal_ward"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "monsoon flooding",
+            "entity_type": "Risk",
+            "properties": {
+              "type": "monsoon_flood"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "blocked stormwater drains",
+            "entity_type": "Infrastructure",
+            "properties": {
+              "type": "storm_drain"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "drainage rehabilitation project",
+            "entity_type": "Project",
+            "properties": {
+              "status": "proposed"
+            },
+            "confidence": 1.0
+          },
+          {
+            "name": "INR 25 lakh",
+            "entity_type": "Budget",
+            "properties": {
+              "type": "estimated_budget_unapproved"
+            },
+            "confidence": 1.0
+          }
+        ],
+        "relationships": [
+          {
+            "source_entity": "Ward 12",
+            "relationship_type": "HAS_RISK",
+            "target_entity": "monsoon flooding",
+            "evidence_quote": "Ward 12 experiences recurring monsoon flooding.",
+            "confidence": 1.0,
+            "evidence_span": [
+              0,
+              47
+            ]
+          }
+        ],
+        "claims": [
+          {
+            "claim_text": "Ward 12 experiences recurring monsoon flooding.",
+            "subject_entity": "Ward 12",
+            "evidence_quote": "Ward 12 experiences recurring monsoon flooding.",
+            "confidence": 1.0,
+            "evidence_span": [
+              0,
+              47
+            ]
+          },
+          {
+            "claim_text": "A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh.",
+            "subject_entity": "drainage rehabilitation project",
+            "evidence_quote": "A proposed drainage rehabilitation project has an estimated budget of INR 25 lakh.",
+            "confidence": 1.0,
+            "evidence_span": [
+              148,
+              230
+            ]
+          }
+        ]
+      },
+      "text_sha256": "c5afcc7273923fcb9207dfe3e69a0b623d21b733c8292df565ffa140b2a5ae41"
+    },
+    {
+      "example_id": "synthetic_weather_only_abstention",
+      "source_origin": "synthetic_test_scenario",
+      "is_synthetic": true,
+      "review_status": "candidate_reviewed_for_stage7_test",
+      "review_notes": "SYNTHETIC NEGATIVE/ABSTENTION SCENARIO: pure meteorology outside ontology must produce ACCEPTED + LEGITIMATE_ABSTENTION with zero graph nodes.",
+      "document_id": "DOC-SYNTH-STAGE7-001",
+      "chunk_id": "DOC-SYNTH-STAGE7-001-P03-C0002",
+      "page_number": 3,
+      "chunk_index": 2,
+      "source_path": "synthetic://tests/fixtures/flood_extraction_reference.json#synthetic_weather_only_abstention",
+      "source_text": "Warm moist air rising over steep terrain cools rapidly and forms dense thunderclouds, producing heavy rainfall across mountain slopes.",
+      "extraction": {
+        "entities": [],
+        "relationships": [],
+        "claims": []
+      },
+      "text_sha256": "28a9f77ac0693092d760d94753c8725a17f3ff1663db76a9e14adea8ca13c77e"
+    }
+  ]
+}

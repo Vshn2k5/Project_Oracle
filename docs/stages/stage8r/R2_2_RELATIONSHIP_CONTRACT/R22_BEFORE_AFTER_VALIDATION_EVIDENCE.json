@@ -1,0 +1,178 @@
+{
+  "contract_version": "r2.2_canonical_relationship_contract_v1",
+  "pre_r22": {
+    "p1": {
+      "case1": "WatercourseClassification(name='Canal A', classification='engineered_infrastructure', compatible_with_infrastructure=True, requires_review=False, reason=\"Target-specific context provides affirmative engineered drainage/canal evidence for 'Canal A'.\")",
+      "case2": "WatercourseClassification(name='Canal A', classification='engineered_infrastructure', compatible_with_infrastructure=True, requires_review=False, reason=\"Target-specific context provides affirmative engineered drainage/canal evidence for 'Canal A'.\")",
+      "case3": "WatercourseClassification(name='Canal A', classification='engineered_infrastructure', compatible_with_infrastructure=True, requires_review=False, reason=\"Target-specific context provides affirmative engineered drainage/canal evidence for 'Canal A'.\")"
+    },
+    "p3": {
+      "page_minus_1_retained": 0,
+      "page_none_retained": 1,
+      "page_none_output": 0
+    },
+    "allocates_vs_funds": {
+      "link_budget_to_project_return": "ALLOCATES",
+      "cypher_has_allocates": true,
+      "cypher_has_funds": false
+    },
+    "shared_evidence_context_builder": {
+      "evidence_count": 0,
+      "claims_count": 0,
+      "conflicting_evidence_ids": [
+        "EV1"
+      ],
+      "warnings": [
+        "Evidence identity conflict detected for id 'EV1': conflicting quotation or source metadata across records; excluded pending review."
+      ]
+    },
+    "versions": {
+      "prompt_version": "oracle-flood-extraction-v3.1",
+      "prompt_fingerprint": "oracle-flood-extraction-v3.1@f1063731a8b13333",
+      "prompt_inspect": {
+        "prompt_version": "oracle-flood-extraction-v3.1",
+        "prompt_mode": "normal",
+        "system_chars": 2568,
+        "user_chars": 49,
+        "source_chars": 35,
+        "total_chars": 2617,
+        "messages": [
+          {
+            "role": "system",
+            "content": "Extract urban flood knowledge-graph facts as compact single-line JSON (no indentation) matching the schema.\nENTITIES (extract BOTH named and general flood-domain concepts fitting the 7 active types [Zone, Risk, Infrastructure, Mitigation, Budget, Policy, Project]; omit ONLY out-of-ontology/deferred items\u2014never force agencies/departments into Policy/Infrastructure, natural waterbodies like rivers/lakes/wetlands into Infrastructure, dated weather episodes/rain/runoff into Risk/Infrastructure, or countries into Infrastructure; never skip valid entities in the same passage):\nZone (ward, city, town, densely populated or flood-prone area; NOT municipal corporations/agencies); Risk (standing/projected flood hazard: monsoon flooding, flash floods, dam failures; NOT dated WeatherEvent episodes); Infrastructure (built assets: drains, storm drains, roads, highways, buildings, driveways, parking lots, underpasses, basements, levees, dams, engineered canals); Mitigation (flood-reduction measure); Budget (explicit monetary amount+currency); Policy (statutory act/regulation/zoning/building rule/plan; NOT the issuing authority); Project (named/proposed engineering project).\nRELATIONSHIPS (strict Src->Tgt; evidence_quote MUST mention both endpoints and directly support the relation; return [] if unsupported):\nHAS_RISK(Zone->Risk); AFFECTS(Risk->Infrastructure); REQUIRES(Infrastructure|Policy->Mitigation); FUNDS(Budget->Mitigation|Project ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source); LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone); ADDRESSES(Project|Mitigation->Risk); REGULATES(Policy->Infrastructure|Zone); APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation).\nCLAIMS (extract independently meaningful factual assertions\u2014especially numerical stats, dates, proposed/estimated budgets, and causal or vulnerability facts not captured by a single edge; do NOT duplicate every relationship; return [] only if none exist): each claim needs standalone claim_text, subject_entity matching an extracted entity, and verbatim evidence_quote.\nCONTRAST: VALID Ward 12 HAS_RISK monsoon flooding | INVALID rain FUNDS flash flood; Ward 12 LOCATED_IN monsoon flooding; KSDMA as Policy; Vembanad Lake as Infrastructure; estimated budget FUNDS proposed project (capture estimated budget as Budget + Claim instead).\nRULES: Use ONLY stated facts; preserve exact numbers/currency/qualifiers (proposed/estimated/approved); copy evidence_quote verbatim (spaces for line breaks); keep properties {} unless essential."
+          },
+          {
+            "role": "user",
+            "content": "Extract from:\nCanal A requires drainage upgrades."
+          }
+        ]
+      },
+      "cache_ontology_version": "r2.1_canonical_entity_vocabulary_v1",
+      "cache_prompt_version": "oracle-flood-extraction-v3.1@f1063731a8b13333",
+      "cache_pipeline_version": "stage5.1-pipeline-1.2"
+    }
+  },
+  "post_r22": {
+    "p1": {
+      "case1": "WatercourseClassification(name='Canal A', classification='ambiguous_watercourse', compatible_with_infrastructure=True, requires_review=True, reason=\"Watercourse 'Canal A' cannot be definitively separated into engineered asset vs natural watercourse from target-associated evidence; preserve uncertainty and flag for review.\")",
+      "case2": "WatercourseClassification(name='Canal A', classification='ambiguous_watercourse', compatible_with_infrastructure=True, requires_review=True, reason=\"Watercourse 'Canal A' cannot be definitively separated into engineered asset vs natural watercourse from target-associated evidence; preserve uncertainty and flag for review.\")",
+      "case3": "WatercourseClassification(name='Canal A', classification='ambiguous_watercourse', compatible_with_infrastructure=True, requires_review=True, reason=\"Watercourse 'Canal A' cannot be definitively separated into engineered asset vs natural watercourse from target-associated evidence; preserve uncertainty and flag for review.\")"
+    },
+    "p3": {
+      "upsert_chunk_page_minus_1_normalized_to": null,
+      "fusion_page_none_output": 0
+    },
+    "allocates_vs_funds": {
+      "link_budget_to_project_return": "FUNDS",
+      "cypher_has_allocates": false,
+      "cypher_has_funds": true
+    },
+    "shared_evidence_context_builder": {
+      "evidence_count": 1,
+      "claims_count": 2,
+      "conflicting_evidence_ids": [],
+      "claim_polarities": {
+        "CL1": "supports",
+        "CL2": "contradicts"
+      },
+      "evidence_top_polarity": "uncertain"
+    },
+    "versions": {
+      "prompt_version": "oracle-flood-extraction-v3.1",
+      "prompt_fingerprint": "oracle-flood-extraction-v3.1@8ce08aade6bbc63f",
+      "prompt_inspect": {
+        "prompt_version": "oracle-flood-extraction-v3.1",
+        "prompt_mode": "normal",
+        "system_chars": 2568,
+        "user_chars": 49,
+        "source_chars": 35,
+        "total_chars": 2617
+      },
+      "cache_ontology_version": "r2.1_canonical_entity_vocabulary_v1",
+      "cache_relationship_contract_version": "r2.2_canonical_relationship_contract_v1",
+      "cache_prompt_version": "oracle-flood-extraction-v3.1@8ce08aade6bbc63f",
+      "cache_pipeline_version": "stage5.1-pipeline-1.3"
+    }
+  },
+  "file_hashes": {
+    "pre_r22": {
+      "src/models/knowledge_graph.py": "cf2a7c2cc36adc6caf8d2e8bcc481fe32df0c9560c97479b5f80b496d16a85c0",
+      "src/extraction/ontology.py": "c57e843c5a0021ed25bf530bde4a07dcddb58c5397f46f3d01672370ea0c9ddb",
+      "src/extraction/prompts.py": "703345166b03e8d9dd2169eb151b65c139f13ef76d32599597c7efc66a845fe5",
+      "src/extraction/cache.py": "565eeb562286e9af74140084b2ff356e287e8b45320977c00db2848b7988f8a8",
+      "src/extraction/pipeline.py": "44911aad7191c88ebb4f5ba18006a339f9221c71709e53f39128307dd564711f",
+      "src/knowledge_graph/repository.py": "f75620c1f1b58c8dc65fe4d70a31917ba16ec95ff5adb4801ced67aca0fec2d1",
+      "src/ingestion/orchestrator.py": "7012b9bd7208b7a648d747ecc2e05cebf1dfe4db50f9ce6c9539b5713d497724",
+      "src/ingestion/controlled.py": "1d393d03a6a72690338c7e565ecadb7a424055d028d96813409d6609b7da0cdd",
+      "src/retrieval/context_builder.py": "c0b0ba786b09ca3012faf43b6c9fa9b2f3f3ce3915e533ffe7026bc6df1634d1",
+      "src/retrieval/applicability.py": "192791cc575334dea3fb654360098521248a004487886ab675f773a3ee3d3b22",
+      "src/extraction/schemas.py": "ccf36d6e117cc8641cd1b251f04fbe336aeb4a5fef5081d090341986a2a22db4"
+    },
+    "post_r22": {
+      "src/models/knowledge_graph.py": "c51a471f627f22250d208ab3d30bff6722e1b2b8c885eadea6028fbef3a9dbdb",
+      "src/extraction/ontology.py": "1d471141a6bdf4c44d1679119894225a1b7efb2e63f02cfa6e875b1d11f8e881",
+      "src/extraction/prompts.py": "a1e10b93cb9a93e7cf9a27432bef5db47e6dd5dd9bfbccbb119e238e90500d30",
+      "src/extraction/cache.py": "425daa52a4d26cd771c5fa47ea61db31afc447a50cfe4b07aa598b381cfb8773",
+      "src/extraction/pipeline.py": "44911aad7191c88ebb4f5ba18006a339f9221c71709e53f39128307dd564711f",
+      "src/knowledge_graph/repository.py": "6ae32a7bdf2be3c48fd2664fdc6a530beb0c52a2373cf80ddeebe9e1550ddf16",
+      "src/ingestion/orchestrator.py": "a866f24d8f2bf771d4540cb0ae9528648ff58daa9a20a865990ae5b8cda33815",
+      "src/ingestion/controlled.py": "57b559e0e26c01bff6f8fce9a085dbae2d566a21f05b1fe9b6caf39af00d9ebd",
+      "src/retrieval/context_builder.py": "1309493825d8385d56a0ce5a12ce60338646f449174b0ba85e2cfb315e1f86b9",
+      "src/retrieval/applicability.py": "af991279196be8296202ea12eb7646ee685f81259b610aa6d64f9bb918d7f593",
+      "src/extraction/schemas.py": "ccf36d6e117cc8641cd1b251f04fbe336aeb4a5fef5081d090341986a2a22db4",
+      "tests/test_r2_2_relationship_contract.py": "56401094b293c67770f9b260ba3f82310e5a721a0e77f971b20254687b0b24a3"
+    },
+    "changed_production_files": [
+      "src/extraction/cache.py",
+      "src/extraction/ontology.py",
+      "src/extraction/prompts.py",
+      "src/ingestion/controlled.py",
+      "src/ingestion/orchestrator.py",
+      "src/knowledge_graph/repository.py",
+      "src/models/knowledge_graph.py",
+      "src/retrieval/applicability.py",
+      "src/retrieval/context_builder.py"
+    ],
+    "added_test_files": [
+      "tests/test_r2_2_relationship_contract.py"
+    ],
+    "rollback_isolated_verification": {
+      "status": "PASS",
+      "git_apply_exit_code": 0,
+      "verified_restored_file_count": 11,
+      "deleted_new_test_file_confirmed": true
+    }
+  },
+  "live_auradb_invariance": {
+    "instance_id": "d6cee752",
+    "database": "d6cee752",
+    "nodes": 32,
+    "relationships": 48,
+    "indexes": 17,
+    "relationship_counts": {
+      "ABOUT": 6,
+      "AFFECTS": 2,
+      "CONTAINS": 3,
+      "DERIVED_FROM": 6,
+      "HAS_RISK": 3,
+      "MENTIONS": 22,
+      "SUPPORTED_BY": 6
+    },
+    "legacy_allocates_count_in_live_graph": 0,
+    "mutated": false
+  },
+  "verification_summary": {
+    "r22_new_tests_passed": 25,
+    "offline_suite_total_passed": 613,
+    "offline_suite_deselected_integration": 18,
+    "live_readonly_tests_passed": 5,
+    "live_mutating_tests_withheld": 13,
+    "frontend_node_tests_passed": 16,
+    "frontend_tsc_exit_code": 0,
+    "prompt_metrics": {
+      "normal_system_chars": 2568,
+      "compact_system_chars": 907,
+      "ratio": 0.3532
+    }
+  }
+}

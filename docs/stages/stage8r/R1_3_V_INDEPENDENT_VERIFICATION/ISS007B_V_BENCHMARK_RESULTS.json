@@ -1,0 +1,187 @@
+{
+  "issue_id": "ISS-007B",
+  "stage": "R1.3-V",
+  "generated_at_utc": "2026-12-10T18:15:19.271822+00:00",
+  "methodology": {
+    "scope": "Isolated in-memory assess_evidence_coverage() latency; excludes Neo4j network, fusion, embedder initialization/inference, startup, and LLM.",
+    "warmup_iterations": 10,
+    "measured_iterations": 100,
+    "environment": {
+      "python_version": "3.13.14",
+      "platform": "Windows-11-10.0.26320-SP0"
+    },
+    "limitations": [
+      "In-memory synthetic applicability checks do not measure end-to-end 3-second query SLA latency across Neo4j WAN and CPU embeddings."
+    ]
+  },
+  "workloads": {
+    "A1_grounded_general": {
+      "description": "General flood risk query with 3 grounded chunks and structured claims",
+      "chunk_count": 3,
+      "evidence_count": 1,
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "median_ms": 0.4109,
+        "mean_ms": 0.5108,
+        "p95_ms": 1.119
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "conclusion_readiness": "ready_for_synthesis",
+        "median_ms": 0.5055,
+        "mean_ms": 0.5811,
+        "p95_ms": 0.9868
+      },
+      "delta_median_ms": 0.0946
+    },
+    "A2_kochi_unsupported_c2": {
+      "description": "Kochi approved budget query vs US FEMA flood insurance brochure (C2)",
+      "chunk_count": 1,
+      "evidence_count": 1,
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "median_ms": 0.3451,
+        "mean_ms": 0.3882,
+        "p95_ms": 0.6203
+      },
+      "after": {
+        "coverage_status": "scope_mismatch",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "median_ms": 0.6731,
+        "mean_ms": 0.7456,
+        "p95_ms": 1.2926
+      },
+      "delta_median_ms": 0.328
+    },
+    "A3_kochi_approved_c3": {
+      "description": "Kochi approved budget query with grounded Kochi FY 2025-26 evidence",
+      "chunk_count": 1,
+      "evidence_count": 1,
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "median_ms": 0.6793,
+        "mean_ms": 1.083,
+        "p95_ms": 1.1838
+      },
+      "after": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "conclusion_readiness": "ready_for_synthesis",
+        "median_ms": 1.5648,
+        "mean_ms": 1.6002,
+        "p95_ms": 2.461
+      },
+      "delta_median_ms": 0.8855
+    },
+    "A4_proposed_only_rel_t16": {
+      "description": "Proposed allocation when approved funding requested (REL-T16)",
+      "chunk_count": 1,
+      "evidence_count": 1,
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "median_ms": 0.4996,
+        "mean_ms": 0.5242,
+        "p95_ms": 0.8805
+      },
+      "after": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "median_ms": 1.1483,
+        "mean_ms": 1.2044,
+        "p95_ms": 1.9356
+      },
+      "delta_median_ms": 0.6487
+    },
+    "A5_temporal_mismatch_rel_t20": {
+      "description": "Query requests FY 2025-26 vs historical FY 2020-21 evidence",
+      "chunk_count": 1,
+      "evidence_count": 1,
+      "before": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "median_ms": 0.5074,
+        "mean_ms": 0.5551,
+        "p95_ms": 0.8715
+      },
+      "after": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "median_ms": 1.2534,
+        "mean_ms": 1.4262,
+        "p95_ms": 2.4852
+      },
+      "delta_median_ms": 0.746
+    },
+    "A6_cross_doc_joint_mismatch": {
+      "description": "Historical Perandoor approval FY 2020-21 + unrelated FY 2025-26 doc",
+      "chunk_count": 2,
+      "evidence_count": 0,
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "median_ms": 0.5084,
+        "mean_ms": 0.5579,
+        "p95_ms": 0.9166
+      },
+      "after": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "median_ms": 0.8238,
+        "mean_ms": 0.8773,
+        "p95_ms": 1.3008
+      },
+      "delta_median_ms": 0.3154
+    },
+    "A7_conflicting_evidence_rel_t32": {
+      "description": "Mixed supports=True/False polarity + conflicting Rs 42 crore vs Rs 15 crore",
+      "chunk_count": 2,
+      "evidence_count": 2,
+      "before": {
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "median_ms": 0.7562,
+        "mean_ms": 0.7952,
+        "p95_ms": 1.1043
+      },
+      "after": {
+        "coverage_status": "conflicting_evidence",
+        "recommended_retrieval_status": "success",
+        "conclusion_readiness": "conflict_unresolved_do_not_conclude",
+        "median_ms": 1.9287,
+        "mean_ms": 1.9402,
+        "p95_ms": 2.8286
+      },
+      "delta_median_ms": 1.1725
+    },
+    "A8_multi_geo_and_20_chunks": {
+      "description": "20 chunks across multiple docs + 2 geographic scopes (Kochi and Chennai)",
+      "chunk_count": 20,
+      "evidence_count": 15,
+      "before": {
+        "coverage_status": "adequate",
+        "recommended_retrieval_status": "success",
+        "median_ms": 1.3905,
+        "mean_ms": 1.4732,
+        "p95_ms": 2.5549
+      },
+      "after": {
+        "coverage_status": "partial",
+        "recommended_retrieval_status": "insufficient_evidence",
+        "conclusion_readiness": "insufficient_do_not_conclude",
+        "median_ms": 3.9475,
+        "mean_ms": 4.1174,
+        "p95_ms": 5.8978
+      },
+      "delta_median_ms": 2.557
+    }
+  }
+}

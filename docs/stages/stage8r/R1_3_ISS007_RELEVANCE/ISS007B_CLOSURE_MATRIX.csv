@@ -1,0 +1,42 @@
+criterion_id,requirement,validation_method,evidence_reference,execution_mode,result,remaining_limitation,closure_status
+AC-01,R1.2 prerequisite gate passed or passed with justified non-blocking limitations,Post-R1.2 gate check + 69/69 tests,ISS007B_PREREQUISITE_VERIFICATION_2026-12-10_POST_R1_2.md,Offline + Live RO,PASS,R1.1 live multi-evidence & Kochi corpus evaluation pending,CLOSED
+AC-02,Applicable R1.1 regression tests continue to pass,pytest tests/test_iss006_multi_evidence.py,tests/test_iss006_multi_evidence.py (20/20 passed),Offline pytest,PASS,Live multi-evidence DB pending,CLOSED
+AC-03,Applicable R1.2 regression tests continue to pass,pytest tests/test_iss007a_scoring.py tests/test_retrieval.py,49/49 passed; fusion.py hash unchanged,Offline pytest,PASS,Representative Kochi calibration pending,CLOSED
+AC-04,Existing raw and normalized retrieval-score information remains available,FUSE-T27 + SearchResponse contract check,src/retrieval/fusion.py; schemas.py,Offline + Live RO,PASS,None,CLOSED
+AC-05,Historical unsupported-query defect reproduced and prior R1.2 state established,Live AuraDB d6cee752 + C2 fixture,ISS007B_BEFORE_AFTER_RELEVANCE_EVIDENCE.json,Live RO + Offline,PASS,Live FEMA corpus only,CLOSED
+AC-06,Topical similarity is not automatically interpreted as sufficient factual evidence,"REL-T02, REL-T06, live Kochi query",tests/test_iss007b_relevance_applicability.py,Live RO + Offline,PASS,Surface heuristic rather than semantic entailment,CLOSED
+AC-07,Geographic scope assessed where explicitly relevant and supported,REL-T06..T14,src/retrieval/applicability.py,Offline deterministic,PASS,Relies on explicit patterns / EntityResolver,CLOSED
+AC-08,Entity ambiguity remains visible,REL-T12,tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-09,Relevant general guidance is not rejected solely because of source geography,"REL-T09, REL-T10, REL-T25",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-10,Approved funding is not inferred from proposed or estimated funding,REL-T15..T18,src/retrieval/applicability.py,Offline deterministic,PASS,Clause-pattern matching only,CLOSED
+AC-11,Explicit temporal mismatches are handled appropriately,REL-T19..T21,tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,Explicit year/FY patterns only,CLOSED
+AC-12,Missing metadata does not produce fabricated applicability,"REL-T13, REL-T27, REL-T33",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,Marks uncertainty rather than inventing metadata,CLOSED
+AC-13,Policy guidance is not misrepresented as project-specific authorization,REL-T23..T27,tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,Not a legal reasoning engine,CLOSED
+AC-14,Legitimate singleton retrieval remains functional,REL-T05,tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-15,Text-only evidence remains usable,"REL-T30, EVAL-09",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-16,Semantic and lexical retrieval remain complementary,"REL-T03, REL-T04",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,Synonym tolerance limited by vector threshold,CLOSED
+AC-17,Missing essential information distinguished from adequately covered information,"REL-T06, REL-T07, REL-T22, REL-T28, REL-T29",ISS007B_QUERY_AND_EVIDENCE_COVERAGE_SPECIFICATION.md,Offline deterministic,PASS,None,CLOSED
+AC-18,Partial applicable evidence remains available,"REL-T29 (EV-I retained, financial missing)",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-19,Potentially contradictory evidence is preserved,"REL-T32, EVID-T11, EVID-T18",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,Does not verify factual truth or semantic contradiction without structured indicators,CLOSED
+AC-20,Evidence omitted from final context not represented as available coverage,REL-T34,src/retrieval/applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-21,Quarantined or malformed evidence not treated as reliable coverage,REL-T35,src/retrieval/applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-22,Missing evidence is not fabricated,"REL-T06, REL-T22, REL-T34, REL-T35",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-23,Existing provenance and evidence associations remain intact,R1.1 suite 20/20 + REL-T31,tests/test_iss006_multi_evidence.py,Offline deterministic,PASS,Shared Evidence scalar supports limitation noted for R2,CLOSED
+AC-24,Empty retrieval distinguished from unavailable retrieval components,"REL-T36, REL-T37, REL-T38",tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-25,Public retrieval-status semantics documented and compatible,API & Live RO tests + contract doc,ISS007B_RETRIEVAL_OUTCOME_CONTRACT.md,Offline + Live RO,PASS,None,CLOSED
+AC-26,New diagnostics are additive and compatible,SearchResponse.evidence_coverage + tsc,src/api/schemas.py; frontend tsc=0,Offline API + TS check,PASS,None,CLOSED
+AC-27,Equivalent supported inputs produce deterministic assessment behavior,REL-T39 (all permutations identical),tests/test_iss007b_relevance_applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-28,Implementation does not depend on hardcoded rejection of historical query,REL-T07 + Madurai/Chennai/Patna tests,src/retrieval/applicability.py,Offline deterministic,PASS,None,CLOSED
+AC-29,Positive and counterfactual controls demonstrate evidence-dependent behavior,REL-T06/T07 + REL-T43 + C2/C3,ISS007B_BEFORE_AFTER_RELEVANCE_EVIDENCE.json,Offline deterministic,PASS,Controlled fixtures only,CLOSED
+AC-30,False-positive and false-negative risks evaluated,"evaluate_controlled_fp_fn() (10/10, 0 FP, 0 FN)",ISS007B_ROOT_CAUSE_AND_RELEVANCE_DESIGN.md,Controlled eval set,PASS,Small controlled set; representative Kochi eval pending,CLOSED
+AC-31,"Correction does not claim factual entailment, legal compliance, or calibrated confidence",REL-T45 + epistemic_limitations fields,src/retrieval/applicability.py,Static + Runtime,PASS,None,CLOSED
+AC-32,Applicable new regression scenarios pass,pytest tests/test_iss007b_relevance_applicability.py,34/34 passed in 3.87 s (REL-T01..T45),Offline pytest,PASS,Synthetic fixtures isolated from AuraDB,CLOSED
+AC-33,Existing confirmed-safe regression suites pass,pytest -m 'not integration' + live RO + tsc,"342/342 offline, 5/5 live RO, tsc=0",Offline + Live RO + TS,PASS,13 schema/mutating DB tests withheld,CLOSED
+AC-34,Actual before-and-after execution evidence available,Before & after captures including live AuraDB,ISS007B_BEFORE_AFTER_RELEVANCE_EVIDENCE.json,Offline + Live RO,PASS,None,CLOSED
+AC-35,Performance impact measured and explained,"10 workloads x 100 iters (0.12-5.03 ms, 0 DB calls)",ISS007B_BENCHMARK_RESULTS.json,In-memory microbench,PASS,Excludes AuraDB WAN & embedder startup,CLOSED
+AC-36,No unauthorized database mutation occurs,Read-only AuraDB queries only; 13 write/schema tests withheld,ISS007B_INTEGRITY_VERIFICATION.md,Live RO check,PASS,None,CLOSED
+AC-37,No unauthorized dependency or architecture modification occurs,No pip/npm/model/schema changes,ISS007B_INTEGRITY_VERIFICATION.md,Static inspection,PASS,None,CLOSED
+AC-38,Existing developer work remains protected,Pre/post diff & checksum check; R1.1/R1.2/R1.3-FAIL preserved,rollback_r1_3.patch,Git + SHA-256,PASS,None,CLOSED
+AC-39,Agent-facing retrieval behavior and limitations documented,5-specialist consumption guide + live samples,ISS007B_AGENT_CONTEXT_CONTRACT_NOTE.md,Contract review,PASS,Agents belong to Stage 9 / R4,CLOSED
+AC-40,Required implementation artifacts generated and validated,12 deliverables + patch validated (JSON/CSV/secrets),docs/stages/stage8r/R1_3_ISS007_RELEVANCE/,Automated validator,PASS,None,CLOSED
+AC-41,No unrelated audit issue implemented,"ISS-015, ISS-009, ISS-023, Agents untouched",ISS007B_CHANGE_LEDGER.md,Diff audit,PASS,None,CLOSED

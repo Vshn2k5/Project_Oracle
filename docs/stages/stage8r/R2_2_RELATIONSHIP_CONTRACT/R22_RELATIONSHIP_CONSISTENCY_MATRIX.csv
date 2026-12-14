@@ -1,0 +1,15 @@
+relationship_type,category,models_knowledge_graph,extraction_ontology,pydantic_schema,prompts_normal_compact,repository_writes,repository_reads,frontend_graph_ts,status
+HAS_RISK,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+AFFECTS,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+REQUIRES,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+FUNDS,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+LOCATED_IN,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+ADDRESSES,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+REGULATES,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+APPLIES_TO,domain,Yes,Yes,Yes,Yes,Yes,Yes,Yes,SYNCHRONIZED
+CONTAINS,provenance,Yes,Yes,Provenance-only,Provenance-only,Yes,Yes,Yes,SYNCHRONIZED
+MENTIONS,provenance,Yes,Yes,Provenance-only,Provenance-only,Yes,Yes,Yes,SYNCHRONIZED
+ABOUT,provenance,Yes,Yes,Provenance-only,Provenance-only,Yes,Yes,Yes,SYNCHRONIZED
+SUPPORTED_BY,provenance,Yes,Yes,Provenance-only,Provenance-only,Yes (edge polarity),Yes,Yes,SYNCHRONIZED
+DERIVED_FROM,provenance,Yes,Yes,Provenance-only,Provenance-only,Yes,Yes,Yes,SYNCHRONIZED
+ALLOCATES,legacy_alias,Rejected,Retired write alias (->FUNDS),Rejected,Excluded,Rejected (FUNDS used),Allowed read-only,Excluded,RETIRED_FOR_WRITES_READ_COMPAT_ONLY

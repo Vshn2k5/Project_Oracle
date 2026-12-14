@@ -1,0 +1,572 @@
+{
+  "contract_version": "r4.2_canonical_agent_output_v1",
+  "examples": {
+    "grounded_synthesis": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-grounded",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "budget_prioritization",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "grounded_synthesis",
+      "response_status": "grounded_synthesis",
+      "summary": "Ward 12 canal rehabilitation FY 2024-25 allocation and CRZ clearance are verified.",
+      "findings": [
+        {
+          "finding_id": "F-1",
+          "statement": "Rs 15 crore allocation approved in FY 2024-25 and CRZ clearance granted.",
+          "assertion_kind": "affirmative_grounded",
+          "cited_evidence_ids": [
+            "EV-1"
+          ],
+          "cited_chunk_ids": [
+            "CHK-1"
+          ],
+          "cited_claim_ids": [
+            "CLM-1"
+          ],
+          "citations": [
+            {
+              "evidence_id": "EV-1",
+              "chunk_id": "CHK-1",
+              "document_id": "DOC-1",
+              "page": {
+                "page_number": 4,
+                "page_status": "known",
+                "citation_label": "Page 4"
+              },
+              "source_title": "Municipal Plan",
+              "provenance_verified_against_input": true
+            }
+          ],
+          "financial_status": "verified_approved",
+          "policy_status": "verified_compliant",
+          "qualifications": []
+        }
+      ],
+      "recommendations": [
+        {
+          "recommendation_id": "REC-1",
+          "action": "Execute Ward 12 canal rehabilitation phase 1.",
+          "rationale": "Approved allocation and CRZ clearance documented in EV-1 p.4.",
+          "cited_evidence_ids": [
+            "EV-1"
+          ],
+          "cited_chunk_ids": [],
+          "cited_claim_ids": [
+            "CLM-1"
+          ],
+          "citations": [
+            {
+              "evidence_id": "EV-1",
+              "chunk_id": "CHK-1",
+              "document_id": "DOC-1",
+              "page": {
+                "page_number": 4,
+                "page_status": "known",
+                "citation_label": "Page 4"
+              },
+              "source_title": "Municipal Plan",
+              "provenance_verified_against_input": true
+            }
+          ],
+          "financial_status": "verified_approved",
+          "policy_status": "verified_compliant",
+          "prerequisites_or_qualifications": []
+        }
+      ],
+      "qualifications": [],
+      "information_gaps": [],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": 0.89,
+        "calibration_status": "uncalibrated_llm_self_report",
+        "is_calibrated_probability": false,
+        "rationale": "Direct citation in EV-1."
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": true,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [],
+        "validation_warnings": [],
+        "retained_finding_count": 1,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 1,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "validated_draft_output",
+        "violations_detected": [],
+        "rejected_finding_count": 0,
+        "rejected_recommendation_count": 0
+      }
+    },
+    "qualified_synthesis_with_rejection": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-qualified",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "infrastructure_planning",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "qualified_synthesis_only",
+      "response_status": "qualified_synthesis",
+      "summary": "Qualified infrastructure synthesis with one hallucinated finding rejected.",
+      "findings": [
+        {
+          "finding_id": "F-VALID",
+          "statement": "Canal rehabilitation planned for Ward 12.",
+          "assertion_kind": "qualified_observation",
+          "cited_evidence_ids": [
+            "EV-1"
+          ],
+          "cited_chunk_ids": [],
+          "cited_claim_ids": [
+            "CLM-1"
+          ],
+          "citations": [
+            {
+              "evidence_id": "EV-1",
+              "chunk_id": "CHK-1",
+              "document_id": "DOC-1",
+              "page": {
+                "page_number": 4,
+                "page_status": "known",
+                "citation_label": "Page 4"
+              },
+              "source_title": "Municipal Plan",
+              "provenance_verified_against_input": true
+            }
+          ],
+          "financial_status": "not_applicable",
+          "policy_status": "not_applicable",
+          "qualifications": []
+        }
+      ],
+      "recommendations": [],
+      "qualifications": [
+        "upstream_qualified_synthesis"
+      ],
+      "information_gaps": [],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": 0.72,
+        "calibration_status": "uncalibrated_llm_self_report",
+        "is_calibrated_probability": false,
+        "rationale": null
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": false,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": true,
+        "original_proposed_status": "grounded_synthesis",
+        "violations_detected": [
+          "grounded_synthesis_downgraded_to_qualified",
+          "excluded_or_hallucinated_evidence_id:F-HALLUCINATED"
+        ],
+        "validation_warnings": [
+          "finding_assertion_kind_downgraded:F-VALID"
+        ],
+        "retained_finding_count": 1,
+        "rejected_finding_count": 1,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "validated_draft_output",
+        "violations_detected": [
+          "grounded_synthesis_downgraded_to_qualified",
+          "excluded_or_hallucinated_evidence_id:F-HALLUCINATED"
+        ],
+        "rejected_finding_count": 1,
+        "rejected_recommendation_count": 0
+      }
+    },
+    "negative_refutation_only": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-negative",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "budget_prioritization",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "qualified_synthesis_only",
+      "response_status": "qualified_synthesis",
+      "summary": "Approval claim is refuted by EV-NEG.",
+      "findings": [
+        {
+          "finding_id": "F-NEG",
+          "statement": "CLM-NEG is contradicted by EV-NEG.",
+          "assertion_kind": "negative_refutation",
+          "cited_evidence_ids": [
+            "EV-NEG"
+          ],
+          "cited_chunk_ids": [],
+          "cited_claim_ids": [
+            "CLM-NEG"
+          ],
+          "citations": [
+            {
+              "evidence_id": "EV-NEG",
+              "chunk_id": "CHK-1",
+              "document_id": "DOC-1",
+              "page": {
+                "page_number": 4,
+                "page_status": "known",
+                "citation_label": "Page 4"
+              },
+              "source_title": "Municipal Plan",
+              "provenance_verified_against_input": true
+            }
+          ],
+          "financial_status": "contradicted_or_disputed",
+          "policy_status": "not_applicable",
+          "qualifications": []
+        }
+      ],
+      "recommendations": [],
+      "qualifications": [
+        "Negative refutation only.",
+        "negative_refutation_only_no_affirmative_support"
+      ],
+      "information_gaps": [],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": 0.81,
+        "calibration_status": "uncalibrated_llm_self_report",
+        "is_calibrated_probability": false,
+        "rationale": null
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": true,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [],
+        "validation_warnings": [],
+        "retained_finding_count": 1,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "validated_draft_output",
+        "violations_detected": [],
+        "rejected_finding_count": 0,
+        "rejected_recommendation_count": 0
+      }
+    },
+    "abstention_insufficient_evidence": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-insuff",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "risk_analysis",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "insufficient_evidence",
+      "response_status": "insufficient_evidence",
+      "summary": "Retrieved context lacks sufficient, unconflicted, or mandatory evidence for grounded synthesis.",
+      "findings": [],
+      "recommendations": [],
+      "qualifications": [],
+      "information_gaps": [
+        {
+          "gap_type": "missing_mandatory_requirement",
+          "description": "Missing required evidence coverage: budget",
+          "related_requirement": "budget"
+        }
+      ],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": null,
+        "calibration_status": "not_applicable_deterministic_abstention",
+        "is_calibrated_probability": false,
+        "rationale": "Deterministic abstention executed without LLM synthesis."
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": true,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [],
+        "validation_warnings": [],
+        "retained_finding_count": 0,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "deterministic_abstention",
+        "eligibility_downgrade_reasons": []
+      }
+    },
+    "abstention_unresolved_conflict": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-conflict",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "policy_compliance",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "unresolved_conflict",
+      "response_status": "unresolved_conflict",
+      "summary": "Relevant evidence contains unresolved factual conflict; preserve conflicting positions without forced synthesis.",
+      "findings": [],
+      "recommendations": [],
+      "qualifications": [
+        "unresolved_factual_conflict"
+      ],
+      "information_gaps": [
+        {
+          "gap_type": "unresolved_conflict",
+          "description": "Retrieved sources contain unresolved factual conflicts requiring preservation.",
+          "related_requirement": null
+        }
+      ],
+      "conflicts": [
+        {
+          "topic": "Unresolved factual conflict in retrieved context",
+          "conflicting_claim_ids": [
+            "CLM-1"
+          ],
+          "conflicting_evidence_ids": [
+            "EV-1"
+          ],
+          "summary": "Upstream GraphRAG detected conflicting or mixed-polarity evidence; no conclusion synthesized."
+        }
+      ],
+      "uncalibrated_confidence": {
+        "raw_score": null,
+        "calibration_status": "not_applicable_deterministic_abstention",
+        "is_calibrated_probability": false,
+        "rationale": "Deterministic abstention executed without LLM synthesis."
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": true,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [],
+        "validation_warnings": [],
+        "retained_finding_count": 0,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "deterministic_abstention",
+        "eligibility_downgrade_reasons": [
+          "unresolved_factual_conflict"
+        ]
+      }
+    },
+    "abstention_service_degraded": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-degraded",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "service_degraded",
+      "response_status": "service_degraded",
+      "summary": "Database or retrieval component unavailable; service degradation must never be interpreted as proof that no relevant evidence exists.",
+      "findings": [],
+      "recommendations": [],
+      "qualifications": [
+        "retrieval_service_or_database_unavailable"
+      ],
+      "information_gaps": [
+        {
+          "gap_type": "service_or_retrieval_degradation",
+          "description": "Upstream Neo4j database or retrieval component was unavailable/degraded.",
+          "related_requirement": null
+        }
+      ],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": null,
+        "calibration_status": "not_applicable_deterministic_abstention",
+        "is_calibrated_probability": false,
+        "rationale": "Deterministic abstention executed without LLM synthesis."
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": true,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [],
+        "validation_warnings": [],
+        "retained_finding_count": 0,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "deterministic_abstention",
+        "eligibility_downgrade_reasons": [
+          "retrieval_service_or_database_unavailable"
+        ]
+      }
+    },
+    "inference_failed": {
+      "contract_version": "r4.2_canonical_agent_output_v1",
+      "request_id": "r42-ex-grounded",
+      "input_contract_version": "r4.1_canonical_agent_input_v1",
+      "specialist_role": "budget_prioritization",
+      "query": "What funding and CRZ rules apply to Ward 12 canal rehabilitation?",
+      "input_eligibility": "grounded_synthesis",
+      "response_status": "inference_failed",
+      "summary": "Specialist inference failed (VLLM_TIMEOUT): Inference timed out after 30s.",
+      "findings": [],
+      "recommendations": [],
+      "qualifications": [],
+      "information_gaps": [
+        {
+          "gap_type": "service_or_retrieval_degradation",
+          "description": "Inference failure prevented specialist completion: VLLM_TIMEOUT.",
+          "related_requirement": null
+        }
+      ],
+      "conflicts": [],
+      "uncalibrated_confidence": {
+        "raw_score": null,
+        "calibration_status": "unavailable_inference_failed",
+        "is_calibrated_probability": false,
+        "rationale": "Inference did not complete cleanly."
+      },
+      "validation_metadata": {
+        "validator_version": "r4.2_canonical_agent_output_v1",
+        "validated_against_input_contract": "r4.1_canonical_agent_input_v1",
+        "deterministic_validator_passed": false,
+        "semantic_entailment_verified": false,
+        "symbolic_verification_completed": false,
+        "domain_validated": false,
+        "status_downgraded": false,
+        "original_proposed_status": null,
+        "violations_detected": [
+          "inference_failure:VLLM_TIMEOUT"
+        ],
+        "validation_warnings": [
+          "inference_failed_not_evidence_absence"
+        ],
+        "retained_finding_count": 0,
+        "rejected_finding_count": 0,
+        "retained_recommendation_count": 0,
+        "rejected_recommendation_count": 0,
+        "provider_verification": {}
+      },
+      "operational_limitations": {
+        "financial_funds_caution": "Aggregated FUNDS edges do not independently establish approved allocations, disbursements, or exact financial-period bindings without claim and evidence verification.",
+        "policy_compliance_caution": "REGULATES and APPLIES_TO edges indicate policy relevance only and do not independently establish regulatory compliance or approval.",
+        "deferred_entity_categories": [
+          "Organization",
+          "NaturalFeature",
+          "WeatherEvent"
+        ],
+        "polarity_backfill_pending": true,
+        "corpus_and_cardinality_pending": true,
+        "live_qwen_inference_pending": true
+      },
+      "internal_diagnostics": {
+        "mode": "inference_failure",
+        "error_code": "VLLM_TIMEOUT",
+        "error_message": "Inference timed out after 30s."
+      }
+    }
+  }
+}

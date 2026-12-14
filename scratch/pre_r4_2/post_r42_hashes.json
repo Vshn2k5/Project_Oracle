@@ -1,0 +1,47 @@
+{
+  "src/models/agent_input.py": {
+    "pre_sha256": "a58620fa78ff8fdb17513bc422eeef3a27773b759d09fd0b9b296f7526e8c72c",
+    "post_sha256": "1f7c015acf8ccc4217a27e6b99c650941124bc2eb006b42f7c91ba76c338ecc7",
+    "bytes": 22085
+  },
+  "src/agents/input_adapter.py": {
+    "pre_sha256": "a546b62cf65d4771033c90f82c93b826b2dff911fc505eaa72d1838cf9a44d59",
+    "post_sha256": "39770b4536f90777584a8a034dce0654ae54be071f896ade856cc993a3a08fac",
+    "bytes": 74441
+  },
+  "src/models/agent.py": {
+    "pre_sha256": "8b55667e2fb1b05bb33e60ed1ffd58445b947883ac8c555bd6e1e0c7907e00de",
+    "post_sha256": "430dac12b176c81521934fd18666a517d2b12839939a1f8b22d0342e6a3fde3d",
+    "bytes": 2795
+  },
+  "src/models/__init__.py": {
+    "pre_sha256": "6c19be83c132247e2dcacfce7bf38ddf1324b5c4a6c5a00de926785ce858d633",
+    "post_sha256": "a9717338f35cbb68a9925433c2c90e804541362aa36e50b5c4d19761e4183fdf",
+    "bytes": 4019
+  },
+  "src/agents/__init__.py": {
+    "pre_sha256": "bda2d59d4a89b70d7015fef3a8c6f95fbb90f3cb35f43c4c36865635753a4441",
+    "post_sha256": "4e1d1d758d2e6c2948a277b6bf4d198118985d4293541812557a044546d99fbd",
+    "bytes": 3313
+  },
+  "tests/test_r4_1_agent_input_contract.py": {
+    "pre_sha256": "95f9946178ade746096203d1909e4f08150fc1991e20f0a22fd3f4e4eabe2a29",
+    "post_sha256": "3c7bceae3a8cc31222f5bad1baa942f65dd9ad726d1e8ebd366364b506ddd6c9",
+    "bytes": 32017
+  },
+  "src/models/agent_output.py": {
+    "pre_sha256": "N/A (new file)",
+    "post_sha256": "b094a80f58cc6ea174291e496b2fa9de90fe01a718f62e4b4b6a28eac075ce6e",
+    "bytes": 22891
+  },
+  "src/agents/output_validator.py": {
+    "pre_sha256": "N/A (new file)",
+    "post_sha256": "26f4e5a5b562104a795a522ba46d7b0980078d3b520142dc6ec7b6305eae180a",
+    "bytes": 44306
+  },
+  "tests/test_r4_2_agent_output_contract.py": {
+    "pre_sha256": "N/A (new file)",
+    "post_sha256": "57e733612f6e111ab41c87e62ea574bce96995a945a68d49a72eb8aa34b342b0",
+    "bytes": 49834
+  }
+}

@@ -1,0 +1,1181 @@
+diff --git a/frontend/src/pages/AskOraclePage.tsx b/frontend/src/pages/AskOraclePage.tsx
+index dd07d19..6d27e58 100644
+--- a/frontend/src/pages/AskOraclePage.tsx
++++ b/frontend/src/pages/AskOraclePage.tsx
+@@ -449,43 +449,6 @@ export default function AskOraclePage() {
+                 </div>
+               )}
+ 
+-              {/* Evidence Coverage & Applicability (R1.3 / R1.3-V Contract Display) */}
+-              {searchResult.evidence_coverage ? (
+-                <div className="rounded-2xl border border-blue-200 bg-white p-4 text-xs shadow-sm">
+-                  <div className="flex flex-wrap items-center justify-between gap-2">
+-                    <span className="font-bold text-slate-900">
+-                      Evidence Coverage: <span className="font-mono text-blue-800">{searchResult.evidence_coverage.coverage_status}</span>
+-                    </span>
+-                    <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+-                      <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+-                        basis={searchResult.evidence_coverage.evidence_basis}
+-                      </span>
+-                      {searchResult.evidence_coverage.conclusion_readiness && (
+-                        <span className="rounded bg-blue-50 px-2 py-0.5 font-semibold text-blue-800">
+-                          readiness={searchResult.evidence_coverage.conclusion_readiness}
+-                        </span>
+-                      )}
+-                    </div>
+-                  </div>
+-                  <p className="mt-1.5 text-slate-700">{searchResult.evidence_coverage.applicability_summary}</p>
+-                  {searchResult.evidence_coverage.potential_conflict_detected && (
+-                    <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-900">
+-                      Conflicting evidence detected across retrieved records — competing records are preserved without forced resolution; do not treat as a resolved conclusion.
+-                    </p>
+-                  )}
+-                  {searchResult.evidence_coverage.missing_requirements.length > 0 && (
+-                    <p className="mt-2 text-[11px] text-amber-900">
+-                      <span className="font-semibold">Missing / unestablished requirements:</span>{' '}
+-                      <span className="font-mono">{searchResult.evidence_coverage.missing_requirements.join(', ')}</span>
+-                    </p>
+-                  )}
+-                </div>
+-              ) : (
+-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+-                  Applicability metadata unavailable; inspect source provenance and warnings before drawing conclusions.
+-                </div>
+-              )}
+-
+               {/* Matched Entities & Ambiguity */}
+               <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
+                 <div className="flex flex-wrap items-center justify-between gap-2">
+@@ -546,34 +509,13 @@ export default function AskOraclePage() {
+                         const pageNum = ev.page_number as number | undefined;
+                         const docTitle = String(ev.source_title ?? ev.document_id ?? 'Source');
+                         const span = Array.isArray(ev.evidence_span) ? ev.evidence_span : null;
+-                        const cov = searchResult.evidence_coverage;
+-                        const evRole = cov
+-                          ? cov.applicable_evidence_ids.includes(evId)
+-                            ? 'Supporting'
+-                            : cov.background_evidence_ids.includes(evId)
+-                              ? 'Background Only'
+-                              : null
+-                          : null;
+                         return (
+                           <div key={evId} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
+-                            <div className="flex flex-wrap items-center justify-between gap-2">
+-                              {claimObj ? (
+-                                <p className="font-semibold text-slate-900">
+-                                  Claim: {String(claimObj.statement ?? '')}
+-                                </p>
+-                              ) : <span />}
+-                              {evRole && (
+-                                <span
+-                                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+-                                    evRole === 'Supporting'
+-                                      ? 'bg-emerald-100 text-emerald-800'
+-                                      : 'bg-slate-200 text-slate-700'
+-                                  }`}
+-                                >
+-                                  {evRole}
+-                                </span>
+-                              )}
+-                            </div>
++                            {claimObj && (
++                              <p className="font-semibold text-slate-900">
++                                Claim: {String(claimObj.statement ?? '')}
++                              </p>
++                            )}
+                             <blockquote className="mt-2 border-l-2 border-amber-400 pl-3 italic text-slate-700">
+                               &ldquo;{quote}&rdquo;
+                             </blockquote>
+@@ -620,17 +562,6 @@ export default function AskOraclePage() {
+                               {chunk.chunk_id} (Page {chunk.page_number})
+                             </Link>
+                             <div className="flex flex-wrap gap-1">
+-                              {searchResult.evidence_coverage && (
+-                                searchResult.evidence_coverage.applicable_chunk_ids.includes(chunk.chunk_id) ? (
+-                                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+-                                    Supporting
+-                                  </span>
+-                                ) : searchResult.evidence_coverage.background_chunk_ids.includes(chunk.chunk_id) ? (
+-                                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+-                                    Background Only
+-                                  </span>
+-                                ) : null
+-                              )}
+                               {chunk.retrieval_sources.map((src) => (
+                                 <span key={src} className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-800">
+                                   {src}
+diff --git a/frontend/src/types/oracleApi.ts b/frontend/src/types/oracleApi.ts
+index d801863..274ea41 100644
+--- a/frontend/src/types/oracleApi.ts
++++ b/frontend/src/types/oracleApi.ts
+@@ -217,40 +217,6 @@ export interface BackendSearchRequest {
+   refresh_entity_catalog?: boolean;
+ }
+ 
+-export interface BackendRequirementAssessment {
+-  dimension: string;
+-  requirement: string;
+-  mandatory: boolean;
+-  status: string;
+-  reason: string;
+-  supporting_evidence_ids: string[];
+-  supporting_chunk_ids: string[];
+-  background_evidence_ids?: string[];
+-  background_chunk_ids?: string[];
+-}
+-
+-export interface BackendEvidenceCoverage {
+-  contract_version: string;
+-  coverage_status: string;
+-  recommended_retrieval_status: string;
+-  retrieval_execution_status?: string;
+-  conclusion_readiness?: string;
+-  global_applicability_semantics?: string;
+-  evidence_basis: string;
+-  applicability_summary: string;
+-  requirement_assessments?: BackendRequirementAssessment[];
+-  applicable_evidence_ids: string[];
+-  applicable_chunk_ids: string[];
+-  background_evidence_ids: string[];
+-  background_chunk_ids: string[];
+-  missing_requirements: string[];
+-  potential_conflict_detected: boolean;
+-  ambiguity_preserved: boolean;
+-  component_degraded: boolean;
+-  diagnostic_reasons: string[];
+-  epistemic_limitations: string[];
+-}
+-
+ export interface BackendSearchResponse {
+   request_id: string;
+   query: string;
+@@ -262,8 +228,6 @@ export interface BackendSearchResponse {
+     | 'database_unavailable'
+     | string;
+   score_calibration: string;
+-  scoring_metadata?: Record<string, unknown>;
+-  evidence_coverage?: BackendEvidenceCoverage | null;
+   chunks: BackendRetrievedChunkDTO[];
+   matched_entities: Array<Record<string, unknown>>;
+   ambiguous_entities: Array<Record<string, unknown>>;
+diff --git a/src/retrieval/applicability.py b/src/retrieval/applicability.py
+index 9fd5098..4eb5bf8 100644
+--- a/src/retrieval/applicability.py
++++ b/src/retrieval/applicability.py
+@@ -56,23 +56,14 @@ _FIN_ESTIMATE_WORDS = frozenset({"estimate", "estimated", "estimates", "projecte
+ _FIN_EXPENDITURE_WORDS = frozenset({"spent", "expenditure", "utilized", "disbursed", "incurred"})
+ 
+ _APPROVAL_TEXT_PATTERN = re.compile(
+-    r"\b(?:approved|approves|sanctioned|sanctions|allotted|released|cleared|granted|confirmed|allocated)\b",
++    r"\b(?:approved|sanctioned|allotted|released|cleared|granted|confirmed|allocated)\b",
+     re.IGNORECASE,
+ )
+ _APPROVAL_NEGATION_PATTERN = re.compile(
+-    r"(?:\b(?:not|no|never|without|neither|nor|awaiting|pending|unapproved|lacks?|lacking|missing)\b[^.!?;]{0,55}"
++    r"(?:\b(?:not|no|never|without|neither|nor|awaiting|pending|unapproved|lacks?|lacking|missing)\b[^.!?;]{0,45}"
+     r"\b(?:approved|approval|sanctioned|sanction|allocated|allocation|budget|funding|funds|granted)\b)"
+-    r"|(?:\b(?:approved|approval|sanctioned|allocated|budget|funding|funds|allocation|grant)\b[^.!?;]{0,55}"
+-    r"\b(?:not\s+yet|not\s+granted|not\s+approved|pending|unavailable|absent|withheld|rejected|denied|disapproved|refused|cancelled|canceled|revoked|rescinded|withdrawn|suspended|lapsed|nullified|excluded|unrelated|missing)\b)"
+-    r"|(?:\b(?:cancelled|canceled|revoked|rescinded|withdrawn|suspended|lapsed|denied|rejected|disapproved|refused)\b[^.!?;]{0,55}"
+-    r"\b(?:approved|approval|sanctioned|allocated|allocation|budget|funding|funds)\b)",
+-    re.IGNORECASE,
+-)
+-_APPROVAL_HYPOTHETICAL_PATTERN = re.compile(
+-    r"\b(?:if\s+(?:it\s+is\s+)?(?:approved|sanctioned|allocated|granted)|"
+-    r"would\s+be\s+(?:approved|sanctioned|allocated|granted)|"
+-    r"subject\s+to\s+(?:final\s+|board\s+|cabinet\s+|regulatory\s+|subsequent\s+)?approval|"
+-    r"contingent\s+(?:on|upon)\s+approval|conditional\s+approval|hypothetically)\b",
++    r"|(?:\b(?:approved|approval|sanctioned|allocated|budget|funding|funds)\b[^.!?;]{0,35}"
++    r"\b(?:not\s+yet|pending|unavailable|absent|withheld|rejected|denied|excluded|unrelated|missing)\b)",
+     re.IGNORECASE,
+ )
+ _PROPOSED_TEXT_PATTERN = re.compile(
+@@ -162,52 +153,9 @@ _FY_PATTERN = re.compile(r"\b(?:FY\s*)?((?:19|20)\d{2})\s*[-–/]\s*(\d{2,4})\b"
+ _YEAR_PATTERN = re.compile(r"\b((?:19|20)\d{2})\b")
+ _TECH_ID_PATTERN = re.compile(r"\b[A-Z]{2,6}(?:-[A-Z]{2,8})*-\d{1,6}(?:-[A-Z0-9]+)*\b")
+ _CURRENCY_AMOUNT_PATTERN = re.compile(
+-    r"((?:rs\.?|inr|₹|\$|usd)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*(crores?|lakhs?|millions?|billions?|thousands?))?)",
++    r"(?:(?:rs\.?|inr|₹|\$|usd)\s*\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:crore|crores|lakh|lakhs|million|billion|thousand))?)",
+     re.IGNORECASE,
+ )
+-_DISTINCT_BUDGET_CATEGORIES = (
+-    "capital",
+-    "maintenance",
+-    "o&m",
+-    "operation",
+-    "operational",
+-    "recurring",
+-    "contingency",
+-    "land acquisition",
+-    "construction",
+-    "administrative",
+-)
+-_UNIT_MULTIPLIERS = {
+-    "crore": 10_000_000.0,
+-    "crores": 10_000_000.0,
+-    "lakh": 100_000.0,
+-    "lakhs": 100_000.0,
+-    "million": 1_000_000.0,
+-    "millions": 1_000_000.0,
+-    "billion": 1_000_000_000.0,
+-    "billions": 1_000_000_000.0,
+-    "thousand": 1_000.0,
+-    "thousands": 1_000.0,
+-}
+-
+-
+-def _normalize_monetary_match(match: re.Match[str]) -> tuple[str, float] | None:
+-    raw_full = match.group(1) or ""
+-    num_raw = (match.group(2) or "").replace(",", "")
+-    scale_raw = (match.group(3) or "").strip().lower()
+-    if not num_raw:
+-        return None
+-    try:
+-        base = float(num_raw)
+-    except ValueError:
+-        return None
+-    low_full = raw_full.lower()
+-    if any(tok in low_full for tok in ("$", "usd")):
+-        currency = "USD"
+-    else:
+-        currency = "INR"
+-    mult = _UNIT_MULTIPLIERS.get(scale_raw, 1.0)
+-    return currency, round(base * mult, 2)
+ 
+ # Proper noun geographic extraction anchored to prepositions or municipal suffixes (no hardcoded place names)
+ _NON_GEO_CAP_WORDS = frozenset(
+@@ -289,12 +237,6 @@ _NAMED_ASSET_PATTERN = re.compile(
+ _BROADER_JURISDICTION_TOKENS = frozenset({"national", "india", "central", "federal", "ndma", "sdma", "kerala", "state"})
+ 
+ 
+-def _is_broader_jurisdiction_text(text: str) -> bool:
+-    low = text.lower()
+-    stripped = re.sub(r"\bunited\s+states(?:\s+of\s+america)?\b", " ", low)
+-    return any(_token_matches_phrase(tok, stripped) for tok in _BROADER_JURISDICTION_TOKENS)
+-
+-
+ def _normalize_fy(match_tuple: tuple[str, str]) -> str:
+     start_year, end_raw = match_tuple
+     end_two = end_raw[-2:] if len(end_raw) == 4 else end_raw.zfill(2)
+@@ -392,8 +334,6 @@ class RequirementAssessment:
+     reason: str
+     supporting_evidence_ids: tuple[str, ...] = ()
+     supporting_chunk_ids: tuple[str, ...] = ()
+-    background_evidence_ids: tuple[str, ...] = ()
+-    background_chunk_ids: tuple[str, ...] = ()
+ 
+     def to_dict(self) -> dict[str, Any]:
+         return {
+@@ -404,8 +344,6 @@ class RequirementAssessment:
+             "reason": self.reason,
+             "supporting_evidence_ids": list(self.supporting_evidence_ids),
+             "supporting_chunk_ids": list(self.supporting_chunk_ids),
+-            "background_evidence_ids": list(self.background_evidence_ids),
+-            "background_chunk_ids": list(self.background_chunk_ids),
+         }
+ 
+ 
+@@ -432,21 +370,12 @@ class EvidenceCoverageAssessment:
+     diagnostic_reasons: tuple[str, ...]
+     warnings: tuple[str, ...]
+     epistemic_limitations: tuple[str, ...]
+-    retrieval_execution_status: str = "completed"
+-    conclusion_readiness: str = "insufficient_do_not_conclude"
+-    global_applicability_semantics: str = (
+-        "union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments"
+-    )
+-    evidence_role_map: dict[str, dict[str, Any]] = field(default_factory=dict)
+ 
+     def to_dict(self) -> dict[str, Any]:
+         return {
+             "contract_version": self.contract_version,
+             "coverage_status": self.coverage_status,
+             "recommended_retrieval_status": self.recommended_retrieval_status,
+-            "retrieval_execution_status": self.retrieval_execution_status,
+-            "conclusion_readiness": self.conclusion_readiness,
+-            "global_applicability_semantics": self.global_applicability_semantics,
+             "evidence_basis": self.evidence_basis,
+             "applicability_summary": self.applicability_summary,
+             "query_requirements": self.query_requirements.to_dict(),
+@@ -455,7 +384,6 @@ class EvidenceCoverageAssessment:
+             "applicable_chunk_ids": list(self.applicable_chunk_ids),
+             "background_evidence_ids": list(self.background_evidence_ids),
+             "background_chunk_ids": list(self.background_chunk_ids),
+-            "evidence_role_map": {k: dict(v) for k, v in self.evidence_role_map.items()},
+             "missing_requirements": list(self.missing_requirements),
+             "omitted_evidence_impact": dict(self.omitted_evidence_impact),
+             "potential_conflict_detected": self.potential_conflict_detected,
+@@ -546,14 +474,6 @@ def extract_query_requirements(query: QueryAnalysis) -> QueryRequirements:
+             if place_low not in geo_list:
+                 geo_list.append(place_low)
+ 
+-    if geo_list:
+-        for match in re.finditer(r"\b(?:and|vs\.?|versus)\s+([A-Z][a-z]{2,20})\b", raw):
+-            place = match.group(1).strip()
+-            if place not in _NON_GEO_CAP_WORDS:
+-                place_low = place.lower()
+-                if place_low not in geo_list and place_low not in resolved_target_names:
+-                    geo_list.append(place_low)
+-
+     tech_ids = tuple(dict.fromkeys(_TECH_ID_PATTERN.findall(raw)))
+     for match in _NAMED_ASSET_PATTERN.finditer(raw):
+         phrase = match.group(1).strip()
+@@ -803,8 +723,6 @@ def assess_evidence_coverage(
+             contract_version=APPLICABILITY_CONTRACT_VERSION,
+             coverage_status="empty_query",
+             recommended_retrieval_status="no_relevant_context",
+-            retrieval_execution_status="rejected_empty",
+-            conclusion_readiness="insufficient_do_not_conclude",
+             evidence_basis="none",
+             applicability_summary="Empty query rejected cleanly before retrieval.",
+             query_requirements=qreq,
+@@ -828,8 +746,6 @@ def assess_evidence_coverage(
+             contract_version=APPLICABILITY_CONTRACT_VERSION,
+             coverage_status="unavailable_database",
+             recommended_retrieval_status="database_unavailable",
+-            retrieval_execution_status="failed",
+-            conclusion_readiness="service_degraded_do_not_conclude",
+             evidence_basis="none",
+             applicability_summary="Database unavailable across active retrieval channels; evidence absence cannot be inferred.",
+             query_requirements=qreq,
+@@ -854,8 +770,6 @@ def assess_evidence_coverage(
+                 contract_version=APPLICABILITY_CONTRACT_VERSION,
+                 coverage_status="degraded_no_candidates",
+                 recommended_retrieval_status="retrieval_component_unavailable",
+-                retrieval_execution_status="degraded",
+-                conclusion_readiness="service_degraded_do_not_conclude",
+                 evidence_basis="none",
+                 applicability_summary="One or more retrieval components were unavailable and remaining channels returned no candidates.",
+                 query_requirements=qreq,
+@@ -877,8 +791,6 @@ def assess_evidence_coverage(
+             contract_version=APPLICABILITY_CONTRACT_VERSION,
+             coverage_status="no_relevant_candidates",
+             recommended_retrieval_status="no_relevant_context",
+-            retrieval_execution_status="completed",
+-            conclusion_readiness="insufficient_do_not_conclude",
+             evidence_basis="none",
+             applicability_summary="Active retrieval channels completed cleanly with zero candidates above configured thresholds.",
+             query_requirements=qreq,
+@@ -988,52 +900,15 @@ def assess_evidence_coverage(
+         )
+ 
+     if qreq.financial_requirement is not None:
+-        normalized_money: dict[tuple[str, float], set[str]] = {}
+-        target_non_geo_check = [e for e in qreq.target_entities if e not in qreq.geographic_scope]
+-        req_all_targets_check = {t.lower() for t in target_non_geo_check}
++        money_mentions: set[str] = set()
+         for u in analysis_units:
+-            for clause in _split_clauses(u["text"]):
+-                if target_non_geo_check:
+-                    other_assets = {m.group(1).strip().lower() for m in _NAMED_ASSET_PATTERN.finditer(clause)}
+-                    if other_assets and not any(
+-                        any(rt in oa or oa in rt for rt in req_all_targets_check) for oa in other_assets
+-                    ):
+-                        continue
+-                cl_low = clause.lower()
+-                amt_matches = list(_CURRENCY_AMOUNT_PATTERN.finditer(clause))
+-                amt_cats: list[tuple[tuple[str, float], str | None]] = []
+-                for idx_m, m in enumerate(amt_matches):
+-                    norm_amt = _normalize_monetary_match(m)
+-                    if norm_amt is None:
+-                        continue
+-                    next_start = amt_matches[idx_m + 1].start() if idx_m + 1 < len(amt_matches) else len(cl_low)
+-                    prev_end = amt_matches[idx_m - 1].end() if idx_m > 0 else 0
+-                    # Check text immediately following amount before the next amount, then text between prev amount and this amount
+-                    after_seg = cl_low[m.end() : min(next_start, m.end() + 35)]
+-                    before_seg = cl_low[max(prev_end, m.start() - 25) : m.start()]
+-                    matched_cat = next(
+-                        (cat for cat in _DISTINCT_BUDGET_CATEGORIES if _token_matches_phrase(cat, after_seg)),
+-                        None,
+-                    )
+-                    if matched_cat is None:
+-                        matched_cat = next(
+-                            (cat for cat in _DISTINCT_BUDGET_CATEGORIES if _token_matches_phrase(cat, before_seg)),
+-                            None,
+-                        )
+-                    amt_cats.append((norm_amt, matched_cat))
+-                if len(amt_cats) >= 2:
+-                    cats_present = [c for _, c in amt_cats if c is not None]
+-                    if len(cats_present) == len(amt_cats) and len(set(cats_present)) == len(amt_cats):
+-                        # Distinct labeled budget categories (e.g. capital vs maintenance) inside one scoped clause
+-                        continue
+-                for norm_amt, cat in amt_cats:
+-                    key_lbl = f"{norm_amt[0]} {norm_amt[1]:,.0f}"
+-                    normalized_money.setdefault(norm_amt, set()).add(key_lbl)
+-        if len(normalized_money) >= 2:
++            for amt in _CURRENCY_AMOUNT_PATTERN.findall(u["text"]):
++                money_mentions.add(re.sub(r"\s+", " ", amt.strip().lower()))
++        if len(money_mentions) >= 2:
+             potential_conflict = True
+             reasons.append("conflicting_financial_figures")
+             warnings.append(
+-                f"Multiple distinct financial figures detected in retained context ({sorted(v for s in normalized_money.values() for v in s)}); preserved without majority-vote resolution."
++                f"Multiple distinct financial figures detected in retained context ({sorted(money_mentions)}); preserved without majority-vote resolution."
+             )
+ 
+     ambiguity_preserved = bool(query.ambiguous_entities)
+@@ -1052,14 +927,21 @@ def assess_evidence_coverage(
+     background_chk_ids: list[str] = []
+     missing_reqs: list[str] = []
+ 
+-    def _unit_id_key(u: Mapping[str, Any]) -> tuple[str | None, str]:
+-        return (u.get("evidence_id"), str(u.get("chunk_id") or ""))
++    def _add_applicable(u: Mapping[str, Any]) -> None:
++        eid = u.get("evidence_id")
++        cid = u.get("chunk_id")
++        if eid and eid not in applicable_ev_ids:
++            applicable_ev_ids.append(eid)
++        if cid and cid not in applicable_chk_ids:
++            applicable_chk_ids.append(cid)
+ 
+-    geo_matched_keys: dict[str, set[tuple[str | None, str]]] = {}
+-    ent_matched_keys: set[tuple[str | None, str]] = set()
+-    fin_approved_keys: set[tuple[str | None, str]] = set()
+-    temp_matched_keys: set[tuple[str | None, str]] = set()
+-    temp_other_keys: set[tuple[str | None, str]] = set()
++    def _add_background(u: Mapping[str, Any]) -> None:
++        eid = u.get("evidence_id")
++        cid = u.get("chunk_id")
++        if eid and eid not in background_ev_ids and eid not in applicable_ev_ids:
++            background_ev_ids.append(eid)
++        if cid and cid not in background_chk_ids and cid not in applicable_chk_ids:
++            background_chk_ids.append(cid)
+ 
+     # Assess each requirement dimension systematically
+     # 1. Topic relevance
+@@ -1084,12 +966,12 @@ def assess_evidence_coverage(
+                 mandatory=True,
+                 status="missing",
+                 reason="Retained chunks lack lexical, graph, or strong semantic topic alignment with the query.",
+-                background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in analysis_units if u.get("evidence_id"))),
+-                background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in analysis_units if u.get("chunk_id"))),
+             )
+         )
+         missing_reqs.append("topic_relevance")
+         reasons.append("topic_not_covered")
++        for u in analysis_units:
++            _add_background(u)
+     else:
+         ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in topic_matched_units if u.get("evidence_id")))
+         chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in topic_matched_units if u.get("chunk_id")))
+@@ -1105,126 +987,113 @@ def assess_evidence_coverage(
+             )
+         )
+ 
+-    # 2. Geographic scope (per-place assessment when multiple places are requested)
++    # 2. Geographic scope
+     if qreq.geographic_scope:
+-        place_groups: list[tuple[str, tuple[str, ...]]] = (
+-            [(", ".join(qreq.geographic_scope), qreq.geographic_scope)]
+-            if len(qreq.geographic_scope) == 1
+-            else [(g, (g,)) for g in qreq.geographic_scope]
+-        )
+-        for req_label, target_places in place_groups:
+-            geo_matched: list[dict[str, Any]] = []
+-            broader_national: list[dict[str, Any]] = []
+-            explicit_mismatches: list[str] = []
+-            mismatch_units: list[dict[str, Any]] = []
+-            missing_geo_meta = False
++        geo_matched: list[dict[str, Any]] = []
++        broader_national: list[dict[str, Any]] = []
++        explicit_mismatches: list[str] = []
++        missing_geo_meta = False
+ 
++        for u in analysis_units:
++            chk = u.get("chunk")
++            src_meta = u.get("source_meta") or {}
++            src_jur = str(src_meta.get("jurisdiction") or "").strip().lower()
++            if not src_jur:
++                missing_geo_meta = True
+             aliases_all: list[str] = []
+-            for g in target_places:
++            for g in qreq.geographic_scope:
+                 aliases_all.extend(qreq.entity_aliases.get(g, (g,)))
+-
+-            for u in analysis_units:
+-                chk = u.get("chunk")
+-                src_meta = u.get("source_meta") or {}
+-                src_jur = str(src_meta.get("jurisdiction") or "").strip().lower()
+-                if not src_jur:
+-                    missing_geo_meta = True
+-                if any(_token_matches_phrase(alias, u["text_lower"]) or alias in entity_names_lower for alias in aliases_all) or (
+-                    src_jur and any(alias in src_jur for alias in aliases_all)
+-                ):
+-                    geo_matched.append(u)
+-                    geo_matched_keys.setdefault(req_label, set()).add(_unit_id_key(u))
+-                    continue
+-
+-                jur_tokens = _source_jurisdictions_for_chunk(chk, sources_by_id) if chk else set()
+-                is_broader = any(_is_broader_jurisdiction_text(jt) for jt in jur_tokens) or bool(
+-                    re.search(r"\b(?:national\s+(?:guideline|policy|framework|disaster)|ndma|state\s+(?:disaster|policy))\b", u["text_lower"])
+-                )
+-
+-                if is_broader and qreq.financial_requirement is None and (
+-                    qreq.policy_requirement is not None
+-                    or "preparedness" in u["text_lower"]
+-                    or "guideline" in u["text_lower"]
+-                    or "policy" in u["text_lower"]
+-                ):
+-                    broader_national.append(u)
+-                    geo_matched_keys.setdefault(req_label, set()).add(_unit_id_key(u))
+-                    continue
+-
+-                other_places = _detect_explicit_other_places(
+-                    f"{u['text']} {src_meta.get('jurisdiction', '')}",
+-                    set(qreq.geographic_scope),
+-                    qreq.entity_aliases,
+-                )
+-                if src_jur and not is_broader and not any(a in src_jur for a in aliases_all):
+-                    other_places.add(src_jur)
+-                if other_places:
+-                    explicit_mismatches.extend(sorted(other_places))
+-                    mismatch_units.append(u)
+-
+-            if geo_matched:
+-                ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in geo_matched if u.get("evidence_id")))
+-                chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in geo_matched if u.get("chunk_id")))
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="geographic_scope",
+-                        requirement=req_label,
+-                        mandatory=True,
+-                        status="covered",
+-                        reason="Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
+-                        supporting_evidence_ids=ev_ids,
+-                        supporting_chunk_ids=chk_ids,
+-                    )
+-                )
+-            elif broader_national:
+-                ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in broader_national if u.get("evidence_id")))
+-                chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in broader_national if u.get("chunk_id")))
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="geographic_scope",
+-                        requirement=req_label,
+-                        mandatory=True,
+-                        status="broader_applicable",
+-                        reason="Broader national/state guidance applies within the requested jurisdiction when not requesting local project expenditure.",
+-                        supporting_evidence_ids=ev_ids,
+-                        supporting_chunk_ids=chk_ids,
+-                    )
++            if any(_token_matches_phrase(alias, u["text_lower"]) or alias in entity_names_lower for alias in aliases_all) or (
++                src_jur and any(alias in src_jur for alias in aliases_all)
++            ):
++                geo_matched.append(u)
++                continue
++
++            jur_tokens = _source_jurisdictions_for_chunk(chk, sources_by_id) if chk else set()
++            is_broader = any(
++                any(bt in jt for bt in _BROADER_JURISDICTION_TOKENS)
++                for jt in jur_tokens
++            ) or bool(re.search(r"\b(?:national\s+(?:guideline|policy|framework|disaster)|ndma|state\s+(?:disaster|policy))\b", u["text_lower"]))
++
++            if is_broader and qreq.financial_requirement is None and (qreq.policy_requirement is not None or "preparedness" in u["text_lower"] or "guideline" in u["text_lower"] or "policy" in u["text_lower"]):
++                broader_national.append(u)
++                continue
++
++            # Identify explicit foreign/different location indicators
++            other_places = _detect_explicit_other_places(
++                f"{u['text']} {src_meta.get('jurisdiction', '')}",
++                set(qreq.geographic_scope),
++                qreq.entity_aliases,
++            )
++            if src_jur and not is_broader and not any(a in src_jur for a in aliases_all):
++                other_places.add(src_jur)
++            if other_places:
++                explicit_mismatches.extend(sorted(other_places))
++            _add_background(u)
++
++        if geo_matched:
++            ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in geo_matched if u.get("evidence_id")))
++            chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in geo_matched if u.get("chunk_id")))
++            assessments.append(
++                RequirementAssessment(
++                    dimension="geographic_scope",
++                    requirement=", ".join(qreq.geographic_scope),
++                    mandatory=True,
++                    status="covered",
++                    reason="Geographic scope matched in retained text/entities or source jurisdiction (including supported aliases).",
++                    supporting_evidence_ids=ev_ids,
++                    supporting_chunk_ids=chk_ids,
+                 )
+-                reasons.append("broader_guidance_qualified_not_local_fact")
+-                warnings.append(
+-                    "Retrieved evidence reflects broader national/state guidance rather than municipality-specific empirical measurements."
++            )
++        elif broader_national:
++            ev_ids = tuple(dict.fromkeys(u["evidence_id"] for u in broader_national if u.get("evidence_id")))
++            chk_ids = tuple(dict.fromkeys(u["chunk_id"] for u in broader_national if u.get("chunk_id")))
++            for u in broader_national:
++                _add_applicable(u)
++            assessments.append(
++                RequirementAssessment(
++                    dimension="geographic_scope",
++                    requirement=", ".join(qreq.geographic_scope),
++                    mandatory=True,
++                    status="broader_applicable",
++                    reason="Broader national/state guidance applies within the requested jurisdiction when not requesting local project expenditure.",
++                    supporting_evidence_ids=ev_ids,
++                    supporting_chunk_ids=chk_ids,
+                 )
+-            elif explicit_mismatches:
+-                mism_str = ", ".join(sorted(set(explicit_mismatches))[:4])
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="geographic_scope",
+-                        requirement=req_label,
+-                        mandatory=True,
+-                        status="scope_mismatch",
+-                        reason=f"Retained sources concern a different geographic scope ({mism_str}) rather than requested {req_label}.",
+-                        background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in mismatch_units if u.get("evidence_id"))),
+-                        background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in mismatch_units if u.get("chunk_id"))),
+-                    )
++            )
++            reasons.append("broader_guidance_qualified_not_local_fact")
++            warnings.append(
++                "Retrieved evidence reflects broader national/state guidance rather than municipality-specific empirical measurements."
++            )
++        elif explicit_mismatches:
++            mism_str = ", ".join(sorted(set(explicit_mismatches))[:4])
++            assessments.append(
++                RequirementAssessment(
++                    dimension="geographic_scope",
++                    requirement=", ".join(qreq.geographic_scope),
++                    mandatory=True,
++                    status="scope_mismatch",
++                    reason=f"Retained sources concern a different geographic scope ({mism_str}) rather than requested {', '.join(qreq.geographic_scope)}.",
+                 )
+-                missing_reqs.append(f"geographic_scope:{','.join(target_places)}")
+-                reasons.append("geographic_scope_mismatch")
+-            else:
+-                assessments.append(
+-                    RequirementAssessment(
+-                        dimension="geographic_scope",
+-                        requirement=req_label,
+-                        mandatory=True,
+-                        status="uncertain" if missing_geo_meta else "missing",
+-                        reason=(
+-                            "Source geographic metadata and retrieved text do not establish applicability to the requested location."
+-                            if missing_geo_meta
+-                            else "Requested geographic scope was not found in retained context."
+-                        ),
+-                    )
++            )
++            missing_reqs.append(f"geographic_scope:{','.join(qreq.geographic_scope)}")
++            reasons.append("geographic_scope_mismatch")
++        else:
++            assessments.append(
++                RequirementAssessment(
++                    dimension="geographic_scope",
++                    requirement=", ".join(qreq.geographic_scope),
++                    mandatory=True,
++                    status="uncertain" if missing_geo_meta else "missing",
++                    reason=(
++                        "Source geographic metadata and retrieved text do not establish applicability to the requested location."
++                        if missing_geo_meta
++                        else "Requested geographic scope was not found in retained context."
++                    ),
+                 )
+-                missing_reqs.append(f"geographic_scope:{','.join(target_places)}")
+-                reasons.append("geographic_scope_not_established")
++            )
++            missing_reqs.append(f"geographic_scope:{','.join(qreq.geographic_scope)}")
++            reasons.append("geographic_scope_not_established")
+ 
+     # 3. Technical identifiers & target entities
+     for tid in qreq.technical_identifiers:
+@@ -1279,8 +1148,6 @@ def assess_evidence_coverage(
+         )
+         if ent_units or semantic_concept_ok:
+             used_units = ent_units or topic_matched_units
+-            for u in used_units:
+-                ent_matched_keys.add(_unit_id_key(u))
+             assessments.append(
+                 RequirementAssessment(
+                     dimension="target_entity",
+@@ -1319,7 +1186,6 @@ def assess_evidence_coverage(
+         fin_proposed_units: list[dict[str, Any]] = []
+         fin_estimate_units: list[dict[str, Any]] = []
+         fin_expenditure_units: list[dict[str, Any]] = []
+-        fin_conditional_units: list[dict[str, Any]] = []
+         fin_negated_units: list[dict[str, Any]] = []
+         fin_unrelated_units: list[dict[str, Any]] = []
+ 
+@@ -1333,10 +1199,18 @@ def assess_evidence_coverage(
+                 cl_low = clause.lower()
+                 if not any(fw in cl_low for fw in _FIN_TRIGGER_WORDS) and not _CURRENCY_AMOUNT_PATTERN.search(clause):
+                     continue
++                if _APPROVAL_NEGATION_PATTERN.search(clause):
++                    fin_negated_units.append(u)
++                    continue
++                has_approval = bool(_APPROVAL_TEXT_PATTERN.search(clause))
++                has_proposal = bool(_PROPOSED_TEXT_PATTERN.search(clause)) and not has_approval
++                has_estimate = bool(_ESTIMATE_TEXT_PATTERN.search(clause)) and not has_approval
++                has_expend = bool(_EXPENDITURE_TEXT_PATTERN.search(clause)) and not has_approval
+ 
+                 # Verify clause/unit co-occurs with requested entity/geography if specified
+                 unit_or_clause_matches_scope = True
+                 if scope_terms:
++                    # Prefer clause or same-unit co-occurrence without claiming unrelated project match
+                     matches_target = True
+                     target_non_geo = [e for e in qreq.target_entities if e not in qreq.geographic_scope]
+                     if target_non_geo:
+@@ -1344,6 +1218,7 @@ def assess_evidence_coverage(
+                             any(_token_matches_phrase(al, u["text_lower"]) for al in qreq.entity_aliases.get(t, (t,)))
+                             for t in target_non_geo
+                         )
++                        # If clause names a DIFFERENT asset project & NOT the requested asset, treat clause as unrelated project!
+                         other_assets = {
+                             m.group(1).strip().lower() for m in _NAMED_ASSET_PATTERN.finditer(clause)
+                         }
+@@ -1364,21 +1239,9 @@ def assess_evidence_coverage(
+                     fin_unrelated_units.append(u)
+                     continue
+ 
+-                if _APPROVAL_NEGATION_PATTERN.search(clause):
+-                    fin_negated_units.append(u)
+-                    continue
+-                if _APPROVAL_HYPOTHETICAL_PATTERN.search(clause):
+-                    fin_conditional_units.append(u)
+-                    continue
+-                has_approval = bool(_APPROVAL_TEXT_PATTERN.search(clause))
+-                has_proposal = bool(_PROPOSED_TEXT_PATTERN.search(clause)) and not has_approval
+-                has_estimate = bool(_ESTIMATE_TEXT_PATTERN.search(clause)) and not has_approval
+-                has_expend = bool(_EXPENDITURE_TEXT_PATTERN.search(clause)) and not has_approval
+-
+                 if qreq.financial_requirement == "approved_allocation":
+                     if has_approval and u.get("supports") is not False:
+                         fin_approved_units.append(u)
+-                        fin_approved_keys.add(_unit_id_key(u))
+                     elif has_proposal:
+                         fin_proposed_units.append(u)
+                     elif has_estimate:
+@@ -1388,7 +1251,6 @@ def assess_evidence_coverage(
+                 else:
+                     if has_approval or has_proposal or has_estimate or has_expend or _CURRENCY_AMOUNT_PATTERN.search(clause):
+                         fin_approved_units.append(u)
+-                        fin_approved_keys.add(_unit_id_key(u))
+ 
+         if fin_approved_units:
+             assessments.append(
+@@ -1409,28 +1271,14 @@ def assess_evidence_coverage(
+                     requirement=qreq.financial_requirement,
+                     mandatory=True,
+                     status="missing",
+-                    reason="Retained passage explicitly disclaims, cancels, denies, or negates approved allocation for the requested scope.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_negated_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_negated_units if u.get("chunk_id"))),
++                    reason="Retained passage explicitly disclaims or negates approved allocation for the requested scope.",
+                 )
+             )
+             missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+             reasons.append("approval_status_negated_or_disclaimed")
+-        elif fin_conditional_units:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="financial_scope",
+-                    requirement=qreq.financial_requirement,
+-                    mandatory=True,
+-                    status="partial",
+-                    reason="Available evidence describes only a conditional or hypothetical approval; unconditional approval is not established.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_conditional_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_conditional_units if u.get("chunk_id"))),
+-                )
+-            )
+-            missing_reqs.append("financial_scope:approved_allocation")
+-            reasons.append("approval_status_not_established_conditional_only")
+         elif fin_proposed_units:
++            for u in fin_proposed_units:
++                _add_background(u)
+             assessments.append(
+                 RequirementAssessment(
+                     dimension="financial_scope",
+@@ -1438,13 +1286,15 @@ def assess_evidence_coverage(
+                     mandatory=True,
+                     status="partial",
+                     reason="Available evidence describes a proposed or requested allocation only; approved allocation is not established.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_proposed_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_proposed_units if u.get("chunk_id"))),
++                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_proposed_units if u.get("evidence_id"))),
++                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_proposed_units if u.get("chunk_id"))),
+                 )
+             )
+             missing_reqs.append("financial_scope:approved_allocation")
+             reasons.append("approval_status_not_established_proposed_only")
+         elif fin_estimate_units:
++            for u in fin_estimate_units:
++                _add_background(u)
+             assessments.append(
+                 RequirementAssessment(
+                     dimension="financial_scope",
+@@ -1452,13 +1302,15 @@ def assess_evidence_coverage(
+                     mandatory=True,
+                     status="partial",
+                     reason="Available evidence reports a project cost estimate rather than an approved budget allocation.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_estimate_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_estimate_units if u.get("chunk_id"))),
++                    supporting_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_estimate_units if u.get("evidence_id"))),
++                    supporting_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_estimate_units if u.get("chunk_id"))),
+                 )
+             )
+             missing_reqs.append("financial_scope:approved_allocation")
+             reasons.append("approval_status_not_established_estimate_only")
+         elif fin_expenditure_units:
++            for u in fin_expenditure_units:
++                _add_background(u)
+             assessments.append(
+                 RequirementAssessment(
+                     dimension="financial_scope",
+@@ -1466,13 +1318,13 @@ def assess_evidence_coverage(
+                     mandatory=True,
+                     status="partial",
+                     reason="Available evidence mentions historical expenditure without establishing approved allocation status.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_expenditure_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_expenditure_units if u.get("chunk_id"))),
+                 )
+             )
+             missing_reqs.append("financial_scope:approved_allocation")
+             reasons.append("approval_status_not_established_expenditure_only")
+         elif fin_unrelated_units:
++            for u in fin_unrelated_units:
++                _add_background(u)
+             assessments.append(
+                 RequirementAssessment(
+                     dimension="financial_scope",
+@@ -1480,8 +1332,6 @@ def assess_evidence_coverage(
+                     mandatory=True,
+                     status="scope_mismatch",
+                     reason="Budget figures in retained context concern an unrelated project or geographic scope.",
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in fin_unrelated_units if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in fin_unrelated_units if u.get("chunk_id"))),
+                 )
+             )
+             missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+@@ -1499,29 +1349,18 @@ def assess_evidence_coverage(
+             missing_reqs.append(f"financial_scope:{qreq.financial_requirement}")
+             reasons.append("requested_financial_information_missing")
+ 
+-    # 5. Temporal scope (text period takes precedence over document publication_date)
++    # 5. Temporal scope
+     if qreq.temporal_requirement == "explicit_period":
+         q_fy, q_years = _extract_temporal_tokens(query.original_query)
+         matched_t: list[dict[str, Any]] = []
+-        mismatch_t: list[dict[str, Any]] = []
+         observed_other_periods: set[str] = set()
+         for u in analysis_units:
+-            u_fy_txt, u_years_txt = _extract_temporal_tokens(u["text"])
+-            if u_fy_txt or u_years_txt:
+-                u_fy, u_years = u_fy_txt, u_years_txt
+-            else:
+-                src_pub = str((u.get("source_meta") or {}).get("publication_date") or "")
+-                u_fy, u_years = _extract_temporal_tokens(src_pub)
+-
++            src_pub = str((u.get("source_meta") or {}).get("publication_date") or "")
++            u_fy, u_years = _extract_temporal_tokens(f"{u['text']} {src_pub}")
+             if (q_fy and (q_fy & u_fy)) or (not q_fy and (q_years & u_years)):
+                 matched_t.append(u)
+-                temp_matched_keys.add(_unit_id_key(u))
+             else:
+-                other = u_fy or u_years
+-                if other:
+-                    observed_other_periods.update(other)
+-                    mismatch_t.append(u)
+-                    temp_other_keys.add(_unit_id_key(u))
++                observed_other_periods.update(u_fy or u_years)
+         if matched_t:
+             assessments.append(
+                 RequirementAssessment(
+@@ -1545,8 +1384,6 @@ def assess_evidence_coverage(
+                         f"Retained evidence refers to period(s) {', '.join(sorted(observed_other_periods))} "
+                         f"rather than requested {', '.join(qreq.temporal_tokens)}."
+                     ),
+-                    background_evidence_ids=tuple(dict.fromkeys(u["evidence_id"] for u in mismatch_t if u.get("evidence_id"))),
+-                    background_chunk_ids=tuple(dict.fromkeys(u["chunk_id"] for u in mismatch_t if u.get("chunk_id"))),
+                 )
+             )
+             missing_reqs.append(f"temporal_scope:{','.join(qreq.temporal_tokens)}")
+@@ -1708,184 +1545,29 @@ def assess_evidence_coverage(
+             missing_reqs.append("infrastructure_condition")
+             reasons.append("partial_query_coverage")
+ 
+-    # 8. Cross-requirement joint consistency check (R13-F05, RV-T24, RV-T25, RV-T26)
+-    def _doc_id_of(u: Mapping[str, Any]) -> str:
+-        chk = u.get("chunk")
+-        if chk and getattr(chk, "document_id", ""):
+-            return str(chk.document_id)
+-        return str((u.get("source_meta") or {}).get("id") or "")
+-
+-    def _units_are_linked(u1: Mapping[str, Any], u2: Mapping[str, Any]) -> bool:
+-        if _unit_id_key(u1) == _unit_id_key(u2):
+-            return True
+-        d1, d2 = _doc_id_of(u1), _doc_id_of(u2)
+-        if d1 and d2 and d1 == d2:
+-            return True
+-        if set(u1.get("claim_ids") or ()) & set(u2.get("claim_ids") or ()):
+-            return True
+-        for tid in qreq.technical_identifiers:
+-            tl = tid.lower()
+-            if _token_matches_phrase(tl, u1["text_lower"]) and _token_matches_phrase(tl, u2["text_lower"]):
+-                return True
+-        c1, c2 = u1.get("chunk"), u2.get("chunk")
+-        eids1 = set(getattr(c1, "entity_ids", ()) or ())
+-        eids2 = set(getattr(c2, "entity_ids", ()) or ())
+-        if eids1 & eids2:
+-            return True
+-        return False
+-
+-    units_by_key = {_unit_id_key(u): u for u in analysis_units}
+-    # Check joint binding whenever financial_scope is covered and at least one other scope/period/entity was requested
+-    if fin_approved_keys and (
+-        qreq.temporal_requirement == "explicit_period"
+-        or bool(qreq.geographic_scope)
+-        or any(e not in qreq.geographic_scope for e in qreq.target_entities)
+-    ):
+-        joint_fin_ok = False
+-        for fk in fin_approved_keys:
+-            uf = units_by_key[fk]
+-            # Check geography consistency if geo was covered
+-            geo_ok = True
+-            for g_keys in geo_matched_keys.values():
+-                if not g_keys:
+-                    continue
+-                if fk not in g_keys and not any(_units_are_linked(uf, units_by_key[gk]) for gk in g_keys):
+-                    geo_ok = False
+-                    break
+-            # Check target entity consistency if target entities exist and were matched
+-            ent_ok = True
+-            if ent_matched_keys:
+-                if fk not in ent_matched_keys and not any(_units_are_linked(uf, units_by_key[ek]) for ek in ent_matched_keys):
+-                    ent_ok = False
+-            # Check temporal consistency if explicit_period matched
+-            temp_ok = True
+-            if qreq.temporal_requirement == "explicit_period" and temp_matched_keys:
+-                if fk in temp_other_keys and fk not in temp_matched_keys:
+-                    # Financial record itself names a conflicting year/FY! Only valid if linked to matching period record
+-                    temp_ok = any(_units_are_linked(uf, units_by_key[tk]) for tk in temp_matched_keys)
+-                elif fk not in temp_matched_keys:
+-                    temp_ok = any(_units_are_linked(uf, units_by_key[tk]) for tk in temp_matched_keys)
+-            if geo_ok and ent_ok and temp_ok:
+-                joint_fin_ok = True
+-                break
+-
+-        if not joint_fin_ok:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="joint_consistency",
+-                    requirement="financial_scope_entity_temporal_binding",
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason="Approved funding, target entity/location, and requested period appear only in separate unlinked documents or conflicting years.",
+-                )
+-            )
+-            missing_reqs.append("joint_consistency:financial_scope_entity_temporal_binding")
+-            reasons.append("cross_requirement_joint_consistency_unestablished")
+-    elif not fin_approved_keys and geo_matched_keys and ent_matched_keys:
+-        # Verify at least one target-entity record actually belongs to/links with the matched geography (RV-T26)
+-        joint_geo_ent_ok = False
+-        for ek in ent_matched_keys:
+-            ue = units_by_key[ek]
+-            if all(
+-                ek in g_keys or any(_units_are_linked(ue, units_by_key[gk]) for gk in g_keys)
+-                for g_keys in geo_matched_keys.values()
+-                if g_keys
+-            ):
+-                joint_geo_ent_ok = True
+-                break
+-        if not joint_geo_ent_ok:
+-            assessments.append(
+-                RequirementAssessment(
+-                    dimension="joint_consistency",
+-                    requirement="geographic_scope_entity_binding",
+-                    mandatory=True,
+-                    status="scope_mismatch",
+-                    reason="Requested geographic scope and target entity were found only in separate unlinked documents.",
+-                )
+-            )
+-            missing_reqs.append("joint_consistency:geographic_scope_entity_binding")
+-            reasons.append("cross_requirement_joint_consistency_unestablished")
+-
+-    # Classify retained items cleanly into disjoint applicable vs background sets (R13-F03, R13-F06, R13-F07)
+-    valid_ev_ids = {str(ev.get("id")) for ev in clean_evidence if ev.get("id")}
+-    valid_chk_ids = set(chunks_by_id.keys())
+-
+-    non_topic_assessments = [a for a in assessments if a.dimension != "topic"]
+-    non_topic_supported = any(
+-        a.status in ("covered", "broader_applicable", "partial") for a in non_topic_assessments
+-    )
+-    allow_topic_in_applicable = (not non_topic_assessments) or non_topic_supported
+-
++    # Classify retained items into applicable vs background cleanly
+     covered_unit_ev_ids = {
+         eid
+         for a in assessments
+         if a.status in ("covered", "broader_applicable", "partial")
+-        and (a.dimension != "topic" or allow_topic_in_applicable)
+         for eid in a.supporting_evidence_ids
+-        if eid in valid_ev_ids
+     }
+     covered_unit_chk_ids = {
+         cid
+         for a in assessments
+         if a.status in ("covered", "broader_applicable", "partial")
+-        and (a.dimension != "topic" or allow_topic_in_applicable)
+         for cid in a.supporting_chunk_ids
+-        if cid in valid_chk_ids
+     }
+     for u in analysis_units:
+         eid = u.get("evidence_id")
+         cid = u.get("chunk_id")
+-        is_app = (eid and eid in covered_unit_ev_ids) or (cid and cid in covered_unit_chk_ids)
+-        if is_app:
+-            if eid and eid in valid_ev_ids and eid not in applicable_ev_ids:
++        if (eid and eid in covered_unit_ev_ids) or (cid and cid in covered_unit_chk_ids):
++            if eid and eid not in applicable_ev_ids:
+                 applicable_ev_ids.append(eid)
+-            if cid and cid in valid_chk_ids and cid not in applicable_chk_ids:
++            if cid and cid not in applicable_chk_ids:
+                 applicable_chk_ids.append(cid)
+-
+-    # Disjoint background complement: strictly excludes applicable IDs & excluded/omitted/quarantined IDs
+-    app_ev_set = set(applicable_ev_ids)
+-    app_chk_set = set(applicable_chk_ids)
+-    for u in analysis_units:
+-        eid = u.get("evidence_id")
+-        cid = u.get("chunk_id")
+-        if eid and eid in valid_ev_ids and eid not in app_ev_set and eid not in background_ev_ids:
+-            background_ev_ids.append(eid)
+-        if cid and cid in valid_chk_ids and cid not in app_chk_set and cid not in background_chk_ids:
+-            background_chk_ids.append(cid)
+-
+-    # Build requirement-level evidence_role_map (R13-F03 / Phase C)
+-    role_map: dict[str, dict[str, Any]] = {}
+-    for item_type, item_ids, app_set in (
+-        ("evidence", [*applicable_ev_ids, *background_ev_ids], app_ev_set),
+-        ("chunk", [*applicable_chk_ids, *background_chk_ids], app_chk_set),
+-    ):
+-        for iid in item_ids:
+-            cov_dims = sorted({
+-                a.dimension
+-                for a in assessments
+-                if a.status in ("covered", "broader_applicable")
+-                and (iid in a.supporting_evidence_ids or iid in a.supporting_chunk_ids)
+-            })
+-            part_dims = sorted({
+-                a.dimension
+-                for a in assessments
+-                if a.status == "partial"
+-                and (iid in a.supporting_evidence_ids or iid in a.supporting_chunk_ids or iid in a.background_evidence_ids or iid in a.background_chunk_ids)
+-            })
+-            mism_dims = sorted({
+-                a.dimension
+-                for a in assessments
+-                if a.status in ("scope_mismatch", "missing", "uncertain")
+-                and (iid in a.background_evidence_ids or iid in a.background_chunk_ids)
+-            })
+-            role = "supporting" if iid in app_set else "background_only"
+-            role_map[iid] = {
+-                "record_type": item_type,
+-                "role": role,
+-                "covered_dimensions": cov_dims,
+-                "partial_dimensions": part_dims,
+-                "mismatched_or_unestablished_dimensions": mism_dims,
+-            }
++        else:
++            _add_background(u)
+ 
+     mandatory_statuses = {a.status for a in assessments if a.mandatory}
+     all_mandatory_ok = bool(assessments) and all(
+@@ -1900,25 +1582,20 @@ def assess_evidence_coverage(
+     if potential_conflict and all_mandatory_ok:
+         coverage_status = "conflicting_evidence"
+         # Preserve existing compatible retrieval_status="success" when applicable records exist (R1.1 E001-E003 parity),
+-        # while explicitly setting conclusion_readiness="conflict_unresolved_do_not_conclude".
++        # while surfacing conflicting_evidence in evidence_coverage and warnings without forced resolution.
+         rec_status = "success"
+-        conclusion_readiness = "conflict_unresolved_do_not_conclude"
+         summary = "Retained context contains potentially conflicting evidence across applicable records; preserved without forced resolution."
+     elif potential_conflict:
+         coverage_status = "conflicting_evidence"
+         rec_status = "insufficient_evidence"
+-        conclusion_readiness = "conflict_unresolved_do_not_conclude"
+         summary = "Retained context contains potentially conflicting evidence and unmet query requirements; records preserved for explicit resolution."
+     elif ambiguity_preserved and not ambiguous_resolved_by_text:
+         coverage_status = "uncertain_applicability"
+         rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+         summary = "Entity ambiguity in the query remains unresolved; candidate evidence preserved with uncertainty."
+     elif all_mandatory_ok:
+-        qualified = component_degraded or evidence_truncated or ("broader_guidance_qualified_not_local_fact" in reasons)
+-        coverage_status = "adequate_with_qualifications" if qualified else "adequate"
++        coverage_status = "adequate_with_qualifications" if (component_degraded or evidence_truncated or "broader_guidance_qualified_not_local_fact" in reasons) else "adequate"
+         rec_status = "success"
+-        conclusion_readiness = "qualified_for_synthesis" if qualified else "ready_for_synthesis"
+         summary = (
+             "Retained evidence covers supported query requirements (including broader applicable guidance)."
+             if "broader_guidance_qualified_not_local_fact" in reasons
+@@ -1929,19 +1606,20 @@ def assess_evidence_coverage(
+     ):
+         coverage_status = "uncertain_applicability"
+         rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+         summary = "Retrieved context lacks necessary scope or temporal metadata to establish applicability."
+-    elif some_mandatory_supported:
+-        if "geographic_scope_mismatch" in reasons or "temporal_scope_mismatch" in reasons or "unrelated_project_budget" in reasons or "cross_requirement_joint_consistency_unestablished" in reasons:
+-            non_topic_cov_partial = any(
++    elif some_mandatory_supported or (
++        any(a.dimension == "topic" and a.status == "covered" for a in assessments) and bool(missing_reqs) and len(assessments) > 1
++    ):
++        if "geographic_scope_mismatch" in reasons or "temporal_scope_mismatch" in reasons or "unrelated_project_budget" in reasons:
++            # Check if any requirement OTHER than topic was genuinely covered (e.g., partial multi-part or proposed-only)
++            non_topic_covered = any(
+                 a.dimension != "topic" and a.status in ("covered", "broader_applicable", "partial")
+                 for a in assessments
+             )
+-            coverage_status = "partial" if non_topic_cov_partial else "scope_mismatch"
++            coverage_status = "partial" if non_topic_covered else "scope_mismatch"
+         else:
+             coverage_status = "partial" if (applicable_ev_ids or applicable_chk_ids) else "insufficient"
+         rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+         if len(missing_reqs) > 0 and "partial_query_coverage" not in reasons and coverage_status == "partial":
+             reasons.append("partial_query_coverage")
+         summary = (
+@@ -1950,14 +1628,8 @@ def assess_evidence_coverage(
+             else "Retrieved context does not adequately establish all explicit query requirements."
+         )
+     else:
+-        if "geographic_scope_mismatch" in reasons or "temporal_scope_mismatch" in reasons or "unrelated_project_budget" in reasons:
+-            coverage_status = "scope_mismatch"
+-        elif "uncertain" in mandatory_statuses:
+-            coverage_status = "uncertain_applicability"
+-        else:
+-            coverage_status = "insufficient"
++        coverage_status = "uncertain_applicability" if "uncertain" in mandatory_statuses else "insufficient"
+         rec_status = "insufficient_evidence"
+-        conclusion_readiness = "insufficient_do_not_conclude"
+         summary = "Retrieved context does not cover the essential requirements of the query."
+ 
+     if missing_reqs and rec_status != "success":
+@@ -1965,14 +1637,10 @@ def assess_evidence_coverage(
+             f"Retrieved context lacks adequate coverage for: {', '.join(dict.fromkeys(missing_reqs))}."
+         )
+ 
+-    exec_status = "degraded" if component_degraded else "completed"
+-
+     return EvidenceCoverageAssessment(
+         contract_version=APPLICABILITY_CONTRACT_VERSION,
+         coverage_status=coverage_status,
+         recommended_retrieval_status=rec_status,
+-        retrieval_execution_status=exec_status,
+-        conclusion_readiness=conclusion_readiness,
+         evidence_basis=evidence_basis,
+         applicability_summary=summary,
+         query_requirements=qreq,
+@@ -1981,7 +1649,6 @@ def assess_evidence_coverage(
+         applicable_chunk_ids=tuple(applicable_chk_ids),
+         background_evidence_ids=tuple(background_ev_ids),
+         background_chunk_ids=tuple(background_chk_ids),
+-        evidence_role_map=role_map,
+         missing_requirements=tuple(dict.fromkeys(missing_reqs)),
+         omitted_evidence_impact=omitted_impact,
+         potential_conflict_detected=potential_conflict,

@@ -1,0 +1,209 @@
+{
+  "issue_id": "ISS-007B",
+  "stage": "R1.3",
+  "methodology": {
+    "scope": "In-memory post-context applicability and evidence-coverage assessment (excludes Neo4j WAN, embedder load, startup, LLM)",
+    "warmup_iterations": 10,
+    "measured_iterations": 100,
+    "environment": {
+      "python_version": "3.13.14",
+      "platform": "Windows-11-10.0.26320-SP0"
+    },
+    "limitations": [
+      "Measured locally on synthetic workloads with 1-10 chunks and 1-15 evidence items.",
+      "Does not claim end-to-end 3-second SLA compliance without measuring AuraDB WAN latency and embedder initialization separately."
+    ]
+  },
+  "workloads": {
+    "W10_unsupported_query": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 4,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0003,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.4689,
+        "median_ms": 0.4656,
+        "p95_ms": 0.5963
+      },
+      "delta_median_ms": 0.4653,
+      "output_context_chars": 3610,
+      "additional_db_queries": 0
+    },
+    "W1_simple_general": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 1,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0006
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.1596,
+        "median_ms": 0.1475,
+        "p95_ms": 0.2686
+      },
+      "delta_median_ms": 0.1471,
+      "output_context_chars": 1812,
+      "additional_db_queries": 0
+    },
+    "W2_geographic": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 2,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0006
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.2115,
+        "median_ms": 0.1953,
+        "p95_ms": 0.3081
+      },
+      "delta_median_ms": 0.1949,
+      "output_context_chars": 2268,
+      "additional_db_queries": 0
+    },
+    "W3_financial": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 4,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0003,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 1.0987,
+        "median_ms": 0.7213,
+        "p95_ms": 2.8972
+      },
+      "delta_median_ms": 0.721,
+      "output_context_chars": 3280,
+      "additional_db_queries": 0
+    },
+    "W4_multipart": {
+      "candidates": 2,
+      "claims": 2,
+      "evidence": 2,
+      "requirements": 3,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.7619,
+        "median_ms": 0.7568,
+        "p95_ms": 1.0585
+      },
+      "delta_median_ms": 0.7564,
+      "output_context_chars": 3194,
+      "additional_db_queries": 0
+    },
+    "W5_multiple_chunks_10": {
+      "candidates": 10,
+      "claims": 10,
+      "evidence": 10,
+      "requirements": 1,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0003,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.5513,
+        "median_ms": 0.5282,
+        "p95_ms": 0.9107
+      },
+      "delta_median_ms": 0.5279,
+      "output_context_chars": 2046,
+      "additional_db_queries": 0
+    },
+    "W6_multiple_evidence_15": {
+      "candidates": 5,
+      "claims": 1,
+      "evidence": 15,
+      "requirements": 4,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0003,
+        "median_ms": 0.0003,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 5.2666,
+        "median_ms": 5.0251,
+        "p95_ms": 7.2965
+      },
+      "delta_median_ms": 5.0248,
+      "output_context_chars": 3924,
+      "additional_db_queries": 0
+    },
+    "W7_ambiguous_entity": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 2,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.1784,
+        "median_ms": 0.1726,
+        "p95_ms": 0.2624
+      },
+      "delta_median_ms": 0.1722,
+      "output_context_chars": 2303,
+      "additional_db_queries": 0
+    },
+    "W8_budget_truncation": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 4,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0003,
+        "median_ms": 0.0003,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.2981,
+        "median_ms": 0.2529,
+        "p95_ms": 0.4487
+      },
+      "delta_median_ms": 0.2526,
+      "output_context_chars": 3469,
+      "additional_db_queries": 0
+    },
+    "W9_missing_channel": {
+      "candidates": 1,
+      "claims": 1,
+      "evidence": 1,
+      "requirements": 1,
+      "before_status_only_overhead_ms": {
+        "mean_ms": 0.0004,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0004
+      },
+      "after_applicability_and_coverage_ms": {
+        "mean_ms": 0.1284,
+        "median_ms": 0.1224,
+        "p95_ms": 0.1483
+      },
+      "delta_median_ms": 0.122,
+      "output_context_chars": 1878,
+      "additional_db_queries": 0
+    }
+  }
+}

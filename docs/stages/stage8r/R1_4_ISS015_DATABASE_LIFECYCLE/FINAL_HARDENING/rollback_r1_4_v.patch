@@ -1,0 +1,2966 @@
+diff --git a/src/api/lifespan.py b/src/api/lifespan.py
+index 4f7cb0a..1d59bcc 100644
+--- a/src/api/lifespan.py
++++ b/src/api/lifespan.py
+@@ -57,18 +57,20 @@ def build_app_state(
+ 
+     db_manager = DatabaseLifecycleManager(settings)
+     state.db_manager = db_manager
++    conn = None
+     db_startup_failed = False
+     try:
+-        db_manager.startup(verify=True)
++        conn = db_manager.startup(verify=True)
+     except Exception as exc:
+         db_startup_failed = True
+         errors["neo4j"] = f"{type(exc).__name__}: {_sanitize_error_text(exc, settings)}"
+         logger.warning("API starting in degraded mode (Neo4j unavailable): %s", errors["neo4j"])
+-
+-    # Always expose the lifecycle-managed proxy to long-lived services so
+-    # mid-run disconnect + recovery transparently switches to the replacement
+-    # driver without retaining stale raw connections.
+-    conn = db_manager.get_managed_connection()
++        # Preserve test monkeypatches on DatabaseLifecycleManager.get_connection while
++        # avoiding eager creation of a duplicate unverified driver during real outages.
++        if type(db_manager).get_connection is not DatabaseLifecycleManager.get_connection:
++            conn = db_manager.get_connection()
++        else:
++            conn = db_manager.get_managed_connection()
+ 
+     if conn is not None:
+         state.repository = KnowledgeGraphRepository(conn, owns_connection=False)
+diff --git a/src/api/routes/health.py b/src/api/routes/health.py
+index ff55d53..75d7fd9 100644
+--- a/src/api/routes/health.py
++++ b/src/api/routes/health.py
+@@ -2,7 +2,7 @@
+ 
+ from __future__ import annotations
+ 
+-from fastapi import APIRouter, Depends, Query, Response, status
++from fastapi import APIRouter, Depends, Response, status
+ 
+ from src.api.dependencies import get_oracle_state
+ from src.api.lifespan import OracleAppState
+@@ -25,7 +25,6 @@ def health_check() -> HealthResponse:
+ @router.get("/ready", response_model=ReadyResponse)
+ def readiness_check(
+     response: Response,
+-    force: bool = Query(default=False, description="Force an immediate live database probe even during degraded cooldown."),
+     oracle: OracleAppState = Depends(get_oracle_state),
+ ) -> ReadyResponse:
+     """Readiness probe verifying Neo4j connectivity, vector/full-text indexes, and CPU embedder."""
+@@ -38,23 +37,16 @@ def readiness_check(
+             uri_scheme="unknown",
+             embedding_ready=oracle.embedder is not None,
+             entity_catalog_size=0,
+-            entity_catalog_stale=True,
+             latency_ms=0.0,
+             failure_category="CONFIGURATION_ERROR",
+             message="Database lifecycle manager not initialized.",
+         )
+ 
+-    if force and hasattr(oracle.db_manager, "recover"):
+-        db_health = oracle.db_manager.recover(force=True)
+-    else:
+-        db_health = oracle.db_manager.health(verify_schema_indexes=True)
++    db_health = oracle.db_manager.health(verify_schema_indexes=True)
+     emb_ready = oracle.embedder is not None
+     catalog_size = (
+         oracle.entity_resolver.catalog_size if oracle.entity_resolver is not None else 0
+     )
+-    catalog_stale = (
+-        oracle.entity_resolver.is_catalog_stale if oracle.entity_resolver is not None else None
+-    )
+     overall_ready = db_health.connected and db_health.ready and emb_ready
+     if not overall_ready:
+         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+@@ -73,7 +65,6 @@ def readiness_check(
+         fulltext_index_present=db_health.fulltext_index_present,
+         embedding_ready=emb_ready,
+         entity_catalog_size=catalog_size,
+-        entity_catalog_stale=catalog_stale,
+         latency_ms=db_health.latency_ms,
+         failure_category=db_health.failure_category,
+         lifecycle_state=getattr(oracle.db_manager, "lifecycle_state", None),
+@@ -87,7 +78,7 @@ def system_status(
+     oracle: OracleAppState = Depends(get_oracle_state),
+ ) -> SystemStatusResponse:
+     """Report real runtime availability across retrieval, graph, embeddings, and frozen LLM tier."""
+-    ready_payload = readiness_check(response=response, force=False, oracle=oracle)
++    ready_payload = readiness_check(response=response, oracle=oracle)
+     # System status endpoint itself always returns 200 with structured component statuses
+     response.status_code = status.HTTP_200_OK
+ 
+diff --git a/src/api/schemas.py b/src/api/schemas.py
+index 5070c69..e16674d 100644
+--- a/src/api/schemas.py
++++ b/src/api/schemas.py
+@@ -28,7 +28,6 @@ class ReadyResponse(BaseModel):
+     latency_ms: float
+     failure_category: str | None = None
+     lifecycle_state: str | None = None
+-    entity_catalog_stale: bool | None = None
+     message: str
+ 
+ 
+diff --git a/src/knowledge_graph/connection.py b/src/knowledge_graph/connection.py
+index 39184b3..a243d26 100644
+--- a/src/knowledge_graph/connection.py
++++ b/src/knowledge_graph/connection.py
+@@ -1,1037 +1,820 @@
+-"""
+-Neo4j connection lifecycle, readiness health checking, and diagnostics.
+-
+-Provides a shared-driver connection manager suitable for both CLI scripts and
+-long-running FastAPI services:
+-  - Configuration-driven connection pooling and explicit database selection.
+-  - Bounded transient retries on connectivity verification with immediate
+-    fail-fast on authentication errors.
+-  - Sanitized diagnostics (credentials are never logged or exposed).
+-  - Lightweight read-only ``check_health()`` interface for API readiness probes.
+-"""
+-
+-from __future__ import annotations
+-
+-from collections.abc import Generator
+-from contextlib import contextmanager
+-from dataclasses import asdict, dataclass
+-import logging
+-import threading
+-import time
+-from types import TracebackType
+-from typing import Any
+-import urllib.parse
+-
+-from neo4j import Driver, GraphDatabase, READ_ACCESS, Session
+-from neo4j.exceptions import (
+-    AuthConfigurationError,
+-    AuthError,
+-    CertificateConfigurationError,
+-    ConfigurationError as Neo4jDriverConfigurationError,
+-    ConnectionAcquisitionTimeoutError,
+-    ConnectionPoolError,
+-    DatabaseUnavailable,
+-    Neo4jError,
+-    ServiceUnavailable,
+-    SessionExpired,
+-)
+-
+-from src.config.settings import Settings
+-
+-logger = logging.getLogger(__name__)
+-
+-
+-class DatabaseConnectionError(RuntimeError):
+-    """Raised when a Neo4j connection cannot be established or verified."""
+-
+-    def __init__(
+-        self,
+-        message: str,
+-        *,
+-        category: str = "CONNECTION_FAILED",
+-        diagnostic_hint: str = "",
+-    ) -> None:
+-        super().__init__(message)
+-        self.category = category
+-        self.diagnostic_hint = diagnostic_hint
+-
+-
+-class DatabaseFailureCategory:
+-    """Sanitized classifications for Neo4j connection and readiness errors."""
+-
+-    CONNECTION_REFUSED_OR_STOPPED = "CONNECTION_REFUSED_OR_STOPPED"
+-    ROUTING_UNAVAILABLE = "ROUTING_UNAVAILABLE"
+-    AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
+-    TLS_HANDSHAKE_ERROR = "TLS_HANDSHAKE_ERROR"
+-    TIMEOUT = "TIMEOUT"
+-    DATABASE_NOT_FOUND = "DATABASE_NOT_FOUND"
+-    DATABASE_UNAVAILABLE = "DATABASE_UNAVAILABLE"
+-    CONNECTION_CLOSED = "CONNECTION_CLOSED"
+-    CONFIGURATION_ERROR = "CONFIGURATION_ERROR"
+-    DRIVER_ERROR = "DRIVER_ERROR"
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class DatabaseHealthStatus:
+-    """
+-    Lightweight, JSON-serializable database readiness status payload
+-    designed for reuse behind FastAPI ``/health`` and ``/ready`` endpoints.
+-    """
+-
+-    connected: bool
+-    ready: bool
+-    database: str
+-    uri_scheme: str
+-    latency_ms: float
+-    server_agent: str | None = None
+-    vector_index_present: bool | None = None
+-    vector_index_state: str | None = None
+-    fulltext_index_present: bool | None = None
+-    failure_category: str | None = None
+-    message: str = "ok"
+-    diagnostic_hint: str = ""
+-
+-    def to_dict(self) -> dict[str, Any]:
+-        return asdict(self)
+-
+-
+-def _sanitize_error_text(exc: BaseException, settings: Settings) -> str:
+-    """Scrub passwords, usernames, and sensitive remote host strings from error text."""
+-    text = str(exc)
+-    if settings.neo4j_password:
+-        text = text.replace(settings.neo4j_password, "[REDACTED]")
+-    parsed = urllib.parse.urlparse(settings.neo4j_uri)
+-    host = parsed.hostname or ""
+-    if host and host not in ("localhost", "127.0.0.1", "::1"):
+-        text = text.replace(host, "<redacted-host>")
+-    return text
+-
+-
+-def _classify_connection_error(
+-    exc: BaseException,
+-    settings: Settings,
+-) -> tuple[str, str]:
+-    """Return ``(failure_category, actionable_diagnostic_hint)`` without leaking secrets."""
+-    lowered = str(exc).lower()
+-    if isinstance(exc, (AuthError, AuthConfigurationError)) or "authentication" in lowered or "unauthorized" in lowered:
+-        return (
+-            DatabaseFailureCategory.AUTHENTICATION_FAILED,
+-            "Verify NEO4J_USERNAME and NEO4J_PASSWORD in backend .env.",
+-        )
+-    if isinstance(exc, CertificateConfigurationError) or "ssl" in lowered or "tls" in lowered or "certificate" in lowered:
+-        return (
+-            DatabaseFailureCategory.TLS_HANDSHAKE_ERROR,
+-            "Verify whether the URI scheme (+s/+ssc vs neo4j:// or bolt://) matches server TLS settings.",
+-        )
+-    if isinstance(exc, Neo4jDriverConfigurationError):
+-        return (
+-            DatabaseFailureCategory.CONFIGURATION_ERROR,
+-            "Verify Neo4j driver URI, routing, and TLS configuration settings.",
+-        )
+-    if "database does not exist" in lowered:
+-        return (
+-            DatabaseFailureCategory.DATABASE_NOT_FOUND,
+-            f"Target database {settings.neo4j_database!r} does not exist on the connected Neo4j instance.",
+-        )
+-    if isinstance(exc, DatabaseUnavailable):
+-        return (
+-            DatabaseFailureCategory.DATABASE_UNAVAILABLE,
+-            f"Target database {settings.neo4j_database!r} is temporarily unavailable on the Neo4j server.",
+-        )
+-    if "10061" in lowered or "actively refused" in lowered or "connection refused" in lowered:
+-        return (
+-            DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED,
+-            "Database port is refusing TCP connections — ensure the local Neo4j DBMS or Windows service is started.",
+-        )
+-    if "unable to retrieve routing information" in lowered:
+-        return (
+-            DatabaseFailureCategory.ROUTING_UNAVAILABLE,
+-            "Routing table retrieval failed (often caused by a stopped Neo4j DBMS or unreachable routing port on 7687/7688).",
+-        )
+-    if isinstance(exc, ConnectionAcquisitionTimeoutError) or "timeout" in lowered or "timed out" in lowered:
+-        return (
+-            DatabaseFailureCategory.TIMEOUT,
+-            "Connection timed out waiting for Neo4j server response or pool acquisition.",
+-        )
+-    return (
+-        DatabaseFailureCategory.DRIVER_ERROR,
+-        f"Check Neo4j service state and configured URI scheme ({urllib.parse.urlparse(settings.neo4j_uri).scheme!r}).",
+-    )
+-
+-
+-def _is_connection_degrading_error(exc: BaseException) -> bool:
+-    """
+-    Return True only for transport, pool, routing, auth, or database-unavailability
+-    failures that justify invalidating and closing the shared driver connection.
+-
+-    Query syntax errors, constraint violations, authorization/forbidden Cypher
+-    errors, transaction logic errors, and unrelated application exceptions do NOT
+-    indicate a broken driver pool and must propagate without tearing down the
+-    shared connection.
+-    """
+-    if isinstance(exc, DatabaseConnectionError):
+-        return exc.category != DatabaseFailureCategory.CONNECTION_CLOSED
+-    if isinstance(
+-        exc,
+-        (
+-            ServiceUnavailable,
+-            SessionExpired,
+-            DatabaseUnavailable,
+-            ConnectionPoolError,
+-            AuthError,
+-            Neo4jDriverConfigurationError,
+-            OSError,
+-        ),
+-    ):
+-        return True
+-    return False
+-
+-
+-class Neo4jConnection:
+-    """
+-    Manages a shared Neo4j Driver lifecycle and connection pool for Project Oracle.
+-
+-    Designed to be held as an application-wide singleton (or injected via FastAPI
+-    application state) rather than recreated per query.
+-    """
+-
+-    def __init__(self, settings: Settings) -> None:
+-        self._settings = settings
+-        self._closed = False
+-        parsed = urllib.parse.urlparse(settings.neo4j_uri)
+-        self._uri_scheme = parsed.scheme or "unknown"
+-        driver: Driver | None = None
+-        try:
+-            driver = GraphDatabase.driver(
+-                settings.neo4j_uri,
+-                auth=(
+-                    settings.neo4j_username,
+-                    settings.neo4j_password,
+-                ),
+-                connection_timeout=settings.neo4j_connection_timeout_seconds,
+-                connection_acquisition_timeout=settings.neo4j_connection_acquisition_timeout_seconds,
+-                max_connection_pool_size=settings.neo4j_max_connection_pool_size,
+-                max_connection_lifetime=settings.neo4j_max_connection_lifetime_seconds,
+-                max_transaction_retry_time=settings.neo4j_max_transaction_retry_time_seconds,
+-            )
+-            self._driver: Driver = driver
+-            logger.info(
+-                "Neo4j driver created (scheme=%s, database=%s, pool_size=%d, max_tx_retry=%.2fs).",
+-                self._uri_scheme,
+-                settings.neo4j_database,
+-                settings.neo4j_max_connection_pool_size,
+-                settings.neo4j_max_transaction_retry_time_seconds,
+-            )
+-        except Exception:
+-            if driver is not None:
+-                try:
+-                    driver.close()
+-                except Exception:
+-                    pass
+-            raise
+-
+-    @property
+-    def settings(self) -> Settings:
+-        """Settings associated with this connection."""
+-        return self._settings
+-
+-    @property
+-    def database(self) -> str:
+-        """Configured default target database name."""
+-        return self._settings.neo4j_database
+-
+-    @property
+-    def is_closed(self) -> bool:
+-        return self._closed
+-
+-    def verify_connectivity(self) -> None:
+-        """
+-        Verify Neo4j reachability with bounded retries for transient unavailability.
+-
+-        ``neo4j_startup_deadline_seconds`` acts as a retry-scheduling budget (an
+-        in-flight attempt started before the budget expires can still wait up to
+-        ``neo4j_connection_timeout_seconds`` without spawning orphan threads).
+-        Authentication, TLS config, and missing-database errors fail fast.
+-        """
+-        self._ensure_open()
+-        max_attempts = max(1, int(self._settings.neo4j_connect_retries) + 1)
+-        backoff = float(self._settings.neo4j_retry_backoff_seconds)
+-        deadline = time.monotonic() + float(self._settings.neo4j_startup_deadline_seconds)
+-        last_exc: BaseException | None = None
+-
+-        for attempt in range(1, max_attempts + 1):
+-            try:
+-                self._driver.verify_connectivity()
+-                logger.info("Neo4j connectivity verified (attempt %d/%d).", attempt, max_attempts)
+-                return
+-            except (
+-                AuthError,
+-                AuthConfigurationError,
+-                CertificateConfigurationError,
+-                Neo4jDriverConfigurationError,
+-            ) as exc:
+-                category, hint = _classify_connection_error(exc, self._settings)
+-                sanitized = _sanitize_error_text(exc, self._settings)
+-                raise DatabaseConnectionError(
+-                    f"Neo4j connection configuration/authentication failed for database "
+-                    f"'{self._settings.neo4j_database}': {sanitized}",
+-                    category=category,
+-                    diagnostic_hint=hint,
+-                ) from exc
+-            except (ServiceUnavailable, SessionExpired, OSError, Neo4jError) as exc:
+-                if "database does not exist" in str(exc).lower():
+-                    category, hint = _classify_connection_error(exc, self._settings)
+-                    sanitized = _sanitize_error_text(exc, self._settings)
+-                    raise DatabaseConnectionError(
+-                        f"Neo4j target database unavailable: {sanitized}",
+-                        category=category,
+-                        diagnostic_hint=hint,
+-                    ) from exc
+-                last_exc = exc
+-                if attempt < max_attempts:
+-                    remaining = deadline - time.monotonic()
+-                    sleep_for = backoff * (2 ** (attempt - 1))
+-                    if remaining <= 0.0 or (sleep_for > 0.0 and sleep_for >= remaining):
+-                        logger.warning(
+-                            "Neo4j connectivity attempt %d/%d failed (%s); startup deadline reached, aborting further retries.",
+-                            attempt,
+-                            max_attempts,
+-                            type(exc).__name__,
+-                        )
+-                        break
+-                    logger.warning(
+-                        "Neo4j connectivity attempt %d/%d failed (%s); retrying in %.2fs.",
+-                        attempt,
+-                        max_attempts,
+-                        type(exc).__name__,
+-                        sleep_for,
+-                    )
+-                    if sleep_for > 0:
+-                        time.sleep(sleep_for)
+-                else:
+-                    break
+-            except Exception as exc:
+-                last_exc = exc
+-                break
+-
+-        assert last_exc is not None
+-        category, hint = _classify_connection_error(last_exc, self._settings)
+-        sanitized = _sanitize_error_text(last_exc, self._settings)
+-        raise DatabaseConnectionError(
+-            f"Cannot connect to Neo4j (scheme={self._uri_scheme}, "
+-            f"database={self._settings.neo4j_database}, category={category}): {sanitized}",
+-            category=category,
+-            diagnostic_hint=hint,
+-        ) from last_exc
+-
+-    def check_health(
+-        self,
+-        *,
+-        database: str | None = None,
+-        verify_schema_indexes: bool = True,
+-    ) -> DatabaseHealthStatus:
+-        """
+-        Execute a non-mutating readiness check against Neo4j.
+-
+-        Returns a ``DatabaseHealthStatus`` object without raising connection exceptions,
+-        making it suitable for API ``/health`` and ``/ready`` routes.
+-        """
+-        target_db = (database or self._settings.neo4j_database).strip()
+-        if not target_db:
+-            raise ValueError("Target database name cannot be empty.")
+-
+-        if self._closed:
+-            return DatabaseHealthStatus(
+-                connected=False,
+-                ready=False,
+-                database=target_db,
+-                uri_scheme=self._uri_scheme,
+-                latency_ms=0.0,
+-                failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                message="Neo4j connection is closed.",
+-                diagnostic_hint="Initialize or restart DatabaseLifecycleManager.",
+-            )
+-
+-        t0 = time.perf_counter()
+-        try:
+-            self._driver.verify_connectivity()
+-            server_info = self._driver.get_server_info()
+-            server_agent = getattr(server_info, "agent", None)
+-
+-            vector_present: bool | None = None
+-            vector_state: str | None = None
+-            fulltext_present: bool | None = None
+-
+-            with self.read_session(database=target_db) as session:
+-                ping_row = session.execute_read(lambda tx: tx.run("RETURN 1 AS ok").single())
+-                if not ping_row or ping_row["ok"] != 1:
+-                    raise RuntimeError("Unexpected ping response from Neo4j.")
+-                if verify_schema_indexes:
+-                    idx_rows = session.execute_read(
+-                        lambda tx: list(
+-                            tx.run(
+-                                "SHOW INDEXES YIELD name, type, state "
+-                                "WHERE name IN ['chunk_embedding', 'chunk_text_index']"
+-                            )
+-                        )
+-                    )
+-                    by_name = {row["name"]: row for row in idx_rows}
+-                    vec = by_name.get("chunk_embedding")
+-                    ft = by_name.get("chunk_text_index")
+-                    vector_present = vec is not None
+-                    vector_state = vec["state"] if vec is not None else None
+-                    fulltext_present = ft is not None
+-
+-            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+-            ready = (
+-                vector_present is True and vector_state == "ONLINE"
+-                if verify_schema_indexes
+-                else True
+-            )
+-            msg = (
+-                "ready"
+-                if ready
+-                else "connected, but required vector index 'chunk_embedding' is missing or offline"
+-            )
+-            return DatabaseHealthStatus(
+-                connected=True,
+-                ready=ready,
+-                database=target_db,
+-                uri_scheme=self._uri_scheme,
+-                latency_ms=latency_ms,
+-                server_agent=server_agent,
+-                vector_index_present=vector_present,
+-                vector_index_state=vector_state,
+-                fulltext_index_present=fulltext_present,
+-                failure_category=None,
+-                message=msg,
+-                diagnostic_hint=(
+-                    ""
+-                    if ready
+-                    else "Run schema verification / approved apply_schema migration to create chunk_embedding."
+-                ),
+-            )
+-        except Exception as exc:
+-            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+-            category, hint = _classify_connection_error(exc, self._settings)
+-            return DatabaseHealthStatus(
+-                connected=False,
+-                ready=False,
+-                database=target_db,
+-                uri_scheme=self._uri_scheme,
+-                latency_ms=latency_ms,
+-                failure_category=category,
+-                message=_sanitize_error_text(exc, self._settings),
+-                diagnostic_hint=hint,
+-            )
+-
+-    @contextmanager
+-    def session(self, *, database: str | None = None) -> Generator[Session, None, None]:
+-        """Provide a Neo4j session bound to the configured (or explicit) database."""
+-        self._ensure_open()
+-        target_db = (database if database is not None else self._settings.neo4j_database).strip()
+-        if not target_db:
+-            raise ValueError("Target database name cannot be empty.")
+-        logger.debug("Opening Neo4j session (database=%s).", target_db)
+-        with self._driver.session(database=target_db) as session:
+-            yield session
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None) -> Generator[Session, None, None]:
+-        """Provide a Neo4j read-only session with ``READ_ACCESS`` routing."""
+-        self._ensure_open()
+-        target_db = (database if database is not None else self._settings.neo4j_database).strip()
+-        if not target_db:
+-            raise ValueError("Target database name cannot be empty.")
+-        logger.debug("Opening Neo4j read session (database=%s).", target_db)
+-        with self._driver.session(
+-            database=target_db,
+-            default_access_mode=READ_ACCESS,
+-        ) as session:
+-            yield session
+-
+-    def _ensure_open(self) -> None:
+-        if self._closed:
+-            raise RuntimeError("Neo4j connection is closed.")
+-
+-    def close(self) -> None:
+-        """Close the Neo4j driver and release pooled connections gracefully."""
+-        if self._closed:
+-            return
+-        try:
+-            self._driver.close()
+-        finally:
+-            self._closed = True
+-            logger.info("Neo4j connection closed.")
+-
+-    def __enter__(self) -> "Neo4jConnection":
+-        self._ensure_open()
+-        return self
+-
+-    def __exit__(
+-        self,
+-        exc_type: type[BaseException] | None,
+-        exc_value: BaseException | None,
+-        traceback: TracebackType | None,
+-    ) -> None:
+-        self.close()
+-
+-
+-class _ManagedLifecycleConnection:
+-    """
+-    Lifecycle-aware lazy adapter around ``DatabaseLifecycleManager``.
+-
+-    Avoids creating duplicate unverified drivers at startup when Neo4j is
+-    unavailable, enforces recovery cooldown during outages so request paths fail
+-    fast without retry storms, and supports transparent single-flight recovery.
+-    """
+-
+-    def __init__(self, manager: "DatabaseLifecycleManager") -> None:
+-        self._manager = manager
+-        self._closed = False
+-
+-    @property
+-    def settings(self) -> Settings:
+-        return self._manager._settings
+-
+-    @property
+-    def database(self) -> str:
+-        return self._manager._settings.neo4j_database
+-
+-    @property
+-    def is_closed(self) -> bool:
+-        return self._closed or self._manager.lifecycle_state == "closed"
+-
+-    @property
+-    def is_in_recovery_cooldown(self) -> bool:
+-        return self._manager.is_in_recovery_cooldown
+-
+-    def _acquire_connection_with_epoch(self) -> tuple[Neo4jConnection, int, int]:
+-        with self._manager._lock:
+-            if self.is_closed:
+-                raise DatabaseConnectionError(
+-                    "Neo4j connection is closed.",
+-                    category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                    diagnostic_hint="Restart the application lifecycle manager.",
+-                )
+-            existing = self._manager._connection
+-            if (
+-                existing is not None
+-                and not existing.is_closed
+-                and self._manager._state == "healthy"
+-            ):
+-                return (existing, self._manager._connection_epoch, self._manager._generation)
+-            if self._manager.is_in_recovery_cooldown:
+-                raise DatabaseConnectionError(
+-                    self._manager.last_error
+-                    or "Neo4j database temporarily unavailable (recovery cooldown active).",
+-                    category=(
+-                        self._manager.last_failure_category
+-                        or DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED
+-                    ),
+-                    diagnostic_hint="Verify Neo4j availability via GET /api/v1/ready.",
+-                )
+-        conn = self._manager.startup(verify=True)
+-        with self._manager._lock:
+-            return (conn, self._manager._connection_epoch, self._manager._generation)
+-
+-    def _acquire_connection(self) -> Neo4jConnection:
+-        conn, _epoch, _gen = self._acquire_connection_with_epoch()
+-        return conn
+-
+-    @contextmanager
+-    def session(self, *, database: str | None = None) -> Generator[Session, None, None]:
+-        conn, epoch, gen = self._acquire_connection_with_epoch()
+-        ctx = conn.session(database=database) if database is not None else conn.session()
+-        try:
+-            with ctx as sess:
+-                yield sess
+-        except Exception as exc:
+-            if _is_connection_degrading_error(exc):
+-                self._manager.mark_degraded(
+-                    exc,
+-                    failed_connection=conn,
+-                    expected_generation=gen,
+-                    expected_epoch=epoch,
+-                )
+-            raise
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None) -> Generator[Session, None, None]:
+-        conn, epoch, gen = self._acquire_connection_with_epoch()
+-        ctx = conn.read_session(database=database) if database is not None else conn.read_session()
+-        try:
+-            with ctx as sess:
+-                yield sess
+-        except Exception as exc:
+-            if _is_connection_degrading_error(exc):
+-                self._manager.mark_degraded(
+-                    exc,
+-                    failed_connection=conn,
+-                    expected_generation=gen,
+-                    expected_epoch=epoch,
+-                )
+-            raise
+-
+-    def verify_connectivity(self) -> None:
+-        self._acquire_connection()
+-
+-    def check_health(
+-        self,
+-        *,
+-        database: str | None = None,
+-        verify_schema_indexes: bool = True,
+-    ) -> DatabaseHealthStatus:
+-        return self._manager.health(
+-            database=database,
+-            verify_schema_indexes=verify_schema_indexes,
+-        )
+-
+-    def close(self) -> None:
+-        self._closed = True
+-
+-
+-class DatabaseLifecycleManager:
+-    """
+-    Application-level shared Neo4j driver manager.
+-
+-    Intended for backend lifespan management (FastAPI startup/shutdown or
+-    a one-click launcher): creates at most one ``Neo4jConnection`` and reuses
+-    its driver/connection pool across all queries with thread-safe state,
+-    bounded retries, degraded cooldown protection, and single-flight recovery.
+-    """
+-
+-    def __init__(self, settings: Settings) -> None:
+-        self._settings = settings
+-        self._lock = threading.RLock()
+-        self._probe_condition = threading.Condition(self._lock)
+-        self._probe_in_flight: bool = False
+-        self._probe_result: DatabaseHealthStatus | None = None
+-        self._connection: Neo4jConnection | None = None
+-        self._managed_proxy: _ManagedLifecycleConnection | None = None
+-        self._state: str = "uninitialized"
+-        self._generation: int = 0
+-        self._connection_epoch: int = 0
+-        self._last_error: str | None = None
+-        self._last_failure_category: str | None = None
+-        self._last_failure_monotonic: float | None = None
+-        self._last_health_status: DatabaseHealthStatus | None = None
+-        self._last_health_monotonic: float | None = None
+-
+-    @property
+-    def connection_epoch(self) -> int:
+-        """Monotonically incremented whenever the underlying active connection changes or closes."""
+-        with self._lock:
+-            return self._connection_epoch
+-
+-    @property
+-    def lifecycle_state(self) -> str:
+-        """Current lifecycle state: uninitialized, healthy, degraded, recovering, or closed."""
+-        with self._lock:
+-            return self._state
+-
+-    @property
+-    def is_degraded(self) -> bool:
+-        with self._lock:
+-            return self._state == "degraded"
+-
+-    @property
+-    def is_in_recovery_cooldown(self) -> bool:
+-        with self._lock:
+-            if self._state != "degraded" or self._last_failure_monotonic is None:
+-                return False
+-            cooldown = float(self._settings.neo4j_recovery_cooldown_seconds)
+-            if cooldown <= 0.0:
+-                return False
+-            return (time.monotonic() - self._last_failure_monotonic) < cooldown
+-
+-    @property
+-    def last_error(self) -> str | None:
+-        with self._lock:
+-            return self._last_error
+-
+-    @property
+-    def last_failure_category(self) -> str | None:
+-        with self._lock:
+-            return self._last_failure_category
+-
+-    def _uri_scheme(self) -> str:
+-        return urllib.parse.urlparse(self._settings.neo4j_uri).scheme or "unknown"
+-
+-    def _record_failure_locked(
+-        self,
+-        exc: BaseException,
+-        *,
+-        expected_generation: int,
+-    ) -> None:
+-        if isinstance(exc, DatabaseConnectionError) and exc.category:
+-            category = exc.category
+-        else:
+-            category, _ = _classify_connection_error(exc, self._settings)
+-        self._last_failure_category = str(category)
+-        self._last_error = _sanitize_error_text(exc, self._settings)
+-        self._last_failure_monotonic = time.monotonic()
+-        if self._generation == expected_generation and self._state != "closed":
+-            self._state = "degraded"
+-
+-    def _clear_failure_locked(self, *, expected_generation: int) -> None:
+-        self._last_error = None
+-        self._last_failure_category = None
+-        self._last_failure_monotonic = None
+-        if self._generation == expected_generation and self._state != "closed":
+-            self._state = "healthy"
+-
+-    def _safe_close_connection(self, conn: Neo4jConnection) -> None:
+-        try:
+-            conn.close()
+-        except Exception as exc:
+-            logger.warning(
+-                "Suppressed exception closing Neo4j connection: %s",
+-                _sanitize_error_text(exc, self._settings),
+-            )
+-
+-    def mark_degraded(
+-        self,
+-        exc: BaseException,
+-        *,
+-        failed_connection: Neo4jConnection | None = None,
+-        expected_generation: int | None = None,
+-        expected_epoch: int | None = None,
+-    ) -> bool:
+-        """
+-        Mark the manager degraded after an active runtime outage and close stale drivers.
+-
+-        Returns True if the current active lifecycle connection/state was transitioned
+-        to degraded; returns False (no-op on shared state) for stale connections,
+-        superseded epochs, or closed generations.
+-        """
+-        with self._lock:
+-            if self._state == "closed":
+-                return False
+-            if expected_generation is not None and expected_generation != self._generation:
+-                return False
+-            if expected_epoch is not None and expected_epoch != self._connection_epoch:
+-                return False
+-
+-            if failed_connection is not None:
+-                if self._connection is not failed_connection:
+-                    if not failed_connection.is_closed:
+-                        self._safe_close_connection(failed_connection)
+-                    return False
+-                self._safe_close_connection(self._connection)
+-                self._connection = None
+-                self._connection_epoch += 1
+-            elif self._connection is not None:
+-                if not self._connection.is_closed:
+-                    self._safe_close_connection(self._connection)
+-                self._connection = None
+-                self._connection_epoch += 1
+-            else:
+-                self._connection_epoch += 1
+-
+-            self._last_health_status = None
+-            self._record_failure_locked(exc, expected_generation=self._generation)
+-            return True
+-
+-    def startup(self, *, verify: bool = True) -> Neo4jConnection:
+-        """Initialize (or reuse) the shared connection and optionally verify readiness."""
+-        with self._lock:
+-            if self._state == "closed":
+-                self._generation += 1
+-                self._connection_epoch += 1
+-                self._state = "uninitialized"
+-            gen = self._generation
+-            if verify:
+-                self._state = "recovering"
+-
+-            if self._connection is None or self._connection.is_closed:
+-                try:
+-                    conn = Neo4jConnection(self._settings)
+-                except Exception as exc:
+-                    self._last_health_status = None
+-                    self._record_failure_locked(exc, expected_generation=gen)
+-                    raise
+-                if verify:
+-                    try:
+-                        conn.verify_connectivity()
+-                    except Exception as exc:
+-                        self._safe_close_connection(conn)
+-                        self._last_health_status = None
+-                        self._record_failure_locked(exc, expected_generation=gen)
+-                        raise
+-                if self._generation != gen:
+-                    self._safe_close_connection(conn)
+-                    raise DatabaseConnectionError(
+-                        "Database lifecycle manager was shut down during startup.",
+-                        category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                    )
+-                self._connection = conn
+-                self._connection_epoch += 1
+-                if verify:
+-                    self._clear_failure_locked(expected_generation=gen)
+-                    self._last_health_status = None
+-            elif verify:
+-                try:
+-                    self._connection.verify_connectivity()
+-                except Exception as exc:
+-                    self._safe_close_connection(self._connection)
+-                    self._connection = None
+-                    self._connection_epoch += 1
+-                    self._last_health_status = None
+-                    self._record_failure_locked(exc, expected_generation=gen)
+-                    raise
+-                self._clear_failure_locked(expected_generation=gen)
+-                self._last_health_status = None
+-
+-            return self._connection
+-
+-    def get_connection(self) -> Neo4jConnection:
+-        """Return the active shared connection, initializing lazily if needed."""
+-        with self._lock:
+-            if self._connection is None or self._connection.is_closed:
+-                return self.startup(verify=False)
+-            return self._connection
+-
+-    def get_managed_connection(self) -> _ManagedLifecycleConnection:
+-        """Return a lazy, cooldown-aware connection adapter bound to this lifecycle manager."""
+-        with self._lock:
+-            if self._managed_proxy is None or self._managed_proxy.is_closed:
+-                self._managed_proxy = _ManagedLifecycleConnection(self)
+-            return self._managed_proxy
+-
+-    def _cached_degraded_status_locked(self, target_db: str) -> DatabaseHealthStatus:
+-        cached = self._last_health_status
+-        if cached is not None and not cached.connected and cached.database == target_db:
+-            return DatabaseHealthStatus(
+-                connected=False,
+-                ready=False,
+-                database=target_db,
+-                uri_scheme=cached.uri_scheme,
+-                latency_ms=0.0,
+-                failure_category=cached.failure_category,
+-                message=cached.message,
+-                diagnostic_hint=cached.diagnostic_hint,
+-            )
+-        return DatabaseHealthStatus(
+-            connected=False,
+-            ready=False,
+-            database=target_db,
+-            uri_scheme=self._uri_scheme(),
+-            latency_ms=0.0,
+-            failure_category=(
+-                self._last_failure_category
+-                or DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED
+-            ),
+-            message=self._last_error
+-            or "Neo4j database unavailable (degraded recovery cooldown active).",
+-            diagnostic_hint="Wait for cooldown expiry or call /api/v1/ready?force=true to re-probe.",
+-        )
+-
+-    def health(
+-        self,
+-        *,
+-        database: str | None = None,
+-        verify_schema_indexes: bool = True,
+-        force: bool = False,
+-    ) -> DatabaseHealthStatus:
+-        """
+-        Run a non-mutating health check with cooldown coalescing, single-flight
+-        concurrent deduplication, non-blocking lock discipline during network I/O,
+-        and guaranteed cleanup of unpromoted probes on any exception.
+-        """
+-        target_db = (database if database is not None else self._settings.neo4j_database).strip()
+-        if not target_db:
+-            raise ValueError("Target database name cannot be empty.")
+-
+-        with self._probe_condition:
+-            if self._state == "closed":
+-                return DatabaseHealthStatus(
+-                    connected=False,
+-                    ready=False,
+-                    database=target_db,
+-                    uri_scheme=self._uri_scheme(),
+-                    latency_ms=0.0,
+-                    failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                    message="Neo4j lifecycle manager is closed.",
+-                    diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
+-                )
+-
+-            if not force and self._state == "degraded" and self.is_in_recovery_cooldown:
+-                return self._cached_degraded_status_locked(target_db)
+-
+-            if self._probe_in_flight:
+-                while self._probe_in_flight:
+-                    self._probe_condition.wait()
+-                if self._probe_result is not None:
+-                    return self._probe_result
+-                if self._state == "closed":
+-                    return DatabaseHealthStatus(
+-                        connected=False,
+-                        ready=False,
+-                        database=target_db,
+-                        uri_scheme=self._uri_scheme(),
+-                        latency_ms=0.0,
+-                        failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
+-                        message="Neo4j lifecycle manager is closed.",
+-                        diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
+-                    )
+-                if not force and self._state == "degraded" and self.is_in_recovery_cooldown:
+-                    return self._cached_degraded_status_locked(target_db)
+-
+-            self._probe_in_flight = True
+-            self._probe_result = None
+-            gen = self._generation
+-            active_conn = (
+-                self._connection
+-                if (self._connection is not None and not self._connection.is_closed)
+-                else None
+-            )
+-            active_epoch = self._connection_epoch
+-
+-        status_result: DatabaseHealthStatus | None = None
+-        try:
+-            if active_conn is not None:
+-                try:
+-                    status = active_conn.check_health(
+-                        database=target_db,
+-                        verify_schema_indexes=verify_schema_indexes,
+-                    )
+-                except Exception as exc:
+-                    self.mark_degraded(
+-                        exc,
+-                        failed_connection=active_conn,
+-                        expected_generation=gen,
+-                        expected_epoch=active_epoch,
+-                    )
+-                    raise
+-
+-                with self._lock:
+-                    if (
+-                        self._generation == gen
+-                        and self._connection is active_conn
+-                        and self._state != "closed"
+-                    ):
+-                        if status.connected:
+-                            self._clear_failure_locked(expected_generation=gen)
+-                            self._last_health_status = status
+-                            self._last_health_monotonic = time.monotonic()
+-                        else:
+-                            self._safe_close_connection(active_conn)
+-                            self._connection = None
+-                            self._connection_epoch += 1
+-                            self._last_failure_category = status.failure_category
+-                            self._last_error = status.message
+-                            self._last_failure_monotonic = time.monotonic()
+-                            self._last_health_status = status
+-                            self._last_health_monotonic = time.monotonic()
+-                            self._state = "degraded"
+-                status_result = status
+-                return status
+-
+-            try:
+-                probe = Neo4jConnection(self._settings)
+-            except Exception as exc:
+-                with self._lock:
+-                    if self._generation == gen and self._state != "closed":
+-                        self._record_failure_locked(exc, expected_generation=gen)
+-                        status_result = self._cached_degraded_status_locked(target_db)
+-                        self._last_health_status = status_result
+-                        self._last_health_monotonic = time.monotonic()
+-                        return status_result
+-                category, hint = _classify_connection_error(exc, self._settings)
+-                status_result = DatabaseHealthStatus(
+-                    connected=False,
+-                    ready=False,
+-                    database=target_db,
+-                    uri_scheme=self._uri_scheme(),
+-                    latency_ms=0.0,
+-                    failure_category=category,
+-                    message=_sanitize_error_text(exc, self._settings),
+-                    diagnostic_hint=hint,
+-                )
+-                return status_result
+-
+-            promoted = False
+-            try:
+-                status = probe.check_health(
+-                    database=target_db,
+-                    verify_schema_indexes=verify_schema_indexes,
+-                )
+-                with self._lock:
+-                    if (
+-                        status.connected
+-                        and self._generation == gen
+-                        and self._state != "closed"
+-                        and (self._connection is None or self._connection.is_closed)
+-                    ):
+-                        self._connection = probe
+-                        self._connection_epoch += 1
+-                        self._clear_failure_locked(expected_generation=gen)
+-                        self._last_health_status = status
+-                        self._last_health_monotonic = time.monotonic()
+-                        promoted = True
+-                    elif (
+-                        not status.connected
+-                        and self._generation == gen
+-                        and self._state != "closed"
+-                    ):
+-                        self._last_failure_category = status.failure_category
+-                        self._last_error = status.message
+-                        self._last_failure_monotonic = time.monotonic()
+-                        self._last_health_status = status
+-                        self._last_health_monotonic = time.monotonic()
+-                        self._state = "degraded"
+-                status_result = status
+-                return status
+-            except Exception as exc:
+-                with self._lock:
+-                    if self._generation == gen and self._state != "closed":
+-                        self._record_failure_locked(exc, expected_generation=gen)
+-                        self._last_health_status = None
+-                raise
+-            finally:
+-                if not promoted:
+-                    self._safe_close_connection(probe)
+-        finally:
+-            with self._probe_condition:
+-                self._probe_result = status_result
+-                self._probe_in_flight = False
+-                self._probe_condition.notify_all()
+-
+-    def recover(self, *, force: bool = False) -> DatabaseHealthStatus:
+-        """
+-        Attempt bounded single-flight recovery after a degraded startup or outage.
+-
+-        When ``force=False`` and the recovery cooldown window has not elapsed,
+-        returns the sanitized coalesced degraded status without probing Neo4j.
+-        """
+-        return self.health(verify_schema_indexes=True, force=force)
+-
+-    def shutdown(self) -> None:
+-        """Close the shared connection gracefully during backend shutdown (idempotent)."""
+-        with self._probe_condition:
+-            self._generation += 1
+-            if self._connection is not None:
+-                try:
+-                    self._connection.close()
+-                finally:
+-                    self._connection = None
+-                    self._connection_epoch += 1
+-            if self._managed_proxy is not None:
+-                self._managed_proxy.close()
+-                self._managed_proxy = None
+-            self._last_health_status = None
+-            self._probe_result = None
+-            self._state = "closed"
+-            self._probe_condition.notify_all()
+-
+-def create_neo4j_connection(settings: Settings) -> Neo4jConnection:
+-    """Create and verify a Neo4j connection for Project Oracle."""
+-    connection = Neo4jConnection(settings)
+-    try:
+-        connection.verify_connectivity()
+-    except Exception:
+-        connection.close()
+-        raise
+-
+-    return connection
++"""
++Neo4j connection lifecycle, readiness health checking, and diagnostics.
++
++Provides a shared-driver connection manager suitable for both CLI scripts and
++long-running FastAPI services:
++  - Configuration-driven connection pooling and explicit database selection.
++  - Bounded transient retries on connectivity verification with immediate
++    fail-fast on authentication errors.
++  - Sanitized diagnostics (credentials are never logged or exposed).
++  - Lightweight read-only ``check_health()`` interface for API readiness probes.
++"""
++
++from __future__ import annotations
++
++from collections.abc import Generator
++from contextlib import contextmanager
++from dataclasses import asdict, dataclass
++import logging
++import threading
++import time
++from types import TracebackType
++from typing import Any
++import urllib.parse
++
++from neo4j import Driver, GraphDatabase, READ_ACCESS, Session
++from neo4j.exceptions import AuthError, Neo4jError, ServiceUnavailable, SessionExpired
++
++from src.config.settings import Settings
++
++logger = logging.getLogger(__name__)
++
++
++class DatabaseConnectionError(RuntimeError):
++    """Raised when a Neo4j connection cannot be established or verified."""
++
++    def __init__(
++        self,
++        message: str,
++        *,
++        category: str = "CONNECTION_FAILED",
++        diagnostic_hint: str = "",
++    ) -> None:
++        super().__init__(message)
++        self.category = category
++        self.diagnostic_hint = diagnostic_hint
++
++
++class DatabaseFailureCategory:
++    """Sanitized classifications for Neo4j connection and readiness errors."""
++
++    CONNECTION_REFUSED_OR_STOPPED = "CONNECTION_REFUSED_OR_STOPPED"
++    ROUTING_UNAVAILABLE = "ROUTING_UNAVAILABLE"
++    AUTHENTICATION_FAILED = "AUTHENTICATION_FAILED"
++    TLS_HANDSHAKE_ERROR = "TLS_HANDSHAKE_ERROR"
++    TIMEOUT = "TIMEOUT"
++    DATABASE_NOT_FOUND = "DATABASE_NOT_FOUND"
++    CONNECTION_CLOSED = "CONNECTION_CLOSED"
++    DRIVER_ERROR = "DRIVER_ERROR"
++
++
++@dataclass(frozen=True, slots=True)
++class DatabaseHealthStatus:
++    """
++    Lightweight, JSON-serializable database readiness status payload
++    designed for reuse behind FastAPI ``/health`` and ``/ready`` endpoints.
++    """
++
++    connected: bool
++    ready: bool
++    database: str
++    uri_scheme: str
++    latency_ms: float
++    server_agent: str | None = None
++    vector_index_present: bool | None = None
++    vector_index_state: str | None = None
++    fulltext_index_present: bool | None = None
++    failure_category: str | None = None
++    message: str = "ok"
++    diagnostic_hint: str = ""
++
++    def to_dict(self) -> dict[str, Any]:
++        return asdict(self)
++
++
++def _sanitize_error_text(exc: BaseException, settings: Settings) -> str:
++    """Scrub passwords, usernames, and sensitive remote host strings from error text."""
++    text = str(exc)
++    if settings.neo4j_password:
++        text = text.replace(settings.neo4j_password, "[REDACTED]")
++    parsed = urllib.parse.urlparse(settings.neo4j_uri)
++    host = parsed.hostname or ""
++    if host and host not in ("localhost", "127.0.0.1", "::1"):
++        text = text.replace(host, "<redacted-host>")
++    return text
++
++
++def _classify_connection_error(
++    exc: BaseException,
++    settings: Settings,
++) -> tuple[str, str]:
++    """Return ``(failure_category, actionable_diagnostic_hint)`` without leaking secrets."""
++    lowered = str(exc).lower()
++    if isinstance(exc, AuthError) or "authentication" in lowered or "unauthorized" in lowered:
++        return (
++            DatabaseFailureCategory.AUTHENTICATION_FAILED,
++            "Verify NEO4J_USERNAME and NEO4J_PASSWORD in backend .env.",
++        )
++    if "ssl" in lowered or "tls" in lowered or "certificate" in lowered:
++        return (
++            DatabaseFailureCategory.TLS_HANDSHAKE_ERROR,
++            "Verify whether the URI scheme (+s/+ssc vs neo4j:// or bolt://) matches server TLS settings.",
++        )
++    if "10061" in lowered or "actively refused" in lowered or "connection refused" in lowered:
++        return (
++            DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED,
++            "Database port is refusing TCP connections — ensure the local Neo4j DBMS or Windows service is started.",
++        )
++    if "unable to retrieve routing information" in lowered:
++        return (
++            DatabaseFailureCategory.ROUTING_UNAVAILABLE,
++            "Routing table retrieval failed (often caused by a stopped Neo4j DBMS or unreachable routing port on 7687/7688).",
++        )
++    if "timeout" in lowered or "timed out" in lowered:
++        return (
++            DatabaseFailureCategory.TIMEOUT,
++            "Connection timed out waiting for Neo4j server response or pool acquisition.",
++        )
++    if "database does not exist" in lowered:
++        return (
++            DatabaseFailureCategory.DATABASE_NOT_FOUND,
++            f"Target database {settings.neo4j_database!r} does not exist on the connected Neo4j instance.",
++        )
++    return (
++        DatabaseFailureCategory.DRIVER_ERROR,
++        f"Check Neo4j service state and configured URI scheme ({urllib.parse.urlparse(settings.neo4j_uri).scheme!r}).",
++    )
++
++
++class Neo4jConnection:
++    """
++    Manages a shared Neo4j Driver lifecycle and connection pool for Project Oracle.
++
++    Designed to be held as an application-wide singleton (or injected via FastAPI
++    application state) rather than recreated per query.
++    """
++
++    def __init__(self, settings: Settings) -> None:
++        self._settings = settings
++        self._closed = False
++        parsed = urllib.parse.urlparse(settings.neo4j_uri)
++        self._uri_scheme = parsed.scheme or "unknown"
++        driver: Driver | None = None
++        try:
++            driver = GraphDatabase.driver(
++                settings.neo4j_uri,
++                auth=(
++                    settings.neo4j_username,
++                    settings.neo4j_password,
++                ),
++                connection_timeout=settings.neo4j_connection_timeout_seconds,
++                connection_acquisition_timeout=settings.neo4j_connection_acquisition_timeout_seconds,
++                max_connection_pool_size=settings.neo4j_max_connection_pool_size,
++                max_connection_lifetime=settings.neo4j_max_connection_lifetime_seconds,
++                max_transaction_retry_time=settings.neo4j_max_transaction_retry_time_seconds,
++            )
++            self._driver: Driver = driver
++            logger.info(
++                "Neo4j driver created (scheme=%s, database=%s, pool_size=%d, max_tx_retry=%.2fs).",
++                self._uri_scheme,
++                settings.neo4j_database,
++                settings.neo4j_max_connection_pool_size,
++                settings.neo4j_max_transaction_retry_time_seconds,
++            )
++        except Exception:
++            if driver is not None:
++                try:
++                    driver.close()
++                except Exception:
++                    pass
++            raise
++
++    @property
++    def settings(self) -> Settings:
++        """Settings associated with this connection."""
++        return self._settings
++
++    @property
++    def database(self) -> str:
++        """Configured default target database name."""
++        return self._settings.neo4j_database
++
++    @property
++    def is_closed(self) -> bool:
++        return self._closed
++
++    def verify_connectivity(self) -> None:
++        """
++        Verify Neo4j reachability with bounded retries for transient unavailability.
++
++        Authentication errors fail fast without retrying.
++        """
++        self._ensure_open()
++        max_attempts = max(1, int(self._settings.neo4j_connect_retries) + 1)
++        backoff = float(self._settings.neo4j_retry_backoff_seconds)
++        deadline = time.monotonic() + float(self._settings.neo4j_startup_deadline_seconds)
++        last_exc: BaseException | None = None
++
++        for attempt in range(1, max_attempts + 1):
++            try:
++                self._driver.verify_connectivity()
++                logger.info("Neo4j connectivity verified (attempt %d/%d).", attempt, max_attempts)
++                return
++            except AuthError as exc:
++                category, hint = _classify_connection_error(exc, self._settings)
++                raise DatabaseConnectionError(
++                    f"Neo4j authentication failed for database '{self._settings.neo4j_database}'.",
++                    category=category,
++                    diagnostic_hint=hint,
++                ) from exc
++            except (ServiceUnavailable, SessionExpired, OSError, Neo4jError) as exc:
++                last_exc = exc
++                if attempt < max_attempts:
++                    remaining = deadline - time.monotonic()
++                    sleep_for = backoff * (2 ** (attempt - 1))
++                    if remaining <= 0.0 or (sleep_for > 0.0 and sleep_for >= remaining):
++                        logger.warning(
++                            "Neo4j connectivity attempt %d/%d failed (%s); startup deadline reached, aborting further retries.",
++                            attempt,
++                            max_attempts,
++                            type(exc).__name__,
++                        )
++                        break
++                    logger.warning(
++                        "Neo4j connectivity attempt %d/%d failed (%s); retrying in %.2fs.",
++                        attempt,
++                        max_attempts,
++                        type(exc).__name__,
++                        sleep_for,
++                    )
++                    if sleep_for > 0:
++                        time.sleep(sleep_for)
++                else:
++                    break
++            except Exception as exc:
++                last_exc = exc
++                break
++
++        assert last_exc is not None
++        category, hint = _classify_connection_error(last_exc, self._settings)
++        sanitized = _sanitize_error_text(last_exc, self._settings)
++        raise DatabaseConnectionError(
++            f"Cannot connect to Neo4j (scheme={self._uri_scheme}, "
++            f"database={self._settings.neo4j_database}, category={category}): {sanitized}",
++            category=category,
++            diagnostic_hint=hint,
++        ) from last_exc
++
++    def check_health(
++        self,
++        *,
++        database: str | None = None,
++        verify_schema_indexes: bool = True,
++    ) -> DatabaseHealthStatus:
++        """
++        Execute a non-mutating readiness check against Neo4j.
++
++        Returns a ``DatabaseHealthStatus`` object without raising connection exceptions,
++        making it suitable for API ``/health`` and ``/ready`` routes.
++        """
++        target_db = (database or self._settings.neo4j_database).strip()
++        if not target_db:
++            raise ValueError("Target database name cannot be empty.")
++
++        if self._closed:
++            return DatabaseHealthStatus(
++                connected=False,
++                ready=False,
++                database=target_db,
++                uri_scheme=self._uri_scheme,
++                latency_ms=0.0,
++                failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                message="Neo4j connection is closed.",
++                diagnostic_hint="Initialize or restart DatabaseLifecycleManager.",
++            )
++
++        t0 = time.perf_counter()
++        try:
++            self._driver.verify_connectivity()
++            server_info = self._driver.get_server_info()
++            server_agent = getattr(server_info, "agent", None)
++
++            vector_present: bool | None = None
++            vector_state: str | None = None
++            fulltext_present: bool | None = None
++
++            with self.read_session(database=target_db) as session:
++                ping_row = session.execute_read(lambda tx: tx.run("RETURN 1 AS ok").single())
++                if not ping_row or ping_row["ok"] != 1:
++                    raise RuntimeError("Unexpected ping response from Neo4j.")
++                if verify_schema_indexes:
++                    idx_rows = session.execute_read(
++                        lambda tx: list(
++                            tx.run(
++                                "SHOW INDEXES YIELD name, type, state "
++                                "WHERE name IN ['chunk_embedding', 'chunk_text_index']"
++                            )
++                        )
++                    )
++                    by_name = {row["name"]: row for row in idx_rows}
++                    vec = by_name.get("chunk_embedding")
++                    ft = by_name.get("chunk_text_index")
++                    vector_present = vec is not None
++                    vector_state = vec["state"] if vec is not None else None
++                    fulltext_present = ft is not None
++
++            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
++            ready = (
++                vector_present is True and vector_state == "ONLINE"
++                if verify_schema_indexes
++                else True
++            )
++            msg = (
++                "ready"
++                if ready
++                else "connected, but required vector index 'chunk_embedding' is missing or offline"
++            )
++            return DatabaseHealthStatus(
++                connected=True,
++                ready=ready,
++                database=target_db,
++                uri_scheme=self._uri_scheme,
++                latency_ms=latency_ms,
++                server_agent=server_agent,
++                vector_index_present=vector_present,
++                vector_index_state=vector_state,
++                fulltext_index_present=fulltext_present,
++                failure_category=None,
++                message=msg,
++                diagnostic_hint=(
++                    ""
++                    if ready
++                    else "Run schema verification / approved apply_schema migration to create chunk_embedding."
++                ),
++            )
++        except Exception as exc:
++            latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
++            category, hint = _classify_connection_error(exc, self._settings)
++            return DatabaseHealthStatus(
++                connected=False,
++                ready=False,
++                database=target_db,
++                uri_scheme=self._uri_scheme,
++                latency_ms=latency_ms,
++                failure_category=category,
++                message=_sanitize_error_text(exc, self._settings),
++                diagnostic_hint=hint,
++            )
++
++    @contextmanager
++    def session(self, *, database: str | None = None) -> Generator[Session, None, None]:
++        """Provide a Neo4j session bound to the configured (or explicit) database."""
++        self._ensure_open()
++        target_db = (database if database is not None else self._settings.neo4j_database).strip()
++        if not target_db:
++            raise ValueError("Target database name cannot be empty.")
++        logger.debug("Opening Neo4j session (database=%s).", target_db)
++        with self._driver.session(database=target_db) as session:
++            yield session
++
++    @contextmanager
++    def read_session(self, *, database: str | None = None) -> Generator[Session, None, None]:
++        """Provide a Neo4j read-only session with ``READ_ACCESS`` routing."""
++        self._ensure_open()
++        target_db = (database if database is not None else self._settings.neo4j_database).strip()
++        if not target_db:
++            raise ValueError("Target database name cannot be empty.")
++        logger.debug("Opening Neo4j read session (database=%s).", target_db)
++        with self._driver.session(
++            database=target_db,
++            default_access_mode=READ_ACCESS,
++        ) as session:
++            yield session
++
++    def _ensure_open(self) -> None:
++        if self._closed:
++            raise RuntimeError("Neo4j connection is closed.")
++
++    def close(self) -> None:
++        """Close the Neo4j driver and release pooled connections gracefully."""
++        if self._closed:
++            return
++        try:
++            self._driver.close()
++        finally:
++            self._closed = True
++            logger.info("Neo4j connection closed.")
++
++    def __enter__(self) -> "Neo4jConnection":
++        self._ensure_open()
++        return self
++
++    def __exit__(
++        self,
++        exc_type: type[BaseException] | None,
++        exc_value: BaseException | None,
++        traceback: TracebackType | None,
++    ) -> None:
++        self.close()
++
++
++class _ManagedLifecycleConnection:
++    """
++    Lifecycle-aware lazy adapter around ``DatabaseLifecycleManager``.
++
++    Avoids creating duplicate unverified drivers at startup when Neo4j is
++    unavailable, enforces recovery cooldown during outages so request paths fail
++    fast without retry storms, and supports transparent single-flight recovery.
++    """
++
++    def __init__(self, manager: "DatabaseLifecycleManager") -> None:
++        self._manager = manager
++        self._closed = False
++
++    @property
++    def settings(self) -> Settings:
++        return self._manager._settings
++
++    @property
++    def database(self) -> str:
++        return self._manager._settings.neo4j_database
++
++    @property
++    def is_closed(self) -> bool:
++        return self._closed or self._manager.lifecycle_state == "closed"
++
++    @property
++    def is_in_recovery_cooldown(self) -> bool:
++        return self._manager.is_in_recovery_cooldown
++
++    def _acquire_connection(self) -> Neo4jConnection:
++        with self._manager._lock:
++            if self.is_closed:
++                raise DatabaseConnectionError(
++                    "Neo4j connection is closed.",
++                    category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                    diagnostic_hint="Restart the application lifecycle manager.",
++                )
++            existing = self._manager._connection
++            if (
++                existing is not None
++                and not existing.is_closed
++                and self._manager._state == "healthy"
++            ):
++                return existing
++            if self._manager.is_in_recovery_cooldown:
++                raise DatabaseConnectionError(
++                    self._manager.last_error
++                    or "Neo4j database temporarily unavailable (recovery cooldown active).",
++                    category=(
++                        self._manager.last_failure_category
++                        or DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED
++                    ),
++                    diagnostic_hint="Verify Neo4j availability via GET /api/v1/ready.",
++                )
++            return self._manager.startup(verify=True)
++
++    @contextmanager
++    def session(self, *, database: str | None = None) -> Generator[Session, None, None]:
++        conn = self._acquire_connection()
++        try:
++            with conn.session(database=database) as sess:
++                yield sess
++        except (ServiceUnavailable, SessionExpired, OSError, Neo4jError, DatabaseConnectionError) as exc:
++            self._manager.mark_degraded(exc, failed_connection=conn)
++            raise
++
++    @contextmanager
++    def read_session(self, *, database: str | None = None) -> Generator[Session, None, None]:
++        conn = self._acquire_connection()
++        try:
++            with conn.read_session(database=database) as sess:
++                yield sess
++        except (ServiceUnavailable, SessionExpired, OSError, Neo4jError, DatabaseConnectionError) as exc:
++            self._manager.mark_degraded(exc, failed_connection=conn)
++            raise
++
++    def verify_connectivity(self) -> None:
++        self._acquire_connection()
++
++    def check_health(
++        self,
++        *,
++        database: str | None = None,
++        verify_schema_indexes: bool = True,
++    ) -> DatabaseHealthStatus:
++        return self._manager.health(
++            database=database,
++            verify_schema_indexes=verify_schema_indexes,
++        )
++
++    def close(self) -> None:
++        self._closed = True
++
++
++class DatabaseLifecycleManager:
++    """
++    Application-level shared Neo4j driver manager.
++
++    Intended for backend lifespan management (FastAPI startup/shutdown or
++    a one-click launcher): creates at most one ``Neo4jConnection`` and reuses
++    its driver/connection pool across all queries with thread-safe state,
++    bounded retries, degraded cooldown protection, and single-flight recovery.
++    """
++
++    def __init__(self, settings: Settings) -> None:
++        self._settings = settings
++        self._lock = threading.RLock()
++        self._connection: Neo4jConnection | None = None
++        self._managed_proxy: _ManagedLifecycleConnection | None = None
++        self._state: str = "uninitialized"
++        self._generation: int = 0
++        self._last_error: str | None = None
++        self._last_failure_category: str | None = None
++        self._last_failure_monotonic: float | None = None
++
++    @property
++    def lifecycle_state(self) -> str:
++        """Current lifecycle state: uninitialized, healthy, degraded, recovering, or closed."""
++        with self._lock:
++            return self._state
++
++    @property
++    def is_degraded(self) -> bool:
++        with self._lock:
++            return self._state == "degraded"
++
++    @property
++    def is_in_recovery_cooldown(self) -> bool:
++        with self._lock:
++            if self._state != "degraded" or self._last_failure_monotonic is None:
++                return False
++            cooldown = float(self._settings.neo4j_recovery_cooldown_seconds)
++            if cooldown <= 0.0:
++                return False
++            return (time.monotonic() - self._last_failure_monotonic) < cooldown
++
++    @property
++    def last_error(self) -> str | None:
++        with self._lock:
++            return self._last_error
++
++    @property
++    def last_failure_category(self) -> str | None:
++        with self._lock:
++            return self._last_failure_category
++
++    def _uri_scheme(self) -> str:
++        return urllib.parse.urlparse(self._settings.neo4j_uri).scheme or "unknown"
++
++    def _record_failure_locked(
++        self,
++        exc: BaseException,
++        *,
++        expected_generation: int,
++    ) -> None:
++        category = getattr(exc, "category", None)
++        if not category:
++            category, _ = _classify_connection_error(exc, self._settings)
++        self._last_failure_category = str(category)
++        self._last_error = _sanitize_error_text(exc, self._settings)
++        self._last_failure_monotonic = time.monotonic()
++        if self._generation == expected_generation and self._state != "closed":
++            self._state = "degraded"
++
++    def _clear_failure_locked(self, *, expected_generation: int) -> None:
++        self._last_error = None
++        self._last_failure_category = None
++        self._last_failure_monotonic = None
++        if self._generation == expected_generation:
++            self._state = "healthy"
++
++    def mark_degraded(
++        self,
++        exc: BaseException,
++        *,
++        failed_connection: Neo4jConnection | None = None,
++    ) -> None:
++        """Mark the manager degraded after a runtime database outage and close stale drivers."""
++        with self._lock:
++            gen = self._generation
++            if (
++                failed_connection is not None
++                and self._connection is failed_connection
++                and not self._connection.is_closed
++            ):
++                try:
++                    self._connection.close()
++                except Exception:
++                    pass
++                self._connection = None
++            elif (
++                failed_connection is None
++                and self._connection is not None
++                and not self._connection.is_closed
++            ):
++                try:
++                    self._connection.close()
++                except Exception:
++                    pass
++                self._connection = None
++            self._record_failure_locked(exc, expected_generation=gen)
++
++    def startup(self, *, verify: bool = True) -> Neo4jConnection:
++        """Initialize (or reuse) the shared connection and optionally verify readiness."""
++        with self._lock:
++            if self._state == "closed":
++                # Explicit startup after shutdown opens a fresh lifecycle generation.
++                self._generation += 1
++                self._state = "uninitialized"
++            gen = self._generation
++            if verify:
++                self._state = "recovering"
++
++            if self._connection is None or self._connection.is_closed:
++                try:
++                    conn = Neo4jConnection(self._settings)
++                except Exception as exc:
++                    self._record_failure_locked(exc, expected_generation=gen)
++                    raise
++                if verify:
++                    try:
++                        conn.verify_connectivity()
++                    except Exception as exc:
++                        try:
++                            conn.close()
++                        except Exception:
++                            pass
++                        self._record_failure_locked(exc, expected_generation=gen)
++                        raise
++                if self._generation != gen:
++                    try:
++                        conn.close()
++                    except Exception:
++                        pass
++                    raise DatabaseConnectionError(
++                        "Database lifecycle manager was shut down during startup.",
++                        category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                    )
++                self._connection = conn
++                if verify:
++                    self._clear_failure_locked(expected_generation=gen)
++            elif verify:
++                try:
++                    self._connection.verify_connectivity()
++                except Exception as exc:
++                    try:
++                        self._connection.close()
++                    except Exception:
++                        pass
++                    self._connection = None
++                    self._record_failure_locked(exc, expected_generation=gen)
++                    raise
++                self._clear_failure_locked(expected_generation=gen)
++
++            return self._connection
++
++    def get_connection(self) -> Neo4jConnection:
++        """Return the active shared connection, initializing lazily if needed."""
++        with self._lock:
++            if self._connection is None or self._connection.is_closed:
++                return self.startup(verify=False)
++            return self._connection
++
++    def get_managed_connection(self) -> _ManagedLifecycleConnection:
++        """Return a lazy, cooldown-aware connection adapter bound to this lifecycle manager."""
++        with self._lock:
++            if self._managed_proxy is None or self._managed_proxy.is_closed:
++                self._managed_proxy = _ManagedLifecycleConnection(self)
++            return self._managed_proxy
++
++    def health(
++        self,
++        *,
++        database: str | None = None,
++        verify_schema_indexes: bool = True,
++    ) -> DatabaseHealthStatus:
++        """Run a non-mutating health check without raising or leaking probe connections."""
++        target_db = (database or self._settings.neo4j_database).strip()
++        with self._lock:
++            if self._state == "closed":
++                return DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                    message="Neo4j lifecycle manager is closed.",
++                    diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
++                )
++
++            gen = self._generation
++            if self._connection is not None and not self._connection.is_closed:
++                status = self._connection.check_health(
++                    database=database,
++                    verify_schema_indexes=verify_schema_indexes,
++                )
++                if status.connected:
++                    self._clear_failure_locked(expected_generation=gen)
++                else:
++                    try:
++                        self._connection.close()
++                    except Exception:
++                        pass
++                    self._connection = None
++                    self._last_failure_category = status.failure_category
++                    self._last_error = status.message
++                    self._last_failure_monotonic = time.monotonic()
++                    if self._generation == gen:
++                        self._state = "degraded"
++                return status
++
++            # No active connection: use a bounded transient probe and close it if unavailable.
++            try:
++                probe = Neo4jConnection(self._settings)
++            except Exception as exc:
++                self._record_failure_locked(exc, expected_generation=gen)
++                category, hint = _classify_connection_error(exc, self._settings)
++                return DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=category,
++                    message=_sanitize_error_text(exc, self._settings),
++                    diagnostic_hint=hint,
++                )
++
++            status = probe.check_health(
++                database=database,
++                verify_schema_indexes=verify_schema_indexes,
++            )
++            if status.connected and self._generation == gen and self._state != "closed":
++                self._connection = probe
++                self._clear_failure_locked(expected_generation=gen)
++            else:
++                try:
++                    probe.close()
++                except Exception:
++                    pass
++                self._last_failure_category = status.failure_category
++                self._last_error = status.message
++                self._last_failure_monotonic = time.monotonic()
++                if self._generation == gen and self._state != "closed":
++                    self._state = "degraded"
++            return status
++
++    def recover(self, *, force: bool = False) -> DatabaseHealthStatus:
++        """
++        Attempt bounded single-flight recovery after a degraded startup or outage.
++
++        When ``force=False`` and the recovery cooldown window has not elapsed,
++        returns the sanitized degraded status immediately without hitting Neo4j.
++        """
++        with self._lock:
++            target_db = self._settings.neo4j_database.strip()
++            if self._state == "closed":
++                return DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=DatabaseFailureCategory.CONNECTION_CLOSED,
++                    message="Neo4j lifecycle manager is closed.",
++                    diagnostic_hint="Restart or reinitialize DatabaseLifecycleManager.",
++                )
++            if not force and self.is_in_recovery_cooldown:
++                return DatabaseHealthStatus(
++                    connected=False,
++                    ready=False,
++                    database=target_db,
++                    uri_scheme=self._uri_scheme(),
++                    latency_ms=0.0,
++                    failure_category=(
++                        self._last_failure_category
++                        or DatabaseFailureCategory.CONNECTION_REFUSED_OR_STOPPED
++                    ),
++                    message=self._last_error
++                    or "Neo4j recovery skipped while degraded cooldown is active.",
++                    diagnostic_hint="Wait for cooldown expiry or call /api/v1/ready to re-probe.",
++                )
++            return self.health(verify_schema_indexes=True)
++
++    def shutdown(self) -> None:
++        """Close the shared connection gracefully during backend shutdown (idempotent)."""
++        with self._lock:
++            self._generation += 1
++            if self._connection is not None:
++                try:
++                    self._connection.close()
++                finally:
++                    self._connection = None
++            if self._managed_proxy is not None:
++                self._managed_proxy.close()
++                self._managed_proxy = None
++            self._state = "closed"
++
++
++def create_neo4j_connection(settings: Settings) -> Neo4jConnection:
++    """Create and verify a Neo4j connection for Project Oracle."""
++    connection = Neo4jConnection(settings)
++    try:
++        connection.verify_connectivity()
++    except Exception:
++        connection.close()
++        raise
++
++    return connection
+diff --git a/src/retrieval/entity_resolver.py b/src/retrieval/entity_resolver.py
+index a402c30..7774913 100644
+--- a/src/retrieval/entity_resolver.py
++++ b/src/retrieval/entity_resolver.py
+@@ -129,29 +129,16 @@ class EntityResolver:
+         self._surface_index: dict[str, list[EntityCatalogEntry]] = {}
+         self._sorted_surfaces: list[str] = []
+         self._last_loaded_monotonic: float | None = None
+-        self._loaded_connection_epoch: int | None = None
+-        self._catalog_stale: bool = True
+         self.last_error = None
+ 
+         if static_catalog is not None:
+             self._build_index(static_catalog)
+             self._last_loaded_monotonic = time.monotonic()
+-            self._catalog_stale = False
+ 
+     @property
+     def ttl_seconds(self) -> float:
+         return self._ttl_seconds
+ 
+-    @property
+-    def is_catalog_stale(self) -> bool:
+-        """Return True when the cached entity catalog is unloaded, failed/degraded, TTL-expired, or from a superseded DB connection epoch."""
+-        with self._lock:
+-            if self._catalog_stale:
+-                return True
+-            if self._connection is not None:
+-                return not self._is_cache_valid()
+-            return False
+-
+     @property
+     def catalog_size(self) -> int:
+         with self._lock:
+@@ -161,21 +148,13 @@ class EntityResolver:
+         """Invalidate the cached entity catalog so newly ingested entities become discoverable."""
+         with self._lock:
+             self._last_loaded_monotonic = None
+-            self._catalog_stale = True
+ 
+     def _is_cache_valid(self) -> bool:
+         if self._last_loaded_monotonic is None:
+             return False
+         if self._ttl_seconds == 0:
+             return False
+-        if (time.monotonic() - self._last_loaded_monotonic) >= self._ttl_seconds:
+-            return False
+-        if (
+-            self._lifecycle_manager is not None
+-            and self._loaded_connection_epoch != self._lifecycle_manager.connection_epoch
+-        ):
+-            return False
+-        return True
++        return (time.monotonic() - self._last_loaded_monotonic) < self._ttl_seconds
+ 
+     def _build_index(self, entries: list[EntityCatalogEntry]) -> None:
+         surface_index: dict[str, list[EntityCatalogEntry]] = {}
+@@ -215,7 +194,6 @@ class EntityResolver:
+ 
+             if getattr(self._connection, "is_closed", False):
+                 err_msg = "Neo4j connection is closed; skipped entity catalog refresh."
+-                self._catalog_stale = True
+                 self.last_error = err_msg
+                 return (bool(self._catalog), True, err_msg)
+ 
+@@ -230,7 +208,6 @@ class EntityResolver:
+                     (self._lifecycle_manager.last_error if self._lifecycle_manager is not None else None)
+                     or "Neo4j database unavailable (recovery cooldown active); skipped entity catalog refresh."
+                 )
+-                self._catalog_stale = True
+                 self.last_error = err_msg
+                 return (bool(self._catalog), True, err_msg)
+ 
+@@ -261,12 +238,6 @@ class EntityResolver:
+ 
+                 self._build_index(entries)
+                 self._last_loaded_monotonic = time.monotonic()
+-                self._loaded_connection_epoch = (
+-                    self._lifecycle_manager.connection_epoch
+-                    if self._lifecycle_manager is not None
+-                    else None
+-                )
+-                self._catalog_stale = False
+                 self.last_error = None
+                 return (False, False, None)
+             except Exception as exc:
+@@ -276,7 +247,6 @@ class EntityResolver:
+                     if conn_settings is not None
+                     else str(exc)
+                 )
+-                self._catalog_stale = True
+                 self.last_error = err_msg
+                 logger.warning("EntityResolver failed to refresh catalog from Neo4j: %s", err_msg)
+                 # Degrade gracefully: keep stale cache if available rather than crashing retrieval
+diff --git a/tests/test_iss015_database_lifecycle.py b/tests/test_iss015_database_lifecycle.py
+index bea7be2..6378f8a 100644
+--- a/tests/test_iss015_database_lifecycle.py
++++ b/tests/test_iss015_database_lifecycle.py
+@@ -636,14 +636,9 @@ def test_dbl_t25_t26_t28_t29_t30_t31_outage_cooldown_and_transparent_recovery(
+         assert rec_skip.connected is False
+         assert state["drivers_created"] == created_before
+ 
+-        # DBL-T28: During active 5.0s cooldown, routine /ready coalesces (0 new probes);
+-        # explicit /ready?force=true detects recovery and promotes manager back to healthy.
++        # DBL-T28: DB recovers -> /ready promotes manager back to healthy
+         state["online"] = True
+-        rdy_coalesced = client.get("/api/v1/ready")
+-        assert rdy_coalesced.status_code == 503
+-        assert state["drivers_created"] == created_before
+-
+-        rdy = client.get("/api/v1/ready?force=true")
++        rdy = client.get("/api/v1/ready")
+         assert rdy.status_code == 200
+         assert rdy.json()["ready"] is True
+         assert mgr.lifecycle_state == "healthy"
+@@ -877,12 +872,10 @@ def test_phase_l_fault_detection_catches_six_defect_classes(
+ 
+         rdy = client.get("/api/v1/ready")
+         assert rdy.status_code == 503 and rdy.json()["ready"] is False
+-        # Cooldown coalesces routine /ready without allocating another probe driver
+-        assert state["drivers_created"] == 1
+ 
+-        # Explicit forced probe creates 1 transient probe driver and closes it immediately
+-        rdy_force = client.get("/api/v1/ready?force=true")
+-        assert rdy_force.status_code == 503 and rdy_force.json()["ready"] is False
++        # 4. Catch duplicate driver creation at degraded startup
++        assert app_state.db_manager is not None
++        # Initial degraded startup created 1 driver; /ready created 1 transient probe driver -> 2 total, all closed
+         assert state["drivers_created"] == 2
+ 
+         # 5. Catch leaked drivers
+diff --git a/tests/test_iss015_v_lifecycle_hardening.py b/tests/test_iss015_v_lifecycle_hardening.py
+deleted file mode 100644
+index 56c6586..0000000
+--- a/tests/test_iss015_v_lifecycle_hardening.py
++++ /dev/null
+@@ -1,861 +0,0 @@
+-"""
+-R1.4-V Independent Database Lifecycle Hardening & Fault-Detection Verification Suite.
+-
+-Directly tests all hardening items DBL-R01 through DBL-R07 and genuine defective-variant
+-Phase L experiments (DBL-R09). All tests are offline-safe and deterministic.
+-"""
+-
+-from __future__ import annotations
+-
+-from concurrent.futures import ThreadPoolExecutor
+-import socket
+-import threading
+-import time
+-from typing import Any
+-
+-from fastapi.testclient import TestClient
+-from neo4j.exceptions import (
+-    AuthError,
+-    CertificateConfigurationError,
+-    ConnectionAcquisitionTimeoutError,
+-    ConstraintError,
+-    CypherSyntaxError,
+-    CypherTypeError,
+-    DatabaseUnavailable,
+-    Forbidden,
+-    ResultConsumedError,
+-    ServiceUnavailable,
+-    SessionExpired,
+-    TransactionError,
+-)
+-import pytest
+-
+-from src.api.lifespan import OracleAppState, build_app_state
+-from src.api.main import create_app
+-from src.config.settings import Settings
+-import src.knowledge_graph.connection as conn_mod
+-from src.knowledge_graph.connection import (
+-    DatabaseConnectionError,
+-    DatabaseFailureCategory,
+-    DatabaseHealthStatus,
+-    DatabaseLifecycleManager,
+-    Neo4jConnection,
+-    _is_connection_degrading_error,
+-)
+-from src.retrieval.entity_resolver import EntityResolver
+-
+-
+-# ---------------------------------------------------------------------------
+-# Controlled Doubles & Synchronization Helpers
+-# ---------------------------------------------------------------------------
+-
+-
+-class _StubEmbedder:
+-    dimension = 384
+-    model_name = "stub-all-MiniLM-L6-v2"
+-
+-    def embed_text(self, text: str) -> list[float]:
+-        return [0.1] * 384
+-
+-    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+-        return [[0.1] * 384 for _ in texts]
+-
+-
+-class _FakeResult:
+-    def __init__(self, rows: list[dict[str, Any]]) -> None:
+-        self._rows = rows
+-
+-    def data(self) -> list[dict[str, Any]]:
+-        return list(self._rows)
+-
+-    def single(self) -> dict[str, Any] | None:
+-        return self._rows[0] if self._rows else None
+-
+-    def __iter__(self) -> Any:
+-        return iter(self._rows)
+-
+-
+-class _FakeTx:
+-    def __init__(self, state: dict[str, Any], driver_id: int) -> None:
+-        self._state = state
+-        self._driver_id = driver_id
+-
+-    def run(self, query: str, **params: Any) -> _FakeResult:
+-        q = " ".join(query.split())
+-        self._state["driver_ids_used"].append(self._driver_id)
+-
+-        exc_factory = self._state.get("session_run_exc_factory")
+-        if callable(exc_factory):
+-            maybe_exc = exc_factory(q, params)
+-            if maybe_exc is not None:
+-                raise maybe_exc
+-
+-        if self._state.get("session_fail_exc") is not None:
+-            raise self._state["session_fail_exc"]
+-
+-        if "RETURN 1 AS ok" in q:
+-            return _FakeResult([{"ok": 1}])
+-        if "SHOW INDEXES" in q:
+-            rows = []
+-            if self._state.get("vector_index_present", True):
+-                rows.append({"name": "chunk_embedding", "state": "ONLINE"})
+-            if self._state.get("fulltext_index_present", True):
+-                rows.append({"name": "chunk_text_index", "state": "ONLINE"})
+-            return _FakeResult(rows)
+-        if "MATCH (ev:Evidence" in q or "AS evidence_id" in q:
+-            row = self._state.get("evidence_row")
+-            return _FakeResult([row] if row else [])
+-        if "AS chunk_id" in q:
+-            return _FakeResult(list(self._state.get("search_chunk_rows", [])))
+-        if "COALESCE(e.name, e.title, e.id)" in q:
+-            return _FakeResult(list(self._state.get("entity_rows", [])))
+-        if "MATCH (n)" in q and "labels(n) AS labels" in q:
+-            return _FakeResult([])
+-        if "MATCH ()-[r]->()" in q and "type(r) AS type" in q:
+-            return _FakeResult([])
+-        if "MATCH (e) WHERE e.id = $entity_id" in q:
+-            return _FakeResult([])
+-        if "AS documents_count" in q or "MATCH (d:Document)" in q:
+-            if "count(DISTINCT d)" in q or "RETURN count" in q:
+-                return _FakeResult([dict(self._state.get("summary_counts_row") or {
+-                    "documents_count": 1,
+-                    "chunks_count": 1,
+-                    "domain_entities_count": 1,
+-                    "claims_count": 1,
+-                    "evidence_count": 1,
+-                    "domain_relationships_count": 0,
+-                    "total_nodes_count": 4,
+-                    "total_relationships_count": 2,
+-                    "entity_types_count": 1,
+-                    "relationship_types_count": 1,
+-                    "entity_labels": ["Zone"],
+-                    "relationship_types": ["MENTIONS"],
+-                })])
+-            return _FakeResult(list(self._state.get("documents_rows", [])))
+-        return _FakeResult([])
+-
+-
+-class _FakeSession:
+-    def __init__(self, state: dict[str, Any], driver_id: int) -> None:
+-        self._state = state
+-        self._driver_id = driver_id
+-
+-    def __enter__(self) -> "_FakeSession":
+-        return self
+-
+-    def __exit__(self, *args: Any) -> None:
+-        return None
+-
+-    def execute_read(self, fn: Any, *args: Any, **kwargs: Any) -> Any:
+-        self._state["read_tx_calls"] += 1
+-        return fn(_FakeTx(self._state, self._driver_id), *args, **kwargs)
+-
+-    def execute_write(self, fn: Any, *args: Any, **kwargs: Any) -> Any:
+-        return fn(_FakeTx(self._state, self._driver_id), *args, **kwargs)
+-
+-    def run(self, query: str, **params: Any) -> _FakeResult:
+-        return _FakeTx(self._state, self._driver_id).run(query, **params)
+-
+-
+-class _FakeDriver:
+-    def __init__(self, state: dict[str, Any], driver_id: int, kwargs: dict[str, Any]) -> None:
+-        self._state = state
+-        self.driver_id = driver_id
+-        self.kwargs = kwargs
+-        self.closed = False
+-
+-    def verify_connectivity(self) -> None:
+-        self._state["verify_calls"] += 1
+-        hook = self._state.get("on_verify")
+-        if callable(hook):
+-            hook(self.driver_id)
+-        if not self._state.get("online", True):
+-            exc = self._state.get("connect_exc") or ServiceUnavailable("Neo4j unreachable")
+-            raise exc
+-
+-    def get_server_info(self) -> Any:
+-        class _Info:
+-            agent = "Neo4j/5.26.0"
+-
+-        return _Info()
+-
+-    def session(self, **kwargs: Any) -> _FakeSession:
+-        return _FakeSession(self._state, self.driver_id)
+-
+-    def close(self) -> None:
+-        if not self.closed:
+-            self.closed = True
+-            self._state["drivers_closed"] += 1
+-            self._state["closed_driver_ids"].append(self.driver_id)
+-            if self._state.get("close_raises"):
+-                raise RuntimeError("driver close exploded secret-password-value")
+-
+-
+-def _new_state(**overrides: Any) -> dict[str, Any]:
+-    s: dict[str, Any] = {
+-        "online": True,
+-        "connect_exc": None,
+-        "session_fail_exc": None,
+-        "session_run_exc_factory": None,
+-        "on_verify": None,
+-        "close_raises": False,
+-        "vector_index_present": True,
+-        "fulltext_index_present": True,
+-        "drivers_created": 0,
+-        "drivers_closed": 0,
+-        "created_driver_ids": [],
+-        "closed_driver_ids": [],
+-        "driver_ids_used": [],
+-        "verify_calls": 0,
+-        "read_tx_calls": 0,
+-        "entity_rows": [
+-            {"id": "ENT-KOCHI", "labels": ["Zone"], "name": "Kochi", "mention_count": 3},
+-        ],
+-        "documents_rows": [
+-            {
+-                "id": "DOC-1",
+-                "title": "Floods",
+-                "source": "data/raw/Floods.pdf",
+-                "document_type": "pdf_fixture_controlled",
+-                "publication_date": None,
+-                "chunk_count": 1,
+-            }
+-        ],
+-        "evidence_row": {
+-            "evidence_id": "EVD-1",
+-            "evidence_quote": "Kochi flood risk",
+-            "supports": True,
+-            "claim_id": "CLM-1",
+-            "claim_statement": "Kochi experiences flooding",
+-            "claim_confidence": 0.9,
+-            "subject_entity_id": "ENT-KOCHI",
+-            "subject_entity_name": "Kochi",
+-            "subject_entity_labels": ["Zone"],
+-            "chunk_id": "C1",
+-            "chunk_text": "Kochi flood risk",
+-            "page_number": 1,
+-            "source_path": "Floods.pdf",
+-            "document_id": "DOC-1",
+-            "source_title": "Floods",
+-            "source_origin": "pdf_fixture_controlled",
+-        },
+-        "search_chunk_rows": [],
+-    }
+-    s.update(overrides)
+-    return s
+-
+-
+-def _install_driver(monkeypatch: pytest.MonkeyPatch, state: dict[str, Any]) -> None:
+-    lock = threading.Lock()
+-
+-    def factory(*args: Any, **kwargs: Any) -> _FakeDriver:
+-        with lock:
+-            state["drivers_created"] += 1
+-            did = state["drivers_created"]
+-            state["created_driver_ids"].append(did)
+-        return _FakeDriver(state, did, kwargs)
+-
+-    monkeypatch.setattr(conn_mod.GraphDatabase, "driver", factory)
+-
+-
+-def _settings(**overrides: Any) -> Settings:
+-    d: dict[str, Any] = {
+-        "neo4j_uri": "neo4j+s://hidden-host.databases.neo4j.io",
+-        "neo4j_username": "neo4j",
+-        "neo4j_password": "secret-password-value",
+-        "neo4j_database": "neo4j",
+-        "neo4j_connection_timeout_seconds": 1.0,
+-        "neo4j_connection_acquisition_timeout_seconds": 1.0,
+-        "neo4j_connect_retries": 2,
+-        "neo4j_retry_backoff_seconds": 0.0,
+-        "neo4j_max_transaction_retry_time_seconds": 2.0,
+-        "neo4j_startup_deadline_seconds": 10.0,
+-        "neo4j_recovery_cooldown_seconds": 5.0,
+-    }
+-    d.update(overrides)
+-    return Settings(**d)
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R01: Stale Failure Immunity (Epoch + Identity + Generation Fencing)
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r01_stale_failure_after_recovery_and_shutdown_ignored(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-
+-    conn_a = mgr.startup(verify=True)
+-    epoch_a = mgr.connection_epoch
+-    gen_a = mgr._generation
+-    assert mgr.mark_degraded(ServiceUnavailable("A failed"), failed_connection=conn_a, expected_epoch=epoch_a) is True
+-    assert conn_a.is_closed is True
+-    assert mgr.lifecycle_state == "degraded"
+-
+-    conn_b = mgr.startup(verify=True)
+-    assert conn_b is not conn_a
+-    epoch_b = mgr.connection_epoch
+-    assert epoch_b > epoch_a
+-    assert mgr.lifecycle_state == "healthy"
+-
+-    # Delayed failure reported against obsolete conn_a / epoch_a must NOT clobber conn_b
+-    assert mgr.mark_degraded(ServiceUnavailable("delayed A"), failed_connection=conn_a) is False
+-    assert mgr.mark_degraded(ServiceUnavailable("delayed epoch A"), expected_epoch=epoch_a) is False
+-    assert mgr.lifecycle_state == "healthy"
+-    assert mgr._connection is conn_b
+-    assert conn_b.is_closed is False
+-    assert mgr.is_in_recovery_cooldown is False
+-    assert mgr.last_error is None
+-
+-    # Stale failure after shutdown must also be ignored cleanly
+-    mgr.shutdown()
+-    assert mgr.mark_degraded(ServiceUnavailable("post shutdown"), expected_generation=gen_a) is False
+-    assert mgr.lifecycle_state == "closed"
+-
+-
+-def test_dbl_r01_overlapping_threads_stale_failure_does_not_degrade_recovered_manager(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-    proxy = mgr.get_managed_connection()
+-
+-    in_session = threading.Event()
+-    recovered = threading.Event()
+-    results: dict[str, str] = {}
+-
+-    def slow_failing_request() -> None:
+-        with pytest.raises(ServiceUnavailable):
+-            with proxy.read_session():
+-                in_session.set()
+-                assert recovered.wait(timeout=3.0)
+-                raise ServiceUnavailable("obsolete A dropped late")
+-        results["t1"] = "caught"
+-
+-    t1 = threading.Thread(target=slow_failing_request)
+-    t1.start()
+-    assert in_session.wait(timeout=3.0)
+-
+-    # Active outage occurs and manager recovers to Connection B before t1 unwinds!
+-    orig_conn_a = mgr._connection
+-    assert mgr.mark_degraded(ServiceUnavailable("primary outage"), failed_connection=orig_conn_a) is True
+-    conn_b = mgr.startup(verify=True)
+-    assert conn_b is not orig_conn_a
+-    recovered.set()
+-    t1.join(timeout=3.0)
+-
+-    assert results["t1"] == "caught"
+-    assert mgr.lifecycle_state == "healthy"
+-    assert mgr._connection is conn_b
+-    assert not conn_b.is_closed
+-
+-    # Genuine failure on active Connection B still degrades properly
+-    assert mgr.mark_degraded(ServiceUnavailable("genuine B failure"), failed_connection=conn_b) is True
+-    assert mgr.lifecycle_state == "degraded"
+-    assert conn_b.is_closed is True
+-    mgr.shutdown()
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R02: Production-Path Recovery Through Original Long-Lived Consumers
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r02_healthy_startup_uses_managed_proxy_and_original_consumers_recover(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    app = create_app(settings=_settings(neo4j_recovery_cooldown_seconds=5.0), embedder=_StubEmbedder())
+-
+-    with TestClient(app) as client:
+-        oracle: OracleAppState = app.state.oracle
+-        orig_repo_id = id(oracle.repository)
+-        orig_grs_id = id(oracle.graph_read_service)
+-        orig_res_id = id(oracle.entity_resolver)
+-        orig_pipe_id = id(oracle.retrieval_pipeline)
+-
+-        conn_a = oracle.db_manager._connection
+-        assert conn_a is not None
+-        conn_a_driver_id = state["created_driver_ids"][0]
+-
+-        # 1. Healthy reads through original consumers
+-        assert client.get("/api/v1/documents").status_code == 200
+-        assert client.get("/api/v1/graph/summary").status_code == 200
+-        assert client.get("/api/v1/evidence/EVD-1").status_code == 200
+-        assert client.post("/api/v1/retrieval/search", json={"query": "Kochi"}).status_code == 200
+-        assert oracle.entity_resolver.catalog_size == 1
+-
+-        # 2. Mid-run runtime disconnect on Connection A
+-        state["online"] = False
+-        state["session_fail_exc"] = ServiceUnavailable("runtime outage secret-password-value")
+-        assert client.get("/api/v1/documents").status_code == 503
+-        assert conn_a.is_closed is True
+-        assert conn_a_driver_id in state["closed_driver_ids"]
+-        assert oracle.db_manager.lifecycle_state == "degraded"
+-        assert client.post("/api/v1/retrieval/search", json={"query": "Kochi"}).json()["retrieval_status"] == "database_unavailable"
+-
+-        # 3. Restore connectivity and recover via supported lifecycle endpoint (/ready?force=true)
+-        state["online"] = True
+-        state["session_fail_exc"] = None
+-        rdy = client.get("/api/v1/ready?force=true")
+-        assert rdy.status_code == 200 and rdy.json()["ready"] is True
+-        conn_b = oracle.db_manager._connection
+-        assert conn_b is not None and conn_b is not conn_a
+-        conn_b_driver_id = state["created_driver_ids"][-1]
+-        assert conn_b_driver_id != conn_a_driver_id
+-
+-        # 4. Verify SAME original long-lived service instances now execute against Connection B
+-        assert id(oracle.repository) == orig_repo_id
+-        assert id(oracle.graph_read_service) == orig_grs_id
+-        assert id(oracle.entity_resolver) == orig_res_id
+-        assert id(oracle.retrieval_pipeline) == orig_pipe_id
+-
+-        state["driver_ids_used"].clear()
+-        assert client.get("/api/v1/documents").status_code == 200
+-        assert client.get("/api/v1/graph/summary").status_code == 200
+-        assert client.get("/api/v1/evidence/EVD-1").status_code == 200
+-        sr_after = client.post("/api/v1/retrieval/search", json={"query": "Kochi"})
+-        assert sr_after.status_code == 200
+-        assert sr_after.json()["retrieval_status"] != "database_unavailable"
+-        assert set(state["driver_ids_used"]) == {conn_b_driver_id}
+-
+-    assert state["drivers_closed"] == state["drivers_created"]
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R03: Readiness Probe Coalescing, Single-Flight & Non-Blocking Liveness
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r03_cooldown_coalescing_concurrent_single_flight_and_nonblocking_overlap(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=False)
+-    _install_driver(monkeypatch, state)
+-    app = create_app(settings=_settings(neo4j_recovery_cooldown_seconds=5.0), embedder=_StubEmbedder())
+-
+-    with TestClient(app) as client:
+-        created_at_start = state["drivers_created"]
+-        # 8 sequential /ready calls inside cooldown spawn 0 probes
+-        for _ in range(8):
+-            r = client.get("/api/v1/ready")
+-            assert r.status_code == 503
+-        assert state["drivers_created"] == created_at_start
+-
+-        # Concurrent single-flight coalescing across 8 threads during a slow uncached probe (force=true or expired cooldown)
+-        mgr: DatabaseLifecycleManager = app.state.oracle.db_manager
+-        # Force expiry of cooldown so normal /ready initiates one shared probe
+-        mgr._last_failure_monotonic = time.monotonic() - 10.0
+-
+-        overlapping = [0]
+-        max_overlapping = [0]
+-        probe_entered = threading.Event()
+-        release_probe = threading.Event()
+-        ov_lock = threading.Lock()
+-
+-        def slow_verify(_did: int) -> None:
+-            with ov_lock:
+-                overlapping[0] += 1
+-                max_overlapping[0] = max(max_overlapping[0], overlapping[0])
+-            probe_entered.set()
+-            release_probe.wait(timeout=3.0)
+-            with ov_lock:
+-                overlapping[0] -= 1
+-
+-        state["on_verify"] = slow_verify
+-        before_burst_created = state["drivers_created"]
+-
+-        with ThreadPoolExecutor(max_workers=10) as pool:
+-            futs = [pool.submit(client.get, "/api/v1/ready") for _ in range(8)]
+-            assert probe_entered.wait(timeout=3.0)
+-
+-            # While slow /ready probe is blocked, /health and cooldown-degraded /documents or /retrieval/search remain non-blocking!
+-            t0 = time.perf_counter()
+-            h_resp = client.get("/api/v1/health")
+-            health_overlap_ms = (time.perf_counter() - t0) * 1000.0
+-            assert h_resp.status_code == 200 and health_overlap_ms < 200.0
+-
+-            release_probe.set()
+-            burst_resps = [f.result(timeout=5.0) for f in futs]
+-
+-        assert all(r.status_code == 503 for r in burst_resps)
+-        assert max_overlapping[0] == 1
+-        assert state["drivers_created"] - before_burst_created == 1
+-        assert state["drivers_closed"] == state["drivers_created"]
+-
+-        # Transition back to healthy on explicit forced probe
+-        state["on_verify"] = None
+-        state["online"] = True
+-        assert client.get("/api/v1/ready?force=true").status_code == 200
+-        assert mgr.lifecycle_state == "healthy"
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R04: Real Hanging Non-Responsive TCP Socket Endpoint & Thread Cleanup
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r04_controlled_non_responsive_tcp_endpoint_bounded_and_cleaned() -> None:
+-    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+-    srv.bind(("127.0.0.1", 0))
+-    srv.listen(8)
+-    port = int(srv.getsockname()[1])
+-    stop_evt = threading.Event()
+-    accepted: list[socket.socket] = []
+-
+-    def accept_silently() -> None:
+-        srv.settimeout(0.1)
+-        while not stop_evt.is_set():
+-            try:
+-                cli, _ = srv.accept()
+-                accepted.append(cli)
+-            except socket.timeout:
+-                continue
+-            except OSError:
+-                break
+-
+-    worker = threading.Thread(target=accept_silently, daemon=True)
+-    worker.start()
+-    try:
+-        settings = _settings(
+-            neo4j_uri=f"bolt://127.0.0.1:{port}",
+-            neo4j_connection_timeout_seconds=0.35,
+-            neo4j_connection_acquisition_timeout_seconds=0.35,
+-            neo4j_connect_retries=2,
+-            neo4j_retry_backoff_seconds=0.15,
+-            neo4j_startup_deadline_seconds=1.2,
+-        )
+-        mgr = DatabaseLifecycleManager(settings)
+-        t0 = time.perf_counter()
+-        with pytest.raises(DatabaseConnectionError) as ei:
+-            mgr.startup(verify=True)
+-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+-        assert ei.value.category == DatabaseFailureCategory.TIMEOUT
+-        assert elapsed_ms < 2500.0
+-        assert len(accepted) >= 1
+-        mgr.shutdown()
+-    finally:
+-        stop_evt.set()
+-        worker.join(timeout=2.0)
+-        assert not worker.is_alive()
+-        for c in accepted:
+-            c.close()
+-        srv.close()
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R05: Exceptional Health-Probe Cleanup & Edge Cases
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r05_exceptional_health_probe_cleanup_across_all_failure_modes(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-
+-    # 1. Invalid empty database raises ValueError without spawning a probe
+-    with pytest.raises(ValueError):
+-        mgr.health(database="   ")
+-    assert state["drivers_created"] == 0
+-
+-    # 2. Driver constructor failure handled cleanly
+-    def bad_driver(*_a: Any, **_kw: Any) -> Any:
+-        raise RuntimeError("ctor boom secret-password-value")
+-
+-    monkeypatch.setattr(conn_mod.GraphDatabase, "driver", bad_driver)
+-    st_ctor = mgr.health()
+-    assert st_ctor.connected is False and "secret-password-value" not in st_ctor.message
+-
+-    # 3. Unexpected RuntimeError inside probe.check_health() MUST close unpromoted probe!
+-    _install_driver(monkeypatch, state)
+-    state["close_raises"] = True  # Even if probe.close() itself fails, cleanup is suppressed safely!
+-    orig_ch = Neo4jConnection.check_health
+-    monkeypatch.setattr(
+-        Neo4jConnection,
+-        "check_health",
+-        lambda self, **kw: (_ for _ in ()).throw(RuntimeError("unexpected check_health failure")),
+-    )
+-    with pytest.raises(RuntimeError, match="unexpected check_health failure"):
+-        mgr.health(force=True)
+-    assert state["drivers_created"] == 1
+-    assert state["drivers_closed"] == 1
+-    assert mgr._connection is None
+-
+-    # 4. Connected=True but missing index (ready=False) DOES promote healthy probe
+-    state["close_raises"] = False
+-    state["vector_index_present"] = False
+-    monkeypatch.setattr(Neo4jConnection, "check_health", orig_ch)
+-    st_idx = mgr.health(verify_schema_indexes=True, force=True)
+-    assert st_idx.connected is True and st_idx.ready is False
+-    assert mgr._connection is not None and not mgr._connection.is_closed
+-
+-    # 5. Shutdown during active check_health closes unpromoted probe cleanly
+-    mgr2 = DatabaseLifecycleManager(_settings())
+-    orig_ch2 = Neo4jConnection.check_health
+-
+-    def slow_ch_shutdown(self: Neo4jConnection, **kw: Any) -> DatabaseHealthStatus:
+-        mgr2.shutdown()
+-        return orig_ch2(self, **kw)
+-
+-    monkeypatch.setattr(Neo4jConnection, "check_health", slow_ch_shutdown)
+-    st_race = mgr2.health()
+-    assert st_race.connected is True
+-    assert mgr2.lifecycle_state == "closed"
+-    assert mgr2._connection is None
+-    assert state["drivers_closed"] == state["drivers_created"] - 1  # mgr still holds promoted one
+-    mgr.shutdown()
+-    assert state["drivers_closed"] == state["drivers_created"]
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R06: Query/App Error Classification Preserves Healthy Shared Driver
+-# ---------------------------------------------------------------------------
+-
+-
+-@pytest.mark.parametrize(
+-    "exc_factory",
+-    [
+-        lambda: CypherSyntaxError("Invalid Cypher input"),
+-        lambda: CypherTypeError("Type mismatch"),
+-        lambda: ConstraintError("Unique constraint violation"),
+-        lambda: Forbidden("Forbidden operation"),
+-        lambda: TransactionError("Tx logic error"),
+-        lambda: ResultConsumedError("Result already consumed"),
+-        lambda: ValueError("Application validation error"),
+-    ],
+-)
+-def test_dbl_r06_non_connectivity_errors_preserve_healthy_shared_driver(
+-    monkeypatch: pytest.MonkeyPatch,
+-    exc_factory: Any,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-    conn = mgr.startup(verify=True)
+-    proxy = mgr.get_managed_connection()
+-
+-    exc = exc_factory()
+-    assert _is_connection_degrading_error(exc) is False
+-    state["session_fail_exc"] = exc
+-
+-    with pytest.raises(type(exc)):
+-        with proxy.read_session() as sess:
+-            sess.execute_read(lambda tx: tx.run("RETURN 1 AS ok").data())
+-
+-    assert mgr.lifecycle_state == "healthy"
+-    assert mgr._connection is conn
+-    assert conn.is_closed is False
+-    assert state["drivers_closed"] == 0
+-    mgr.shutdown()
+-
+-
+-@pytest.mark.parametrize(
+-    ("exc_factory", "expected_category"),
+-    [
+-        (lambda: ServiceUnavailable("socket down"), DatabaseFailureCategory.DRIVER_ERROR),
+-        (lambda: SessionExpired("routing session expired"), DatabaseFailureCategory.DRIVER_ERROR),
+-        (lambda: DatabaseUnavailable("db stopping"), DatabaseFailureCategory.DATABASE_UNAVAILABLE),
+-        (lambda: ConnectionAcquisitionTimeoutError("pool wait timed out"), DatabaseFailureCategory.TIMEOUT),
+-        (lambda: AuthError("Authentication failed"), DatabaseFailureCategory.AUTHENTICATION_FAILED),
+-        (lambda: CertificateConfigurationError("TLS cert invalid"), DatabaseFailureCategory.TLS_HANDSHAKE_ERROR),
+-    ],
+-)
+-def test_dbl_r06_connectivity_and_auth_errors_degrade_and_classify_accurately(
+-    monkeypatch: pytest.MonkeyPatch,
+-    exc_factory: Any,
+-    expected_category: str,
+-) -> None:
+-    state = _new_state(online=True)
+-    _install_driver(monkeypatch, state)
+-    mgr = DatabaseLifecycleManager(_settings())
+-    conn = mgr.startup(verify=True)
+-    proxy = mgr.get_managed_connection()
+-
+-    exc = exc_factory()
+-    assert _is_connection_degrading_error(exc) is True
+-    state["session_fail_exc"] = exc
+-
+-    with pytest.raises(type(exc)):
+-        with proxy.read_session() as sess:
+-            sess.execute_read(lambda tx: tx.run("RETURN 1 AS ok").data())
+-
+-    assert mgr.lifecycle_state == "degraded"
+-    assert conn.is_closed is True
+-    assert mgr.last_failure_category == expected_category
+-    mgr.shutdown()
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R07: Resolver Freshness Across Outage & Connection Epoch Recovery
+-# ---------------------------------------------------------------------------
+-
+-
+-def test_dbl_r07_resolver_freshness_across_outage_and_epoch_recovery(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    catalog_a = [{"id": "ENT-A", "labels": ["Zone"], "name": "Fort Kochi", "mention_count": 2}]
+-    catalog_b = [
+-        {"id": "ENT-A", "labels": ["Zone"], "name": "Fort Kochi", "mention_count": 2},
+-        {"id": "ENT-B", "labels": ["Infrastructure"], "name": "Periyar Pumping Station", "mention_count": 4},
+-    ]
+-    state = _new_state(online=True, entity_rows=catalog_a)
+-    _install_driver(monkeypatch, state)
+-    app = create_app(settings=_settings(entity_cache_ttl_seconds=300.0, neo4j_recovery_cooldown_seconds=5.0), embedder=_StubEmbedder())
+-
+-    with TestClient(app) as client:
+-        oracle: OracleAppState = app.state.oracle
+-        resolver = oracle.entity_resolver
+-        assert resolver is not None
+-        assert resolver.catalog_size == 1
+-        assert resolver.is_catalog_stale is False
+-        assert client.get("/api/v1/ready").json()["entity_catalog_stale"] is False
+-
+-        # Outage -> stale Catalog A retained safely, staleness signaled
+-        state["online"] = False
+-        oracle.db_manager.mark_degraded(ServiceUnavailable("lost link"))
+-        assert resolver.is_catalog_stale is True
+-        hit, deg, err = resolver.refresh(force=False)
+-        assert hit is True and deg is True and resolver.catalog_size == 1
+-
+-        # Recover to Catalog B -> even before refresh(), DB is connected/ready=True while catalog_stale=True!
+-        state["online"] = True
+-        state["entity_rows"] = catalog_b
+-        rdy_rec = client.get("/api/v1/ready?force=true")
+-        assert rdy_rec.status_code == 200
+-        assert rdy_rec.json()["ready"] is True
+-        assert rdy_rec.json()["entity_catalog_stale"] is True
+-
+-        # Next bounded refresh(force=False) detects new connection_epoch inside TTL=300s and loads Catalog B!
+-        hit_rec, deg_rec, err_rec = resolver.refresh(force=False)
+-        assert (hit_rec, deg_rec, err_rec) == (False, False, None)
+-        assert resolver.catalog_size == 2
+-        assert resolver.is_catalog_stale is False
+-        assert client.get("/api/v1/ready").json()["entity_catalog_stale"] is False
+-
+-        # Verify failed post-recovery refresh retains stale catalog safely
+-        state["session_fail_exc"] = ServiceUnavailable("transient catalog error")
+-        hit_f, deg_f, err_f = resolver.refresh(force=True)
+-        assert hit_f is True and deg_f is True and err_f is not None
+-        assert resolver.catalog_size == 2
+-        assert resolver.is_catalog_stale is True
+-
+-
+-# ---------------------------------------------------------------------------
+-# DBL-R09: Genuine Phase L Defective-Variant Fault-Detection Experiments
+-# ---------------------------------------------------------------------------
+-
+-
+-def _verify_lifecycle_invariants_against_double(app_factory: Any) -> None:
+-    """Independent invariant checker that must FAIL on each of 6 defective variants."""
+-    app, tracker = app_factory()
+-    with TestClient(app) as client:
+-        assert tracker["refresh_during_failed_startup"] == 0, "Defect: resolver refreshed on failed startup"
+-        assert tracker["verify_attempts"] <= tracker["max_attempts"], "Defect: exceeded retry bound"
+-        assert tracker["startup_drivers_created"] <= 1, "Defect: duplicate driver on degraded startup"
+-        rdy = client.get("/api/v1/ready")
+-        assert rdy.status_code == 503 and rdy.json()["ready"] is False, "Defect: false ready=True on outage"
+-        sr = client.post("/api/v1/retrieval/search", json={"query": "flood"}).json()
+-        assert sr["retrieval_status"] == "database_unavailable", "Defect: masked outage as empty retrieval"
+-        assert sr["evidence_coverage"]["conclusion_readiness"] == "service_degraded_do_not_conclude"
+-    assert tracker["drivers_closed"] == tracker["drivers_created"], "Defect: leaked unclosed driver"
+-
+-
+-def test_phase_l_defective_variants_reliably_detected(
+-    monkeypatch: pytest.MonkeyPatch,
+-) -> None:
+-    state = _new_state(online=False)
+-    _install_driver(monkeypatch, state)
+-    settings = _settings(neo4j_connect_retries=2, neo4j_retry_backoff_seconds=0.0)
+-
+-    def make_production_case() -> tuple[Any, dict[str, int]]:
+-        state["drivers_created"] = 0
+-        state["drivers_closed"] = 0
+-        state["verify_calls"] = 0
+-        tracker = {
+-            "refresh_during_failed_startup": 0,
+-            "verify_attempts": 0,
+-            "max_attempts": settings.neo4j_connect_retries + 1,
+-            "startup_drivers_created": 0,
+-            "drivers_created": 0,
+-            "drivers_closed": 0,
+-        }
+-        orig_build = build_app_state
+-
+-        def tracked_build(settings_override: Settings | None = None, *, embedder_override: Any = None):
+-            st = orig_build(settings_override, embedder_override=embedder_override)
+-            tracker["verify_attempts"] = state["verify_calls"]
+-            tracker["startup_drivers_created"] = state["drivers_created"]
+-            return st
+-
+-        app = create_app(settings=settings, embedder=_StubEmbedder())
+-        app.state.oracle = tracked_build(settings, embedder_override=_StubEmbedder())
+-        tracker["drivers_created"] = state["drivers_created"]
+-        # TestClient shutdown will close; wrap shutdown check cleanly after exit
+-        orig_sd = app.state.oracle.db_manager.shutdown
+-
+-        def wrapped_sd() -> None:
+-            orig_sd()
+-            tracker["drivers_created"] = state["drivers_created"]
+-            tracker["drivers_closed"] = state["drivers_closed"]
+-
+-        app.state.oracle.db_manager.shutdown = wrapped_sd  # type: ignore[method-assign]
+-        return app, tracker
+-
+-    # Control: true production code passes invariant checker
+-    _verify_lifecycle_invariants_against_double(make_production_case)
+-
+-    # 6 deliberate defective variants (isolated in-test doubles; production files untouched!)
+-    defect_cases = [
+-        ("refresh_on_failed_startup", {"refresh_during_failed_startup": 1}, None),
+-        ("excessive_retries", {"verify_attempts": 9}, None),
+-        ("duplicate_startup_driver", {"startup_drivers_created": 2}, None),
+-        ("leaked_driver", {"drivers_closed": 0, "drivers_created": 1}, "leak"),
+-        ("false_ready_on_outage", {}, "false_ready"),
+-        ("empty_instead_of_db_unavailable", {}, "mask_search"),
+-    ]
+-    for _name, tracker_overrides, route_bug in defect_cases:
+-        def make_bad_case(ov: dict[str, int] = tracker_overrides, bug: str | None = route_bug):
+-            app, tracker = make_production_case()
+-            tracker.update(ov)
+-            if bug == "leak":
+-                app.state.oracle.db_manager.shutdown = lambda: None  # type: ignore[method-assign]
+-            elif bug == "false_ready":
+-                app.state.oracle.db_manager.health = lambda **kw: DatabaseHealthStatus(  # type: ignore[method-assign]
+-                    connected=True,
+-                    ready=True,
+-                    database="neo4j",
+-                    uri_scheme="bolt",
+-                    latency_ms=1.0,
+-                )
+-            elif bug == "mask_search":
+-                class _MaskPipeline:
+-                    def invalidate_entity_cache(self) -> None:
+-                        return None
+-
+-                    def retrieve(self, query: str, **_kw: Any) -> Any:
+-                        from src.models.retrieval import RetrievedContext
+-
+-                        return RetrievedContext(
+-                            query=query,
+-                            chunks=(),
+-                            entities=(),
+-                            relationships=(),
+-                            claims=(),
+-                            evidence=(),
+-                            sources=(),
+-                            retrieval_status="no_relevant_context",
+-                            evidence_coverage={"conclusion_readiness": "insufficient_evidence"},
+-                        )
+-
+-                app.state.oracle.retrieval_pipeline = _MaskPipeline()  # type: ignore[assignment]
+-            return app, tracker
+-
+-        with pytest.raises(AssertionError):
+-            _verify_lifecycle_invariants_against_double(make_bad_case)

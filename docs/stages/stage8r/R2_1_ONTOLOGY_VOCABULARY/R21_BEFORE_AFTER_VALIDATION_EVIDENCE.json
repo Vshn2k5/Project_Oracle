@@ -1,0 +1,282 @@
+{
+  "artifact": "R21_BEFORE_AFTER_VALIDATION_EVIDENCE",
+  "contract_version": "r2.1_canonical_entity_vocabulary_v1",
+  "prompt_char_delta_normal": 416,
+  "prompt_char_delta_compact": 4,
+  "auradb_read_only_invariance": {
+    "pre": {
+      "nodes": 32,
+      "relationships": 48,
+      "indexes_count": 17,
+      "labels": {
+        "Budget": 0,
+        "Chunk": 3,
+        "Claim": 6,
+        "Document": 1,
+        "Evidence": 6,
+        "Infrastructure": 8,
+        "Mitigation": 1,
+        "Policy": 1,
+        "Project": 0,
+        "Risk": 2,
+        "Zone": 4
+      }
+    },
+    "post": {
+      "database": "d6cee752",
+      "nodes": 32,
+      "relationships": 48,
+      "labels": {
+        "Budget": 0,
+        "Chunk": 3,
+        "Claim": 6,
+        "Document": 1,
+        "Evidence": 6,
+        "Infrastructure": 8,
+        "Mitigation": 1,
+        "Policy": 1,
+        "Project": 0,
+        "Risk": 2,
+        "Zone": 4
+      },
+      "indexes_count": 17
+    },
+    "invariant": true
+  },
+  "before": {
+    "python_version": "3.13.14 (tags/v3.13.14:fd17997, Jun 10 2026, 13:03:48) [MSC v.1944 64 bit (AMD64)]",
+    "packages": {
+      "pydantic": "2.13.4",
+      "fastapi": "0.165.1",
+      "neo4j": "6.2.0",
+      "pytest": "9.1.1",
+      "sentence-transformers": "6.0.0"
+    },
+    "entity_types": [
+      "Zone",
+      "Risk",
+      "Infrastructure",
+      "Mitigation",
+      "Budget",
+      "Policy",
+      "Project"
+    ],
+    "ontology_checks": {
+      "kochi_municipal_corp_as_policy": [],
+      "ksdma_as_policy": [],
+      "vembanad_lake_as_infrastructure": [],
+      "mangalavanam_wetland_as_infrastructure": [],
+      "aug_2018_rainfall_event_as_risk": [],
+      "cyclone_ockhi_2017_as_risk": []
+    },
+    "canonical_resolution": {
+      "ksdma_as_policy": {
+        "entity_id": "ENT-9255b0d8d9de",
+        "label": "Policy",
+        "canonical_name": "kerala state disaster management authority",
+        "resolution_status": "canonical_verified_alias",
+        "jurisdiction_scope": "kerala",
+        "alias_matched": "ksdma",
+        "ambiguity_reasons": []
+      },
+      "chilavannoor_lake_as_infrastructure": {
+        "entity_id": "ENT-0631fa40ca66",
+        "label": "Infrastructure",
+        "canonical_name": "chilavannoor canal",
+        "resolution_status": "canonical_verified_alias",
+        "jurisdiction_scope": "ernakulam",
+        "alias_matched": "chilavannoor lake",
+        "ambiguity_reasons": []
+      },
+      "ward12_with_kochi_corp_jur": {
+        "entity_id": "ENT-1358aa0474d0",
+        "label": "Zone",
+        "canonical_name": "ward 12",
+        "resolution_status": "jurisdiction_scoped",
+        "jurisdiction_scope": "kochi",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      },
+      "tp_canal_kochi": {
+        "entity_id": "ENT-a1c2f4e2d293",
+        "label": "Infrastructure",
+        "canonical_name": "perandoor canal",
+        "resolution_status": "canonical_verified_alias",
+        "jurisdiction_scope": "ernakulam",
+        "alias_matched": "thevara-perandoor canal",
+        "ambiguity_reasons": []
+      },
+      "ward12_kochi": {
+        "entity_id": "ENT-1358aa0474d0",
+        "label": "Zone",
+        "canonical_name": "ward 12",
+        "resolution_status": "jurisdiction_scoped",
+        "jurisdiction_scope": "kochi",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      }
+    },
+    "entity_model_claim_label": {
+      "accepted": true,
+      "label": "Claim"
+    },
+    "prompt_construction": {
+      "normal_system_chars": 2152,
+      "compact_system_chars": 897,
+      "normal_prompt_version": "oracle-flood-extraction-v3.1"
+    }
+  },
+  "after": {
+    "vocabulary_contract_version": "r2.1_canonical_entity_vocabulary_v1",
+    "entity_types": [
+      "Zone",
+      "Risk",
+      "Infrastructure",
+      "Mitigation",
+      "Budget",
+      "Policy",
+      "Project"
+    ],
+    "provenance_entity_types": [
+      "Document",
+      "Chunk",
+      "Claim",
+      "Evidence"
+    ],
+    "deferred_entity_types": [
+      "Organization",
+      "NaturalFeature",
+      "WeatherEvent"
+    ],
+    "ontology_checks": {
+      "kochi_municipal_corp_as_policy": [
+        "OUT_OF_ONTOLOGY_ORGANIZATION: 'Kochi Municipal Corporation' denotes an organization/agency (deferred outside active 7-type ontology) and must not be classified as 'Policy'."
+      ],
+      "ksdma_as_policy": [
+        "OUT_OF_ONTOLOGY_ORGANIZATION: 'KSDMA' denotes an organization/agency (deferred outside active 7-type ontology) and must not be classified as 'Policy'."
+      ],
+      "vembanad_lake_as_infrastructure": [
+        "OUT_OF_ONTOLOGY_NATURAL_FEATURE: 'Vembanad Lake' denotes a natural waterbody/feature outside built Infrastructure."
+      ],
+      "mangalavanam_wetland_as_infrastructure": [
+        "OUT_OF_ONTOLOGY_NATURAL_FEATURE: 'Mangalavanam Wetland' denotes a natural waterbody/feature outside built Infrastructure."
+      ],
+      "aug_2018_rainfall_event_as_risk": [
+        "OUT_OF_ONTOLOGY_WEATHER_EVENT: 'August 2018 Kerala extreme rainfall event' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      ],
+      "cyclone_ockhi_2017_as_risk": [
+        "OUT_OF_ONTOLOGY_WEATHER_EVENT: 'Cyclone Ockhi 2017' denotes a specific named or dated WeatherEvent episode rather than a general Risk category."
+      ],
+      "control_ward12_as_zone": [],
+      "control_monsoon_flooding_as_risk": [],
+      "control_projected_2050_flood_risk": [],
+      "control_municipal_floodplain_policy": [],
+      "control_ambiguous_canal": {
+        "name": "Champakkara Canal",
+        "classification": "ambiguous_watercourse",
+        "compatible_with_infrastructure": true,
+        "requires_review": true,
+        "reason": "Watercourse 'Champakkara Canal' cannot be definitively separated into engineered asset vs natural watercourse from available evidence; preserve uncertainty and flag for review."
+      },
+      "control_engineered_canal": {
+        "name": "Edappally Canal",
+        "classification": "engineered_infrastructure",
+        "compatible_with_infrastructure": true,
+        "requires_review": false,
+        "reason": "Context provides engineered drainage/canal construction or maintenance evidence for 'Edappally Canal'."
+      },
+      "control_natural_canal": {
+        "name": "Karamana Canal",
+        "classification": "natural_watercourse",
+        "compatible_with_infrastructure": false,
+        "requires_review": false,
+        "reason": "Source context characterizes 'Karamana Canal' as a natural watercourse rather than engineered Infrastructure."
+      },
+      "control_deferred_organization": {
+        "raw_input": "Organization",
+        "status": "deferred_not_active",
+        "canonical_type": null,
+        "category_kind": "deferred",
+        "reason": "'Organization' maps to deferred entity type 'Organization' (pending R2.2 relationships and DB migration)."
+      },
+      "control_malformed_type": {
+        "raw_input": " Zone ",
+        "status": "malformed",
+        "canonical_type": null,
+        "category_kind": "malformed",
+        "reason": "Entity type ' Zone ' is empty, has surrounding whitespace, or contains malformed characters."
+      },
+      "control_malformed_type_digits": {
+        "raw_input": "Zone123",
+        "status": "malformed",
+        "canonical_type": null,
+        "category_kind": "malformed",
+        "reason": "Entity type 'Zone123' is empty, has surrounding whitespace, or contains malformed characters."
+      },
+      "control_provenance_claim": {
+        "raw_input": "Claim",
+        "status": "provenance_not_domain",
+        "canonical_type": null,
+        "category_kind": "provenance",
+        "reason": "'Claim' is a provenance node type and must not be used as a domain entity type."
+      }
+    },
+    "canonical_resolution": {
+      "ksdma_as_policy": {
+        "entity_id": "ENT-b23bfcc97a58",
+        "label": "Policy",
+        "canonical_name": "ksdma",
+        "resolution_status": "exact_default",
+        "jurisdiction_scope": "kochi",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      },
+      "chilavannoor_lake_as_infrastructure": {
+        "entity_id": "ENT-24775603c6cf",
+        "label": "Infrastructure",
+        "canonical_name": "chilavannoor lake",
+        "resolution_status": "jurisdiction_scoped",
+        "jurisdiction_scope": "kochi",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      },
+      "ward12_with_kochi_corp_jur": {
+        "entity_id": "ENT-d8405fb4a60d",
+        "label": "Zone",
+        "canonical_name": "ward 12",
+        "resolution_status": "jurisdiction_scoped",
+        "jurisdiction_scope": "kochi municipal corporation",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      },
+      "tp_canal_kochi": {
+        "entity_id": "ENT-a1c2f4e2d293",
+        "label": "Infrastructure",
+        "canonical_name": "perandoor canal",
+        "resolution_status": "canonical_verified_alias",
+        "jurisdiction_scope": "ernakulam",
+        "alias_matched": "thevara-perandoor canal",
+        "ambiguity_reasons": []
+      },
+      "ward12_kochi": {
+        "entity_id": "ENT-1358aa0474d0",
+        "label": "Zone",
+        "canonical_name": "ward 12",
+        "resolution_status": "jurisdiction_scoped",
+        "jurisdiction_scope": "kochi",
+        "alias_matched": null,
+        "ambiguity_reasons": []
+      }
+    },
+    "entity_model_claim_label": {
+      "accepted": false,
+      "error": "PROVENANCE_TYPE_NOT_DOMAIN: Provenance node type 'Claim' cannot be instantiated as a domain Entity."
+    },
+    "prompt_construction": {
+      "normal_system_chars": 2568,
+      "compact_system_chars": 901,
+      "normal_prompt_version": "oracle-flood-extraction-v3.1",
+      "compact_to_normal_ratio": 0.3509
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "stage": "R1.4-V",
+  "defect_id": "ISS-015",
+  "pre_r1_4_baseline": {
+    "repro_db_only_ms": 38649.07,
+    "repro_resolver_refresh_ms": 34120.85,
+    "repro_counts": {
+      "driver_create": 2,
+      "driver_close": 1,
+      "verify_connectivity": 1,
+      "resolver_refresh": 1,
+      "read_session": 1
+    },
+    "embedder_cold_load_ms": 78446.13,
+    "combined_estimated_cold_s16_ms": 117095.2
+  },
+  "reproduction_confirmed_before_r14v_fixes": {
+    "DBL-R01": "stale conn_a failure set lifecycle_state='degraded' while conn_b stayed active",
+    "DBL-R02": "healthy startup handed raw Neo4jConnection instead of _ManagedLifecycleConnection",
+    "DBL-R03": "8 health() calls inside cooldown spawned 8 probe drivers",
+    "DBL-R05": "RuntimeError in check_health() leaked unclosed probe driver (1 created, 0 closed)",
+    "DBL-R06": "CypherSyntaxError closed healthy shared driver and set lifecycle_state='degraded'",
+    "DBL-R07": "EntityResolver retained Catalog A within TTL=300s after recovery connection swap"
+  },
+  "post_r14v_benchmarks": {
+    "group1_unreachable_connection_refused": {
+      "s16_db_phase_timeout1_retries2_backoff0_5": {
+        "n": 10,
+        "min_ms": 4520.13,
+        "median_ms": 4530.22,
+        "mean_ms": 4530.27,
+        "p95_ms": 4536.68,
+        "max_ms": 4536.68,
+        "samples_ms": [
+          4528.21,
+          4536.46,
+          4523.75,
+          4530.13,
+          4530.31,
+          4536.03,
+          4529.02,
+          4536.68,
+          4531.97,
+          4520.13
+        ]
+      },
+      "tight_deadline_1_5s_timeout0_35_backoff0_2": {
+        "n": 5,
+        "min_ms": 1663.52,
+        "median_ms": 1674.82,
+        "mean_ms": 1675.39,
+        "p95_ms": 1687.41,
+        "max_ms": 1687.41,
+        "samples_ms": [
+          1680.98,
+          1670.24,
+          1663.52,
+          1674.82,
+          1687.41
+        ]
+      },
+      "default_settings_timeout10_deadline15": {
+        "n": 2,
+        "min_ms": 7616.56,
+        "median_ms": 7621.21,
+        "mean_ms": 7621.21,
+        "p95_ms": 7625.86,
+        "max_ms": 7625.86,
+        "samples_ms": [
+          7625.86,
+          7616.56
+        ]
+      }
+    },
+    "group2_controlled_non_responsive_tcp_server": {
+      "s16_settings_n5": {
+        "n": 5,
+        "min_ms": 4525.06,
+        "median_ms": 4529.68,
+        "mean_ms": 4531.41,
+        "p95_ms": 4542.04,
+        "max_ms": 4542.04,
+        "samples_ms": [
+          4531.76,
+          4529.68,
+          4528.5,
+          4542.04,
+          4525.06
+        ],
+        "accepted_sockets_total": 15,
+        "worker_alive_after_cleanup": false
+      },
+      "tight_deadline_n5": {
+        "n": 5,
+        "min_ms": 1673.89,
+        "median_ms": 1677.33,
+        "mean_ms": 1678.94,
+        "p95_ms": 1685.99,
+        "max_ms": 1685.99,
+        "samples_ms": [
+          1685.99,
+          1673.89,
+          1677.33,
+          1681.43,
+          1676.05
+        ],
+        "accepted_sockets_total": 15,
+        "worker_alive_after_cleanup": false
+      }
+    },
+    "group3_healthy_connection_establishment": {
+      "controlled_double_n10": {
+        "n": 10,
+        "min_ms": 0.1,
+        "median_ms": 0.11,
+        "mean_ms": 0.14,
+        "p95_ms": 0.36,
+        "max_ms": 0.36,
+        "samples_ms": [
+          0.36,
+          0.15,
+          0.12,
+          0.12,
+          0.11,
+          0.1,
+          0.1,
+          0.1,
+          0.11,
+          0.1
+        ]
+      },
+      "live_readonly_auradb_d6cee752_single_check": {
+        "startup_ms": 747.73,
+        "health_check_ms": 525.73,
+        "ready": true,
+        "connected": true
+      }
+    },
+    "group4_runtime_disconnect_and_stale_immunity": {
+      "active_mark_degraded_ms": {
+        "n": 10,
+        "min_ms": 0.02,
+        "median_ms": 0.02,
+        "mean_ms": 0.03,
+        "p95_ms": 0.05,
+        "max_ms": 0.05,
+        "samples_ms": [
+          0.05,
+          0.03,
+          0.03,
+          0.03,
+          0.02,
+          0.02,
+          0.02,
+          0.03,
+          0.02,
+          0.02
+        ]
+      },
+      "stale_failure_rejection_ms": {
+        "n": 10,
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "mean_ms": 0.0,
+        "p95_ms": 0.01,
+        "max_ms": 0.01,
+        "samples_ms": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "group5_recovery_latency": {
+      "cooldown_coalesced_no_probe_ms": {
+        "n": 10,
+        "min_ms": 0.01,
+        "median_ms": 0.01,
+        "mean_ms": 0.01,
+        "p95_ms": 0.02,
+        "max_ms": 0.02,
+        "samples_ms": [
+          0.02,
+          0.02,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01
+        ]
+      },
+      "forced_single_flight_recovery_ms": {
+        "n": 10,
+        "min_ms": 0.05,
+        "median_ms": 0.06,
+        "mean_ms": 0.06,
+        "p95_ms": 0.1,
+        "max_ms": 0.1,
+        "samples_ms": [
+          0.1,
+          0.07,
+          0.08,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.06,
+          0.05
+        ]
+      }
+    },
+    "group6_concurrent_readiness_burst_8_threads": {
+      "concurrent_ready_threads": 8,
+      "probes_and_drivers_created": 1,
+      "drivers_closed": 1,
+      "ready_burst_latency": {
+        "n": 8,
+        "min_ms": 158.89,
+        "median_ms": 214.65,
+        "mean_ms": 207.41,
+        "p95_ms": 218.15,
+        "max_ms": 218.15,
+        "samples_ms": [
+          215.96,
+          209.07,
+          211.5,
+          158.89,
+          216.4,
+          218.15,
+          213.87,
+          215.42
+        ]
+      },
+      "overlapping_health_latency_ms": 4.74
+    },
+    "group7_degraded_request_handling_cooldown": {
+      "health_200_ms": {
+        "n": 10,
+        "min_ms": 3.28,
+        "median_ms": 3.68,
+        "mean_ms": 4.49,
+        "p95_ms": 10.85,
+        "max_ms": 10.85,
+        "samples_ms": [
+          10.85,
+          3.59,
+          3.91,
+          4.03,
+          3.55,
+          4.76,
+          3.63,
+          3.61,
+          3.28,
+          3.73
+        ]
+      },
+      "retrieval_search_200_db_unavailable_ms": {
+        "n": 10,
+        "min_ms": 4.22,
+        "median_ms": 5.18,
+        "mean_ms": 7.05,
+        "p95_ms": 24.62,
+        "max_ms": 24.62,
+        "samples_ms": [
+          24.62,
+          4.99,
+          5.05,
+          4.44,
+          4.22,
+          5.48,
+          5.31,
+          4.89,
+          5.44,
+          6.02
+        ]
+      },
+      "documents_503_ms": {
+        "n": 10,
+        "min_ms": 3.45,
+        "median_ms": 4.52,
+        "mean_ms": 4.38,
+        "p95_ms": 5.44,
+        "max_ms": 5.44,
+        "samples_ms": [
+          5.02,
+          3.74,
+          4.81,
+          4.55,
+          3.68,
+          3.45,
+          4.5,
+          3.94,
+          4.65,
+          5.44
+        ]
+      }
+    },
+    "group8_resource_cleanup": {
+      "shutdown_ms": {
+        "n": 10,
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "mean_ms": 0.0,
+        "p95_ms": 0.01,
+        "max_ms": 0.01,
+        "samples_ms": [
+          0.01,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "drivers_created_equals_closed": true
+    },
+    "full_application_degraded_startup_with_real_cpu_embedder_s16_measured_once_ms": 50544.86,
+    "notes": {
+      "full_startup_includes_iss014_cold_model_weight_load": true,
+      "db_lifecycle_target_under_5s_status": "MET for S16 DB phase (median < 5000 ms); overall cold app startup governed separately by ISS-014 HF/PyTorch embedder load"
+    }
+  }
+}

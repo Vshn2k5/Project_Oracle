@@ -1,0 +1,633 @@
+diff --git a/frontend/src/pages/AskOraclePage.tsx b/frontend/src/pages/AskOraclePage.tsx
+index 6d27e58..e7eac4e 100644
+--- a/frontend/src/pages/AskOraclePage.tsx
++++ b/frontend/src/pages/AskOraclePage.tsx
+@@ -581,7 +581,7 @@ export default function AskOraclePage() {
+                     </div>
+                   ) : (
+                     <p className="mt-3 text-xs text-slate-500">
+-                      No chunks cleared the configured relevance thresholds.
++                      No chunks cleared the calibrated relevance thresholds.
+                     </p>
+                   )}
+                 </div>
+diff --git a/src/api/schemas.py b/src/api/schemas.py
+index ccc0a27..d7cd15c 100644
+--- a/src/api/schemas.py
++++ b/src/api/schemas.py
+@@ -174,13 +174,13 @@ class RetrievedChunkDTO(BaseModel):
+     source_origin: str | None = None
+     review_status: str | None = None
+     entity_ids: list[str] = Field(default_factory=list)
+-    vector_score_raw: float = Field(..., allow_inf_nan=False)
+-    keyword_score_raw: float = Field(..., allow_inf_nan=False)
+-    graph_score_raw: float = Field(..., allow_inf_nan=False)
+-    vector_score_normalized: float = Field(..., allow_inf_nan=False)
+-    keyword_score_normalized: float = Field(..., allow_inf_nan=False)
+-    graph_score_normalized: float = Field(..., allow_inf_nan=False)
+-    final_score: float = Field(..., allow_inf_nan=False)
++    vector_score_raw: float
++    keyword_score_raw: float
++    graph_score_raw: float
++    vector_score_normalized: float
++    keyword_score_normalized: float
++    graph_score_normalized: float
++    final_score: float
+     retrieval_sources: list[str] = Field(default_factory=list)
+ 
+ 
+diff --git a/src/config/settings.py b/src/config/settings.py
+index 64d1d8c..07d0a48 100644
+--- a/src/config/settings.py
++++ b/src/config/settings.py
+@@ -238,13 +238,8 @@ class Settings:
+                 raise ConfigurationError(
+                     f"{weight_name} must be a finite non-negative number, got {weight_val!r}."
+                 )
+-        weight_sum = self.vector_weight + self.keyword_weight + self.graph_weight
+-        if weight_sum <= 0.0:
++        if (self.vector_weight + self.keyword_weight + self.graph_weight) <= 0.0:
+             raise ConfigurationError("At least one retrieval channel weight must be positive.")
+-        if not math.isclose(weight_sum, 1.0, rel_tol=0.0, abs_tol=1e-6):
+-            raise ConfigurationError(
+-                f"Retrieval channel weights must sum to 1.0 (±1e-6), got {weight_sum:.6f}."
+-            )
+         if self.entity_cache_ttl_seconds < 0.0:
+             raise ConfigurationError(
+                 f"entity_cache_ttl_seconds must be non-negative, got {self.entity_cache_ttl_seconds}."
+diff --git a/src/retrieval/fusion.py b/src/retrieval/fusion.py
+index 7b1f656..d590bb3 100644
+--- a/src/retrieval/fusion.py
++++ b/src/retrieval/fusion.py
+@@ -21,24 +21,13 @@ logger = logging.getLogger(__name__)
+ 
+ SCORING_CONTRACT_VERSION = "r1.2_bounded_channel_fusion_v1"
+ _VECTOR_EPSILON = 1e-6
+-_WEIGHT_SUM_TOLERANCE = 1e-6
+ _VALID_CHANNELS = frozenset({"vector", "keyword", "graph"})
+-_STRING_PROVENANCE_FIELDS = (
+-    "text",
+-    "document_id",
+-    "source_path",
+-    "source_title",
+-    "source_origin",
+-    "review_status",
+-)
+ 
+ 
+ class ResultFusionEngine:
+     """Validates, transforms, deduplicates, and fuses retrieval channel scores."""
+ 
+     last_invalid_score_count = ThreadLocalField(0)
+-    last_metadata_conflict_count = ThreadLocalField(0)
+-    last_metadata_conflict_chunk_ids = ThreadLocalField(())
+ 
+     def __init__(self, vector_weight: float, keyword_weight: float, graph_weight: float):
+         raw_weights = {
+@@ -59,19 +48,11 @@ class ResultFusionEngine:
+                 )
+             validated[channel] = f_weight
+ 
+-        weight_sum = sum(validated.values())
+-        if weight_sum <= 0.0:
++        if sum(validated.values()) <= 0.0:
+             raise ValueError("At least one retrieval channel weight must be positive.")
+-        if not math.isclose(weight_sum, 1.0, rel_tol=0.0, abs_tol=_WEIGHT_SUM_TOLERANCE):
+-            raise ValueError(
+-                f"Retrieval channel weights must sum to 1.0 (±{_WEIGHT_SUM_TOLERANCE:g}), "
+-                f"got {weight_sum:.6f}."
+-            )
+ 
+         self.weights = validated
+         self.last_invalid_score_count = 0
+-        self.last_metadata_conflict_count = 0
+-        self.last_metadata_conflict_chunk_ids = ()
+ 
+     @staticmethod
+     def _sanitize_score(raw_value: Any, channel: str) -> float | None:
+@@ -122,8 +103,6 @@ class ResultFusionEngine:
+         self,
+         *,
+         invalid_scores_filtered: int | None = None,
+-        metadata_conflicts_quarantined: int | None = None,
+-        conflicting_chunk_ids: tuple[str, ...] | list[str] | None = None,
+     ) -> dict[str, Any]:
+         """Return machine-readable metadata describing R1.2 fusion and score semantics."""
+         filtered = (
+@@ -131,24 +110,12 @@ class ResultFusionEngine:
+             if invalid_scores_filtered is None
+             else int(invalid_scores_filtered)
+         )
+-        conflicts = (
+-            self.last_metadata_conflict_count
+-            if metadata_conflicts_quarantined is None
+-            else int(metadata_conflicts_quarantined)
+-        )
+-        conflict_ids = (
+-            list(self.last_metadata_conflict_chunk_ids)
+-            if conflicting_chunk_ids is None
+-            else [str(cid) for cid in conflicting_chunk_ids]
+-        )
+         return {
+             "scoring_contract_version": SCORING_CONTRACT_VERSION,
+             "score_calibration": "uncalibrated_heuristic_fusion",
+             "is_calibrated_probability": False,
+             "weighting_mode": "fixed_configured_weights_no_redistribution",
+-            "weight_sum_tolerance": _WEIGHT_SUM_TOLERANCE,
+             "weights": dict(self.weights),
+-            "final_score_domain": [0.0, 1.0],
+             "channel_transforms": {
+                 "vector": {
+                     "raw_domain": [0.0, 1.0],
+@@ -171,7 +138,6 @@ class ResultFusionEngine:
+             },
+             "threshold_application": "pre_fusion_raw_score",
+             "within_channel_deduplication": "max_valid_raw_score_per_chunk_id",
+-            "provenance_conflict_policy": "quarantine_conflicting_chunk_id",
+             "tie_breaker": [
+                 "-final_score",
+                 "-vector_score_raw",
+@@ -180,8 +146,6 @@ class ResultFusionEngine:
+                 "chunk_id",
+             ],
+             "invalid_scores_filtered": filtered,
+-            "metadata_conflicts_quarantined": conflicts,
+-            "conflicting_chunk_ids": conflict_ids,
+         }
+ 
+     def _normalize_scores(
+@@ -216,13 +180,10 @@ class ResultFusionEngine:
+     ) -> list[RetrievedChunk]:
+         """Validate, transform, deduplicate, fuse, and deterministically rank chunks."""
+         self.last_invalid_score_count = 0
+-        self.last_metadata_conflict_count = 0
+-        self.last_metadata_conflict_chunk_ids = ()
+         if top_k <= 0:
+             return []
+ 
+         invalid_count = 0
+-        conflicting_ids: set[str] = set()
+ 
+         fused_map: dict[str, dict[str, Any]] = defaultdict(
+             lambda: {
+@@ -234,71 +195,26 @@ class ResultFusionEngine:
+                 "graph_score_normalized": 0.0,
+                 "retrieval_sources": set(),
+                 "entity_ids": set(),
+-                "text": None,
+-                "page_number": None,
+-                "document_id": None,
+-                "source_path": None,
+                 "source_title": None,
+                 "source_origin": None,
+                 "review_status": None,
+-                "_norm_prov": {},
+             }
+         )
+ 
+-        def _check_and_merge_provenance(fm: dict[str, Any], cid: str, r: dict[str, Any]) -> None:
+-            norm_prov: dict[str, str] = fm["_norm_prov"]
+-            for field_name in _STRING_PROVENANCE_FIELDS:
+-                raw_v = r.get(field_name)
+-                if raw_v is None:
+-                    continue
+-                val_norm = raw_v.strip() if isinstance(raw_v, str) else str(raw_v).strip()
+-                if not val_norm:
+-                    continue
+-                prev_norm = norm_prov.get(field_name)
+-                if prev_norm is None:
+-                    norm_prov[field_name] = val_norm
+-                    fm[field_name] = raw_v if isinstance(raw_v, str) else str(raw_v)
+-                elif prev_norm != val_norm:
+-                    conflicting_ids.add(cid)
+-
+-            raw_page = r.get("page_number")
+-            if raw_page is not None:
+-                if isinstance(raw_page, bool):
+-                    conflicting_ids.add(cid)
+-                else:
+-                    try:
+-                        page_val = int(raw_page)
+-                    except (TypeError, ValueError):
+-                        conflicting_ids.add(cid)
+-                    else:
+-                        if fm["page_number"] is None:
+-                            fm["page_number"] = page_val
+-                        elif fm["page_number"] != page_val:
+-                            conflicting_ids.add(cid)
+-
+-            for eid in r.get("entity_ids") or ():
+-                eid_str = str(eid).strip()
+-                if eid_str:
+-                    fm["entity_ids"].add(eid_str)
+-
+         def _merge_results(results_list: list[dict[str, Any]], source: str) -> None:
+             nonlocal invalid_count
+-            best_in_channel: dict[str, tuple[float, float]] = {}
++            best_in_channel: dict[str, tuple[float, float, dict[str, Any]]] = {}
+ 
+             for r in results_list:
+                 if not isinstance(r, dict):
+                     invalid_count += 1
+                     continue
+                 cid_raw = r.get("chunk_id")
+-                if not isinstance(cid_raw, str) or not cid_raw.strip():
++                if not cid_raw:
+                     invalid_count += 1
+-                    logger.warning(
+-                        "Skipping %s candidate with missing or invalid 'chunk_id': %r.",
+-                        source,
+-                        cid_raw,
+-                    )
++                    logger.warning("Skipping %s candidate missing 'chunk_id'.", source)
+                     continue
+-                cid = cid_raw.strip()
++                cid = str(cid_raw)
+ 
+                 valid_raw = self._sanitize_score(r.get("raw_score"), source)
+                 if valid_raw is None:
+@@ -313,18 +229,29 @@ class ResultFusionEngine:
+ 
+                 transformed = self._transform_score(valid_raw, source)
+ 
++                # Deterministic metadata accumulation across duplicate records without double-counting scores
+                 fm = fused_map[cid]
+-                _check_and_merge_provenance(fm, cid, r)
++                for eid in r.get("entity_ids") or ():
++                    fm["entity_ids"].add(str(eid))
++                if not fm["source_title"] and r.get("source_title"):
++                    fm["source_title"] = r.get("source_title")
++                if not fm["source_origin"] and r.get("source_origin"):
++                    fm["source_origin"] = r.get("source_origin")
++                if not fm["review_status"] and r.get("review_status"):
++                    fm["review_status"] = r.get("review_status")
+ 
+                 prev = best_in_channel.get(cid)
+                 if prev is None or valid_raw > prev[0]:
+-                    best_in_channel[cid] = (valid_raw, transformed)
++                    best_in_channel[cid] = (valid_raw, transformed, r)
+ 
+             for cid in sorted(best_in_channel.keys()):
+-                if cid in conflicting_ids:
+-                    continue
+-                best_raw, best_norm = best_in_channel[cid]
++                best_raw, best_norm, r = best_in_channel[cid]
+                 fm = fused_map[cid]
++                if "text" not in fm:
++                    fm["text"] = str(r.get("text") or "")
++                    fm["page_number"] = int(r.get("page_number") or 0)
++                    fm["document_id"] = str(r.get("document_id") or "")
++                    fm["source_path"] = str(r.get("source_path") or "")
+                 fm[f"{source}_score_raw"] = best_raw
+                 fm[f"{source}_score_normalized"] = best_norm
+                 fm["retrieval_sources"].add(source)
+@@ -334,34 +261,24 @@ class ResultFusionEngine:
+         _merge_results(graph_results, "graph")
+ 
+         self.last_invalid_score_count = invalid_count
+-        sorted_conflicts = tuple(sorted(conflicting_ids))
+-        self.last_metadata_conflict_count = len(sorted_conflicts)
+-        self.last_metadata_conflict_chunk_ids = sorted_conflicts
+-        if sorted_conflicts:
+-            logger.warning(
+-                "Quarantined %d candidate(s) with conflicting provenance metadata: %s",
+-                len(sorted_conflicts),
+-                ", ".join(sorted_conflicts[:10]),
+-            )
+ 
+         final_chunks: list[RetrievedChunk] = []
+         for cid, fm in fused_map.items():
+-            if cid in conflicting_ids or not fm["retrieval_sources"]:
++            if "text" not in fm:
+                 continue
+             final_score = (
+                 (fm["vector_score_normalized"] * self.weights["vector"])
+                 + (fm["keyword_score_normalized"] * self.weights["keyword"])
+                 + (fm["graph_score_normalized"] * self.weights["graph"])
+             )
+-            final_score = min(1.0, max(0.0, final_score))
+ 
+             final_chunks.append(
+                 RetrievedChunk(
+                     chunk_id=cid,
+-                    text=fm["text"] or "",
+-                    page_number=int(fm["page_number"] if fm["page_number"] is not None else 0),
+-                    document_id=fm["document_id"] or "",
+-                    source_path=fm["source_path"] or "",
++                    text=fm["text"],
++                    page_number=fm["page_number"],
++                    document_id=fm["document_id"],
++                    source_path=fm["source_path"],
+                     vector_score_raw=fm["vector_score_raw"],
+                     keyword_score_raw=fm["keyword_score_raw"],
+                     graph_score_raw=fm["graph_score_raw"],
+diff --git a/src/retrieval/graph_retriever.py b/src/retrieval/graph_retriever.py
+index 7f55974..58163fb 100644
+--- a/src/retrieval/graph_retriever.py
++++ b/src/retrieval/graph_retriever.py
+@@ -8,7 +8,6 @@ ranking over bounded 1..2-hop traversals while capping candidate node/edge volum
+ from __future__ import annotations
+ 
+ import logging
+-import math
+ from typing import Any
+ 
+ from src.knowledge_graph.connection import Neo4jConnection
+@@ -23,7 +22,6 @@ class GraphRetriever:
+     """Retrieves and scores chunks using bounded graph traversal from query entities."""
+ 
+     last_error = ThreadLocalField(None)
+-    last_invalid_score_count = ThreadLocalField(0)
+ 
+     def __init__(
+         self,
+@@ -40,7 +38,6 @@ class GraphRetriever:
+         self._max_hops = max_hops
+         self._max_nodes = max_nodes
+         self.last_error = None
+-        self.last_invalid_score_count = 0
+ 
+     def retrieve(
+         self,
+@@ -53,7 +50,6 @@ class GraphRetriever:
+         and query coverage rather than assigning an identical score to all hits.
+         """
+         self.last_error = None
+-        self.last_invalid_score_count = 0
+         if not query.entities:
+             logger.debug("No entities resolved in query. Skipping graph retrieval.")
+             return []
+@@ -148,47 +144,11 @@ class GraphRetriever:
+             return []
+ 
+         results: list[dict[str, Any]] = []
+-        invalid_count = 0
+         total_query_entities = max(1, len(entity_names))
+         for r in records:
+-            hits_raw = r.get("distinct_entity_hits")
+-            spec_raw = r.get("specificity_score")
+-            hits_val = 0.0 if hits_raw is None else hits_raw
+-            spec_val = 0.0 if spec_raw is None else spec_raw
+-            if (
+-                isinstance(hits_val, bool)
+-                or not isinstance(hits_val, (int, float))
+-                or isinstance(spec_val, bool)
+-                or not isinstance(spec_val, (int, float))
+-            ):
+-                invalid_count += 1
+-                logger.warning(
+-                    "Ignoring non-numeric graph score components (hits=%r, specificity=%r).",
+-                    hits_raw,
+-                    spec_raw,
+-                )
+-                continue
+-            hits_f = float(hits_val)
+-            spec_f = float(spec_val)
+-            if (
+-                not math.isfinite(hits_f)
+-                or not math.isfinite(spec_f)
+-                or hits_f < 0.0
+-                or spec_f < 0.0
+-            ):
+-                invalid_count += 1
+-                logger.warning(
+-                    "Ignoring invalid graph score components (hits=%r, specificity=%r).",
+-                    hits_raw,
+-                    spec_raw,
+-                )
+-                continue
+-            coverage = hits_f / total_query_entities
+-            raw_score = round(coverage + spec_f, 6)
+-            if not math.isfinite(raw_score) or raw_score < 0.0:
+-                invalid_count += 1
+-                logger.warning("Ignoring non-finite computed graph score %r.", raw_score)
+-                continue
++            coverage = float(r.get("distinct_entity_hits") or 0) / total_query_entities
++            specificity = float(r.get("specificity_score") or 0.0)
++            raw_score = round(coverage + specificity, 6)
+             results.append(
+                 {
+                     "chunk_id": r["chunk_id"],
+@@ -204,6 +164,5 @@ class GraphRetriever:
+                 }
+             )
+ 
+-        self.last_invalid_score_count = invalid_count
+         logger.debug("Graph retrieval returned %d results", len(results))
+         return results
+diff --git a/src/retrieval/keyword_retriever.py b/src/retrieval/keyword_retriever.py
+index 1a1a045..190e1d2 100644
+--- a/src/retrieval/keyword_retriever.py
++++ b/src/retrieval/keyword_retriever.py
+@@ -21,7 +21,6 @@ class KeywordRetriever:
+ 
+     last_error = ThreadLocalField(None)
+     last_filtered_out_count = ThreadLocalField(0)
+-    last_invalid_score_count = ThreadLocalField(0)
+ 
+     def __init__(
+         self,
+@@ -33,7 +32,6 @@ class KeywordRetriever:
+         self.min_score = float(min_score)
+         self.last_error = None
+         self.last_filtered_out_count = 0
+-        self.last_invalid_score_count = 0
+ 
+     def retrieve(
+         self,
+@@ -45,7 +43,6 @@ class KeywordRetriever:
+         """Query the full-text index using extracted keywords with pre-fusion filtering."""
+         self.last_error = None
+         self.last_filtered_out_count = 0
+-        self.last_invalid_score_count = 0
+ 
+         if not query.keywords:
+             search_term = query.normalized_query
+@@ -85,21 +82,14 @@ class KeywordRetriever:
+ 
+         results: list[dict[str, Any]] = []
+         filtered_out = 0
+-        invalid_count = 0
+         for r in records:
+             raw_val = r.get("score")
+             if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                 filtered_out += 1
+-                invalid_count += 1
+                 logger.warning("Ignoring non-numeric keyword score %r.", raw_val)
+                 continue
+             raw_score = float(raw_val)
+-            if not math.isfinite(raw_score) or raw_score < 0.0:
+-                filtered_out += 1
+-                invalid_count += 1
+-                logger.warning("Ignoring invalid keyword score %r.", raw_score)
+-                continue
+-            if raw_score < threshold:
++            if not math.isfinite(raw_score) or raw_score < 0.0 or raw_score < threshold:
+                 filtered_out += 1
+                 continue
+             results.append(
+@@ -116,7 +106,6 @@ class KeywordRetriever:
+             )
+ 
+         self.last_filtered_out_count = filtered_out
+-        self.last_invalid_score_count = invalid_count
+         logger.debug(
+             "Keyword retrieval returned %d results (filtered %d below threshold=%.3f)",
+             len(results),
+diff --git a/src/retrieval/pipeline.py b/src/retrieval/pipeline.py
+index 6bc1c9c..a775406 100644
+--- a/src/retrieval/pipeline.py
++++ b/src/retrieval/pipeline.py
+@@ -133,11 +133,7 @@ class RetrievalPipeline:
+                 retrieval_status=cov.recommended_retrieval_status,
+                 warnings=("Empty or whitespace-only query rejected cleanly.",),
+                 limitations=("No retrieval executed for blank query.", *cov.epistemic_limitations),
+-                scoring_metadata=self._fusion.describe_scoring_contract(
+-                    invalid_scores_filtered=0,
+-                    metadata_conflicts_quarantined=0,
+-                    conflicting_chunk_ids=(),
+-                ),
++                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses={"query_analyzer": "empty_query"},
+@@ -162,9 +158,6 @@ class RetrievalPipeline:
+ 
+         # 2. Independent Threshold-Filtered Retrievals (sequential over shared warm TLS pool)
+         candidate_k = top_k * 2
+-        self._vector_retriever.last_invalid_score_count = 0
+-        self._keyword_retriever.last_invalid_score_count = 0
+-        self._graph_retriever.last_invalid_score_count = 0
+ 
+         t_vec = time.perf_counter()
+         vector_results = self._vector_retriever.retrieve(
+@@ -228,11 +221,7 @@ class RetrievalPipeline:
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=("Database queries failed across active retrievers.",),
+                 limitations=("Neo4j database unavailable during retrieval.", *cov.epistemic_limitations),
+-                scoring_metadata=self._fusion.describe_scoring_contract(
+-                    invalid_scores_filtered=0,
+-                    metadata_conflicts_quarantined=0,
+-                    conflicting_chunk_ids=(),
+-                ),
++                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+@@ -252,34 +241,13 @@ class RetrievalPipeline:
+             top_k=top_k,
+         )
+         latencies_ms["fusion_ms"] = round((time.perf_counter() - t_fus) * 1000.0, 2)
+-        retriever_invalid_count = (
+-            int(getattr(self._vector_retriever, "last_invalid_score_count", 0))
+-            + int(getattr(self._keyword_retriever, "last_invalid_score_count", 0))
+-            + int(getattr(self._graph_retriever, "last_invalid_score_count", 0))
+-        )
+-        invalid_scores_filtered = retriever_invalid_count + int(self._fusion.last_invalid_score_count)
+-        metadata_conflicts = int(self._fusion.last_metadata_conflict_count)
+-        conflict_ids = tuple(self._fusion.last_metadata_conflict_chunk_ids)
++        invalid_scores_filtered = self._fusion.last_invalid_score_count
+         if invalid_scores_filtered > 0:
+-            inv_warn = (
+-                f"Ignored {invalid_scores_filtered} invalid or out-of-domain retrieval "
+-                "score(s) during retrieval/fusion."
+-            )
+-            if inv_warn not in warnings:
+-                warnings.append(inv_warn)
+-        if metadata_conflicts > 0:
+-            preview_ids = ", ".join(conflict_ids[:5])
+-            suffix = ", ..." if len(conflict_ids) > 5 else ""
+-            conf_warn = (
+-                f"Quarantined {metadata_conflicts} candidate(s) with conflicting "
+-                f"provenance metadata for identical chunk_id ({preview_ids}{suffix})."
++            warnings.append(
++                f"Ignored {invalid_scores_filtered} invalid or out-of-domain retrieval score(s) during fusion."
+             )
+-            if conf_warn not in warnings:
+-                warnings.append(conf_warn)
+         scoring_metadata = self._fusion.describe_scoring_contract(
+-            invalid_scores_filtered=invalid_scores_filtered,
+-            metadata_conflicts_quarantined=metadata_conflicts,
+-            conflicting_chunk_ids=conflict_ids,
++            invalid_scores_filtered=invalid_scores_filtered
+         )
+ 
+         eff_vec_threshold = (
+diff --git a/src/retrieval/vector_retriever.py b/src/retrieval/vector_retriever.py
+index aef9381..4f99d3b 100644
+--- a/src/retrieval/vector_retriever.py
++++ b/src/retrieval/vector_retriever.py
+@@ -19,7 +19,6 @@ from src.models.retrieval import QueryAnalysis
+ from ._thread_state import ThreadLocalField
+ 
+ logger = logging.getLogger(__name__)
+-_VECTOR_EPSILON = 1e-6
+ 
+ 
+ class VectorRetriever:
+@@ -27,7 +26,6 @@ class VectorRetriever:
+ 
+     last_error = ThreadLocalField(None)
+     last_filtered_out_count = ThreadLocalField(0)
+-    last_invalid_score_count = ThreadLocalField(0)
+ 
+     def __init__(
+         self,
+@@ -41,7 +39,6 @@ class VectorRetriever:
+         self.min_score = float(min_score)
+         self.last_error = None
+         self.last_filtered_out_count = 0
+-        self.last_invalid_score_count = 0
+ 
+     def retrieve(
+         self,
+@@ -55,7 +52,6 @@ class VectorRetriever:
+         """
+         self.last_error = None
+         self.last_filtered_out_count = 0
+-        self.last_invalid_score_count = 0
+ 
+         if not query.original_query or not query.original_query.strip():
+             return []
+@@ -96,26 +92,14 @@ class VectorRetriever:
+ 
+         results: list[dict[str, Any]] = []
+         filtered_out = 0
+-        invalid_count = 0
+         for r in records:
+             raw_val = r.get("score")
+             if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+                 filtered_out += 1
+-                invalid_count += 1
+                 logger.warning("Ignoring non-numeric vector score %r.", raw_val)
+                 continue
+             raw_score = float(raw_val)
+-            if (
+-                not math.isfinite(raw_score)
+-                or raw_score < -_VECTOR_EPSILON
+-                or raw_score > 1.0 + _VECTOR_EPSILON
+-            ):
+-                filtered_out += 1
+-                invalid_count += 1
+-                logger.warning("Ignoring invalid or out-of-domain vector score %r.", raw_score)
+-                continue
+-            clamped_score = min(1.0, max(0.0, raw_score))
+-            if clamped_score < threshold:
++            if not math.isfinite(raw_score) or raw_score < threshold:
+                 filtered_out += 1
+                 continue
+             results.append(
+@@ -127,12 +111,11 @@ class VectorRetriever:
+                     "source_path": r["source_path"],
+                     "source_title": r.get("source_title"),
+                     "source_origin": r.get("source_origin"),
+-                    "raw_score": clamped_score,
++                    "raw_score": raw_score,
+                 }
+             )
+ 
+         self.last_filtered_out_count = filtered_out
+-        self.last_invalid_score_count = invalid_count
+         logger.debug(
+             "Vector retrieval returned %d results (filtered %d below threshold=%.3f)",
+             len(results),

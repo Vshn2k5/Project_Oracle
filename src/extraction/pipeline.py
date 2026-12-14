@@ -16,7 +16,16 @@ import logging
 import re
 from typing import Any, Callable
 
+from src.extraction.cache import (
+    EXTRACTION_PROMPT_VERSION,
+    ExtractionCacheIdentity,
+    PersistentExtractionCache,
+)
 from src.extraction.llm import LLMFailureCategory, LLMProvider, LLMProviderError
+from src.knowledge_graph.canonical import (
+    CanonicalEntityResolver,
+    compute_canonical_claim_identity,
+)
 from src.extraction.ontology import (
     CompletenessStatus,
     EvidenceMatchType,
@@ -26,9 +35,11 @@ from src.extraction.ontology import (
     QuarantinedRecord,
     SourceRelevanceAssessment,
     assess_source_relevance,
+    assess_watercourse_classification,
     check_entity_ontology_compatibility,
     check_relationship_evidence_alignment,
     check_relationship_ontology_compatibility,
+    classify_hazard_vs_event,
     match_evidence_quote,
 )
 from src.extraction.prompts import (
@@ -181,6 +192,10 @@ class ExtractionPipeline:
         enable_segmentation_fallback: bool = True,
         max_segment_chars: int = 700,
         enable_conditional_recovery: bool = True,
+        extraction_cache: PersistentExtractionCache | None = None,
+        canonical_resolver: CanonicalEntityResolver | None = None,
+        use_canonical_claims: bool = False,
+        prompt_version: str = EXTRACTION_PROMPT_VERSION,
     ) -> None:
         self._llm = llm_provider
         self._messages_builder = messages_builder or build_flood_extraction_messages
@@ -189,6 +204,10 @@ class ExtractionPipeline:
         self.enable_segmentation_fallback = enable_segmentation_fallback
         self.max_segment_chars = max_segment_chars
         self.enable_conditional_recovery = enable_conditional_recovery
+        self._extraction_cache = extraction_cache
+        self._canonical_resolver = canonical_resolver
+        self._use_canonical_claims = bool(use_canonical_claims)
+        self._prompt_version = prompt_version
 
         self.last_raw_extraction: DocumentExtractionSchema | None = None
         self.last_validation_report: ExtractionValidationReport | None = None
@@ -587,40 +606,98 @@ class ExtractionPipeline:
 
         return primary_extraction, telemetry
 
+    def _build_cache_identity(self, chunk: DocumentChunk) -> ExtractionCacheIdentity:
+        model_name = str(
+            getattr(self._llm, "model_name", None)
+            or getattr(self._llm, "_model_name", None)
+            or type(self._llm).__name__
+        )
+        model_rev = str(getattr(self._llm, "model_revision", "unspecified") or "unspecified")
+        config_dict: dict[str, Any] = {
+            "enforce_quality_gate": self.enforce_quality_gate,
+            "reject_on_review_required": self.reject_on_review_required,
+            "enable_segmentation_fallback": self.enable_segmentation_fallback,
+            "max_segment_chars": self.max_segment_chars,
+            "enable_conditional_recovery": self.enable_conditional_recovery,
+        }
+        fp_fn = getattr(self._llm, "cache_fingerprint_dict", None)
+        if callable(fp_fn):
+            config_dict["provider_fingerprint"] = fp_fn()
+        return ExtractionCacheIdentity.from_components(
+            chunk_text=chunk.text,
+            provider_name=type(self._llm).__name__,
+            model_name=model_name,
+            model_revision=model_rev,
+            prompt_version=self._prompt_version,
+            config_dict=config_dict,
+            is_fixture_provider=bool(getattr(self._llm, "is_deterministic_fixture_provider", False)),
+        )
+
     def extract_from_chunk(
         self,
         chunk: DocumentChunk,
         *,
         raise_on_error: bool = False,
+        jurisdiction: str | None = None,
+        effective_date: str | None = None,
+        financial_period: str | None = None,
+        source_authority: str | None = None,
+        conditions: str | None = None,
     ) -> dict[str, list[Any]]:
         """
         Process a single chunk through primary extraction, optional single-shot
         conditional recovery, ontology + semantic-alignment validation, and the
-        completeness-aware Knowledge Quality Gate.
+        completeness-aware Knowledge Quality Gate, with optional persistent caching.
         """
         relevance = assess_source_relevance(chunk.text)
-        try:
-            primary_extraction, p_calls, p_lat, p_pt, p_ct, p_tt = (
-                self._invoke_with_optional_segmentation(chunk.text)
-            )
-        except LLMProviderError as exc:
-            logger.warning("Extraction failed for chunk %s: %s", chunk.chunk_id, exc)
-            self.last_execution_telemetry = {
-                "total_llm_calls": self._extract_provider_call_stats()[0],
-                "recovery_attempted": False,
-                "status": "FAILED",
-                "failure_category": exc.category,
-            }
-            if raise_on_error:
-                raise
-            return {"entities": [], "relationships": [], "claims": [], "evidence": []}
+        cache_identity: ExtractionCacheIdentity | None = None
+        cache_hit = False
+        if self._extraction_cache is not None:
+            cache_identity = self._build_cache_identity(chunk)
+            cached_entry = self._extraction_cache.get(cache_identity)
+            if cached_entry is not None:
+                cache_hit = True
+                raw_extraction = cached_entry.raw_extraction
+                p_calls = 0
+                rec_telemetry = {
+                    "recovery_calls": 0,
+                    "recovery_attempted": False,
+                    "recovery_reason": None,
+                    "recovery_succeeded": False,
+                    "recovery_latency_seconds": 0.0,
+                    "recovery_prompt_tokens": 0,
+                    "recovery_completion_tokens": 0,
+                    "recovery_total_tokens": 0,
+                }
+                p_lat = 0.0
+                p_pt = 0
+                p_ct = 0
+                p_tt = 0
 
-        # Conditional bounded single-shot recovery (only if suspiciously empty or missing factual claims)
-        raw_extraction, rec_telemetry = self._run_conditional_recovery(
-            chunk_text=chunk.text,
-            primary_extraction=primary_extraction,
-            relevance=relevance,
-        )
+        if not cache_hit:
+            try:
+                primary_extraction, p_calls, p_lat, p_pt, p_ct, p_tt = (
+                    self._invoke_with_optional_segmentation(chunk.text)
+                )
+            except LLMProviderError as exc:
+                logger.warning("Extraction failed for chunk %s: %s", chunk.chunk_id, exc)
+                self.last_execution_telemetry = {
+                    "total_llm_calls": self._extract_provider_call_stats()[0],
+                    "recovery_attempted": False,
+                    "cache_hit": False,
+                    "status": "FAILED",
+                    "failure_category": exc.category,
+                }
+                if raise_on_error:
+                    raise
+                return {"entities": [], "relationships": [], "claims": [], "evidence": []}
+
+            # Conditional bounded single-shot recovery (only if suspiciously empty or missing factual claims)
+            raw_extraction, rec_telemetry = self._run_conditional_recovery(
+                chunk_text=chunk.text,
+                primary_extraction=primary_extraction,
+                relevance=relevance,
+            )
 
         self.last_execution_telemetry = {
             "primary_llm_calls": p_calls,
@@ -633,7 +710,8 @@ class ExtractionPipeline:
             "total_prompt_tokens": p_pt + rec_telemetry["recovery_prompt_tokens"],
             "total_completion_tokens": p_ct + rec_telemetry["recovery_completion_tokens"],
             "total_tokens": p_tt + rec_telemetry["recovery_total_tokens"],
-            "segmentation_used": self.last_segmentation_info.get("used", False),
+            "segmentation_used": False if cache_hit else self.last_segmentation_info.get("used", False),
+            "cache_hit": cache_hit,
         }
 
         self.last_raw_extraction = raw_extraction
@@ -661,10 +739,15 @@ class ExtractionPipeline:
         entity_map: dict[str, str] = {}
         entity_type_map: dict[str, str] = {}
         rejected_entity_count = 0
+        ambiguous_review_records = 0
 
         for raw_ent in raw_extraction.entities:
             ent_reasons = (
-                check_entity_ontology_compatibility(raw_ent.name, raw_ent.entity_type)
+                check_entity_ontology_compatibility(
+                    raw_ent.name,
+                    raw_ent.entity_type,
+                    source_text=chunk.text,
+                )
                 if self.enforce_quality_gate
                 else ([] if raw_ent.name.strip() else ["EMPTY_ENTITY_NAME"])
             )
@@ -691,11 +774,58 @@ class ExtractionPipeline:
                 )
                 continue
 
+            # Ambiguous watercourse or year-qualified hazard/event requires human/domain review
+            # before it can enter definitive Neo4j domain persistence.
+            if self.enforce_quality_gate and raw_ent.entity_type == "Infrastructure":
+                wc = assess_watercourse_classification(raw_ent.name, source_text=chunk.text)
+                if wc.classification == "ambiguous_watercourse" and wc.requires_review:
+                    msg = f"AMBIGUOUS_WATERCOURSE_CLASSIFICATION: {wc.reason}"
+                    warnings.append(msg)
+                    ambiguous_review_records += 1
+                    quarantined.append(
+                        QuarantinedRecord(
+                            record_kind="entity",
+                            summary=f"{raw_ent.name!r} ({raw_ent.entity_type}) [review_required]",
+                            reasons=(msg,),
+                            raw_record=raw_ent.model_dump(),
+                        )
+                    )
+                    continue
+            elif self.enforce_quality_gate and raw_ent.entity_type == "Risk":
+                ev_cls = classify_hazard_vs_event(raw_ent.name, source_text=chunk.text)
+                if ev_cls.classification == "uncertain_hazard_or_event" and ev_cls.requires_review:
+                    msg = f"UNCERTAIN_HAZARD_OR_EVENT_CLASSIFICATION: {ev_cls.reason}"
+                    warnings.append(msg)
+                    ambiguous_review_records += 1
+                    quarantined.append(
+                        QuarantinedRecord(
+                            record_kind="entity",
+                            summary=f"{raw_ent.name!r} ({raw_ent.entity_type}) [review_required]",
+                            reasons=(msg,),
+                            raw_record=raw_ent.model_dump(),
+                        )
+                    )
+                    continue
+
             normalized_name = self._normalize_entity_name(raw_ent.name)
-            entity_id = self._generate_id(
-                prefix="ENT",
-                content=f"{raw_ent.entity_type}:{normalized_name}",
-            )
+            if self._canonical_resolver is not None or jurisdiction is not None:
+                resolver = self._canonical_resolver or CanonicalEntityResolver()
+                decision = resolver.resolve(
+                    label=raw_ent.entity_type,
+                    raw_name=normalized_name,
+                    jurisdiction=jurisdiction,
+                    admin_identifier=raw_ent.properties.get("admin_id") or raw_ent.properties.get("code"),
+                )
+                entity_id = decision.entity_id
+                canonical_name = decision.canonical_name
+                if decision.resolution_status == "review_required":
+                    warnings.extend(decision.ambiguity_reasons)
+            else:
+                entity_id = self._generate_id(
+                    prefix="ENT",
+                    content=f"{raw_ent.entity_type}:{normalized_name}",
+                )
+                canonical_name = normalized_name
             if normalized_name not in entity_map:
                 entity_map[normalized_name] = entity_id
                 entity_type_map[normalized_name] = raw_ent.entity_type
@@ -708,7 +838,7 @@ class ExtractionPipeline:
                     Entity(
                         entity_id=entity_id,
                         label=raw_ent.entity_type,
-                        name=normalized_name,
+                        name=canonical_name,
                         entity_type=raw_ent.properties.get("type", "generic"),
                         description=description,
                         source_chunk_id=chunk.chunk_id,
@@ -847,7 +977,25 @@ class ExtractionPipeline:
                 )
                 continue
 
-            claim_id = self._generate_id("CLM", raw_claim.claim_text)
+            if (
+                self._use_canonical_claims
+                or jurisdiction is not None
+                or effective_date is not None
+                or financial_period is not None
+                or source_authority is not None
+                or conditions is not None
+            ):
+                claim_id = compute_canonical_claim_identity(
+                    statement=raw_claim.claim_text,
+                    subject_entity_id=entity_map[norm_subject],
+                    jurisdiction=jurisdiction,
+                    effective_date=effective_date,
+                    financial_period=financial_period,
+                    source_authority=source_authority,
+                    conditions=conditions,
+                ).claim_id
+            else:
+                claim_id = self._generate_id("CLM", raw_claim.claim_text)
             claims.append(
                 Claim(
                     claim_id=claim_id,
@@ -891,7 +1039,7 @@ class ExtractionPipeline:
                     f"ENTITY_CLASSIFICATION_COLLAPSE: {rejected_entity_count}/{raw_ent_total} entities "
                     "failed ontology validation (>50% threshold); rejecting entire chunk."
                 )
-            elif (raw_ent_total > 0 or raw_rel_total > 0) and not entities and not claims:
+            elif (raw_ent_total > 0 or raw_rel_total > 0) and not entities and not claims and ambiguous_review_records == 0:
                 catastrophic_collapse = True
                 chunk_violations.append(
                     "NO_VALID_RECORDS_SURVIVED: All extracted records failed quality-gate checks."
@@ -903,7 +1051,7 @@ class ExtractionPipeline:
             entities, relationships, claims, evidence = [], [], [], []
             rel_spans = []
             safe_for_persistence = False
-        elif not entities and not relationships and not claims:
+        elif not entities and not relationships and not claims and not quarantined:
             if self.enforce_quality_gate and relevance.is_likely_domain_relevant:
                 gate_status = QualityGateStatus.REVIEW_REQUIRED
                 completeness = CompletenessStatus.SUSPICIOUS_EMPTY
@@ -977,6 +1125,17 @@ class ExtractionPipeline:
                 and len(claims) == len(evidence)
             ),
         )
+
+        if self._extraction_cache is not None and cache_identity is not None and not cache_hit:
+            self._extraction_cache.put(
+                cache_identity,
+                raw_extraction=raw_extraction,
+                quality_gate_status=gate_status.value,
+                completeness_status=completeness.value,
+                safe_for_persistence=safe_for_persistence,
+                telemetry=self.last_execution_telemetry,
+                warnings=tuple(warnings),
+            )
 
         return {
             "entities": entities,

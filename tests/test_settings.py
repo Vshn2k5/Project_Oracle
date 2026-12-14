@@ -61,6 +61,21 @@ class TestSettingsFromEnvironment:
         monkeypatch.delenv("NEO4J_USERNAME", raising=False)
         monkeypatch.delenv("NEO4J_PASSWORD", raising=False)
         monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+        monkeypatch.delenv("NEO4J_CONNECTION_TIMEOUT_SECONDS", raising=False)
+        monkeypatch.delenv("NEO4J_CONNECTION_ACQUISITION_TIMEOUT_SECONDS", raising=False)
+        monkeypatch.delenv("NEO4J_MAX_CONNECTION_POOL_SIZE", raising=False)
+        monkeypatch.delenv("NEO4J_MAX_CONNECTION_LIFETIME_SECONDS", raising=False)
+        monkeypatch.delenv("NEO4J_CONNECT_RETRIES", raising=False)
+        monkeypatch.delenv("NEO4J_RETRY_BACKOFF_SECONDS", raising=False)
+        monkeypatch.delenv("EXTRACTION_MODE", raising=False)
+        monkeypatch.delenv("FIXTURE_SEED_PATH", raising=False)
+        monkeypatch.delenv("VECTOR_SCORE_THRESHOLD", raising=False)
+        monkeypatch.delenv("KEYWORD_SCORE_THRESHOLD", raising=False)
+        monkeypatch.delenv("ENTITY_CACHE_TTL_SECONDS", raising=False)
+        monkeypatch.delenv("GRAPH_MAX_HOPS", raising=False)
+        monkeypatch.delenv("GRAPH_MAX_NODES", raising=False)
+        monkeypatch.delenv("API_PORT", raising=False)
+        monkeypatch.delenv("API_CORS_ORIGINS", raising=False)
         monkeypatch.delenv("LLM_PROVIDER", raising=False)
         monkeypatch.delenv("LLM_MODEL", raising=False)
         monkeypatch.delenv("LLM_API_KEY", raising=False)
@@ -113,6 +128,13 @@ class TestSettingsFromEnvironment:
         monkeypatch.setenv("NEO4J_USERNAME", "neo4j")
         monkeypatch.setenv("NEO4J_PASSWORD", "pass")
         monkeypatch.delenv("NEO4J_DATABASE", raising=False)
+        monkeypatch.delenv("VECTOR_SCORE_THRESHOLD", raising=False)
+        monkeypatch.delenv("KEYWORD_SCORE_THRESHOLD", raising=False)
+        monkeypatch.delenv("ENTITY_CACHE_TTL_SECONDS", raising=False)
+        monkeypatch.delenv("GRAPH_MAX_HOPS", raising=False)
+        monkeypatch.delenv("GRAPH_MAX_NODES", raising=False)
+        monkeypatch.delenv("API_PORT", raising=False)
+        monkeypatch.delenv("API_CORS_ORIGINS", raising=False)
         monkeypatch.delenv("LLM_PROVIDER", raising=False)
         monkeypatch.delenv("LLM_MODEL", raising=False)
         monkeypatch.delenv("LLM_API_KEY", raising=False)
@@ -168,3 +190,42 @@ class TestSettingsFromEnvironment:
 
         with pytest.raises(ConfigurationError, match="llm_max_retries"):
             Settings.from_environment()
+
+    def test_fixture_provider_blocked_in_live_mode(self) -> None:
+        with pytest.raises(ConfigurationError, match="extraction_mode='fixture_replay'"):
+            Settings(
+                neo4j_uri="neo4j://127.0.0.1:7687",
+                neo4j_username="neo4j",
+                neo4j_password="secret",
+                extraction_mode="live",
+                llm_provider="fixture_replay",
+            )
+
+    def test_fixture_mode_requires_seed_path(self) -> None:
+        with pytest.raises(ConfigurationError, match="fixture_seed_path"):
+            Settings(
+                neo4j_uri="neo4j://127.0.0.1:7687",
+                neo4j_username="neo4j",
+                neo4j_password="secret",
+                extraction_mode="fixture_replay",
+                llm_provider="fixture_replay",
+                fixture_seed_path=None,
+            )
+
+    def test_invalid_extraction_mode_rejected(self) -> None:
+        with pytest.raises(ConfigurationError, match="extraction_mode"):
+            Settings(
+                neo4j_uri="neo4j://127.0.0.1:7687",
+                neo4j_username="neo4j",
+                neo4j_password="secret",
+                extraction_mode="magic",
+            )
+
+    def test_empty_neo4j_database_rejected(self) -> None:
+        with pytest.raises(ConfigurationError, match="neo4j_database"):
+            Settings(
+                neo4j_uri="neo4j://127.0.0.1:7687",
+                neo4j_username="neo4j",
+                neo4j_password="secret",
+                neo4j_database="   ",
+            )

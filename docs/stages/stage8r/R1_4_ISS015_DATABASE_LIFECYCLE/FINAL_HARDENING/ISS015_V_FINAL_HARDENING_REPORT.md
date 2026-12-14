@@ -1,0 +1,34 @@
+# PROJECT ORACLE — R1.4-V FINAL HARDENING & ACCEPTANCE REPORT
+
+- **Rectification Stage:** R1.4-V (`ISS-015` Final Hardening)
+- **Workspace:** `D:\Project_new\Project` (Branch `main`, HEAD `2cf8ebe187634cade2614a403815c6330c2f9ee6`)
+- **Final Acceptance Classification (`ISS-015`):** **CLOSED — VERIFIED** (within verified local/offline + live read-only AuraDB `d6cee752` operational scope; separate cold embedding weight load tracked independently under `ISS-014`)
+- **R2.1 Readiness:** **READY FOR R2.1** (all material database lifecycle, single-flight recovery, consumer proxy binding, error classification, resolver freshness, and acceptance/traceability blockers resolved cleanly)
+
+---
+
+## 1. Explicit Outcomes for DBL-R01 through DBL-R10
+
+| Item | Classification | Outcome Summary |
+|---|---|---|
+| **DBL-R01** | **Confirmed Defect — Corrected** | Reproduced stale Connection A failure degrading active Connection B while leaving B open. Hardened `DatabaseLifecycleManager` with `_connection_epoch` + `expected_epoch`/`expected_generation`/`failed_connection` fencing in `mark_degraded()`, returning `False` on stale/superseded/closed calls without mutating healthy state or overwriting diagnostics. Verified across recovery, shutdown, and barrier-synchronized overlapping threads. |
+| **DBL-R02** | **Confirmed Defect — Corrected** | Reproduced `build_app_state()` passing raw `Neo4jConnection` on healthy startup and using fragile `type(db_manager).get_connection` detection on failure. Unified `src/api/lifespan.py` to always bind `db_manager.get_managed_connection()` cleanly for all long-lived consumers (`repository`, `graph_read_service`, `entity_resolver`, `retrieval_pipeline`). Verified original object IDs recover seamlessly onto replacement Connection B after runtime disconnect. |
+| **DBL-R03** | **Confirmed Defect — Corrected** | Reproduced 8 sequential `health()` calls spawning 8 probe drivers inside cooldown. Replaced blocking `_lock`-held probing with `threading.Condition(self._lock)` single-flight coalescing (`_probe_in_flight`), cooldown degraded-result reuse (`_cached_degraded_status_locked`), network I/O outside lock, and explicit `GET /api/v1/ready?force=true` support (`recover(force=True)`). Verified 0 probes in cooldown, `1` shared probe across 8 concurrent threads (`max_overlapping=1`), and `4.74 ms` non-blocking `/health` overlap. |
+| **DBL-R04** | **Documentation / Semantics Reconciliation & Verified** | Confirmed `neo4j_startup_deadline_seconds` is a **retry-scheduling budget** (not an OS-preemptive socket killer; an attempt started before the budget expires can wait up to `neo4j_connection_timeout_seconds`, bounded cleanly at `<= deadline + connection_timeout` with zero background worker threads). Tested on both unbound local connection refusal (`S16`: `4,530.22 ms` median, default `15s` budget: `7,621.21 ms` median) and a real isolated local non-responsive TCP server (`S16`: `4,529.68 ms` median, `0` surviving worker threads). |
+| **DBL-R05** | **Confirmed Defect — Corrected** | Reproduced `RuntimeError` inside `probe.check_health()` leaking an unclosed probe driver (`1` created, `0` closed). Wrapped transient probe initialization, checking, promotion (`promoted` flag), and `finally:` cleanup safely (suppressing `close()` errors with sanitized logging without masking root errors), leaving promoted healthy probes intact and rejecting/closing unpromoted probes on concurrent `shutdown()`. |
+| **DBL-R06** | **Confirmed Defect — Corrected (+ GQL Category Fix)** | Reproduced `CypherSyntaxError` tearing down the healthy shared driver AND discovered a secondary bug where `neo4j.exceptions.Neo4jError.category` (`"General"`) shadowed `_classify_connection_error()` on `AuthError` and `DatabaseUnavailable`. Added `_is_connection_degrading_error()` restricting driver invalidation to transport/pool/routing/auth/`DatabaseUnavailable`/`OSError`, and updated `_record_failure_locked()` to classify driver exceptions properly instead of trusting `GqlError.category`. |
+| **DBL-R07** | **Confirmed Limitation — Corrected** | Reproduced `EntityResolver._is_cache_valid()` trusting pre-outage Catalog A for `300s` after recovery to Connection B. Bound `EntityResolver` to `lifecycle_manager.connection_epoch` (`_loaded_connection_epoch` + `is_catalog_stale` exposed via optional `ReadyResponse.entity_catalog_stale`), retaining usable stale entries during outages while transparently reloading Catalog B on next `refresh(force=False)` after recovery (or surfacing sanitized errors if reload fails). |
+| **DBL-R08** | **Documentation Gap — Closed** | Created supplementary `ISS015_V_FINAL_ACCEPTANCE_MATRIX.csv` mapping all `36` original mandatory criteria (`AC-01`..`AC-36`) while preserving original `ISS015_ACCEPTANCE_MATRIX.csv` intact. |
+| **DBL-R09** | **Documentation / Verification Gap — Closed** | Added full 44-row traceability mapping between original R1.4 `DBL-T01`–`DBL-T44` scenario IDs and actual verified test functions, and replaced assertion-only Phase L checks with genuine 6-variant defective-double fault-detection experiments (`test_phase_l_defective_variants_reliably_detected`). |
+| **DBL-R10** | **Benchmark Gap — Closed** | Completed all 8 benchmark groups (`ISS015_V_BEFORE_AFTER_RELIABILITY_EVIDENCE.json`) plus one direct end-to-end measurement of complete cold application degraded startup with real `all-MiniLM-L6-v2` CPU weight initialization (`50,544.86 ms`), clearly separating `ISS-015` DB lifecycle (`4.53s` S16 DB phase, `< 5s`) from `ISS-014` cold embedding load (`~46–78s`). |
+
+---
+
+## 2. Classification Breakdown & Remaining Limitations
+
+- **Confirmed & Corrected Defects:** `DBL-R01`, `DBL-R02`, `DBL-R03`, `DBL-R05`, `DBL-R06` (including `Neo4jError.category="General"` shadowing), `DBL-R07`.
+- **Reconciled Documentation / Traceability Gaps:** `DBL-R04` (retry scheduling budget semantics), `DBL-R08` (`AC-01`–`AC-36`), `DBL-R09` (original `DBL-T01`–`DBL-T44` mapping + genuine defective-variant experiments), `DBL-R10` (complete 8-group benchmarks).
+- **Operational & Design Limitations (Documented, Non-Blocking):**
+  1. `neo4j_startup_deadline_seconds` caps scheduling further retry/backoff attempts rather than forcefully killing a blocking OS socket read mid-attempt (no background/daemon killer threads used); worst-case single-attempt tail stays bounded by `neo4j_startup_deadline_seconds + neo4j_connection_timeout_seconds`.
+  2. Live fault injection is verified strictly on localhost TCP sockets and controlled test doubles, never against production AuraDB `d6cee752`.
+  3. **Separate `ISS-014` Obligation:** Full cold application startup loading `sentence-transformers/all-MiniLM-L6-v2` measured **`50,544.86 ms`** end-to-end (`~4.53s` `ISS-015` degraded Neo4j startup + cold PyTorch/HuggingFace initialization), remaining an `ISS-014` concern outside database lifecycle scope.

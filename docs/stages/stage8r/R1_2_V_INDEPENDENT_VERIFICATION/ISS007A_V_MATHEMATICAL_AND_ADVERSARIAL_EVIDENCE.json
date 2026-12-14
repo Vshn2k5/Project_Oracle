@@ -1,0 +1,423 @@
+{
+  "issue_id": "ISS-007A",
+  "stage": "R1.2-V",
+  "generated_at_utc": "2026-12-10T17:24:25.447256+00:00",
+  "scoring_contract_version": "r1.2_bounded_channel_fusion_v1",
+  "mathematical_verification": {
+    "independent_reference_cases": [
+      {
+        "case": "weak_vector_singleton",
+        "inputs": {
+          "vector": 0.01,
+          "keyword": 0.0,
+          "graph": 0.0
+        },
+        "independent_expected_final": 0.005,
+        "observed_final": 0.005,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.01,
+          "keyword": 0.0,
+          "graph": 0.0
+        }
+      },
+      {
+        "case": "strong_vector_singleton",
+        "inputs": {
+          "vector": 0.95,
+          "keyword": 0.0,
+          "graph": 0.0
+        },
+        "independent_expected_final": 0.475,
+        "observed_final": 0.475,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.95,
+          "keyword": 0.0,
+          "graph": 0.0
+        }
+      },
+      {
+        "case": "equal_weak_vector",
+        "inputs": {
+          "vector": 0.15,
+          "keyword": 0.0,
+          "graph": 0.0
+        },
+        "independent_expected_final": 0.075,
+        "observed_final": 0.075,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.15,
+          "keyword": 0.0,
+          "graph": 0.0
+        }
+      },
+      {
+        "case": "equal_strong_vector",
+        "inputs": {
+          "vector": 0.9,
+          "keyword": 0.0,
+          "graph": 0.0
+        },
+        "independent_expected_final": 0.45,
+        "observed_final": 0.45,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.9,
+          "keyword": 0.0,
+          "graph": 0.0
+        }
+      },
+      {
+        "case": "multichannel_c1",
+        "inputs": {
+          "vector": 0.8,
+          "keyword": 2.0,
+          "graph": 1.5
+        },
+        "independent_expected_final": 0.7133333333333334,
+        "observed_final": 0.7133333333333334,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.8,
+          "keyword": 0.6666666666666666,
+          "graph": 0.6
+        }
+      },
+      {
+        "case": "keyword_only_c2",
+        "inputs": {
+          "vector": 0.0,
+          "keyword": 2.0,
+          "graph": 0.0
+        },
+        "independent_expected_final": 0.13333333333333333,
+        "observed_final": 0.13333333333333333,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.0,
+          "keyword": 0.6666666666666666,
+          "graph": 0.0
+        }
+      },
+      {
+        "case": "graph_only_c3",
+        "inputs": {
+          "vector": 0.0,
+          "keyword": 0.0,
+          "graph": 1.5
+        },
+        "independent_expected_final": 0.18,
+        "observed_final": 0.18,
+        "abs_diff": 0.0,
+        "observed_normalized": {
+          "vector": 0.0,
+          "keyword": 0.0,
+          "graph": 0.6
+        }
+      }
+    ],
+    "max_abs_diff": 0.0,
+    "float64_saturation_note": "For rational saturation raw/(1+raw), IEEE 754 float64 rounds to exact 1.0 when raw >= ~1e16; outputs remain finite."
+  },
+  "adversarial_vector_inputs": [
+    {
+      "input_label": "0.0",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_raw": 0.0,
+      "observed_norm": 0.0
+    },
+    {
+      "input_label": "1.0",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_raw": 1.0,
+      "observed_norm": 1.0
+    },
+    {
+      "input_label": "1e-12",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_raw": 1e-12,
+      "observed_norm": 1e-12
+    },
+    {
+      "input_label": "-1e-6",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_raw": 0.0,
+      "observed_norm": 0.0
+    },
+    {
+      "input_label": "1.0+1e-6",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_raw": 1.0,
+      "observed_norm": 1.0
+    },
+    {
+      "input_label": "-1.1e-6",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "1.0+1.1e-6",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "100.0",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "-0.5",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "NaN",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "+inf",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "-inf",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "None",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "True",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "False",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "'0.8'",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "'bad'",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "[]",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    },
+    {
+      "input_label": "{}",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_raw": null,
+      "observed_norm": null
+    }
+  ],
+  "adversarial_keyword_inputs": [
+    {
+      "input_label": "0.0",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 0.0
+    },
+    {
+      "input_label": "1e-12",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 9.99999999999e-13
+    },
+    {
+      "input_label": "2.0",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 0.6666666666666666
+    },
+    {
+      "input_label": "1e6",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 0.999999000001
+    },
+    {
+      "input_label": "1e15",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 0.999999999999999
+    },
+    {
+      "input_label": "1e308",
+      "accepted": true,
+      "invalid_filtered": 0,
+      "observed_norm": 1.0
+    },
+    {
+      "input_label": "-0.1",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    },
+    {
+      "input_label": "NaN",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    },
+    {
+      "input_label": "+inf",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    },
+    {
+      "input_label": "-inf",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    },
+    {
+      "input_label": "True",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    },
+    {
+      "input_label": "'1.0'",
+      "accepted": false,
+      "invalid_filtered": 1,
+      "observed_norm": null
+    }
+  ],
+  "pass1_before_vs_pass2_after_hardening": {
+    "VFY-F01_provenance_conflict_quarantine": {
+      "before": {
+        "G3_equal_score_conflict_order_dependent": true,
+        "G4_unequal_score_hybrid": {
+          "text": "Text Beta",
+          "document_id": "DOC-B",
+          "page_number": 9,
+          "source_title": "Title A"
+        },
+        "G5_cross_channel_collision": {
+          "text": "Vec Text",
+          "document_id": "DOC-VEC",
+          "retrieval_sources": [
+            "keyword",
+            "vector"
+          ]
+        }
+      },
+      "after": {
+        "G3_output": [],
+        "metadata_conflicts_quarantined": 1,
+        "conflicting_chunk_ids": [
+          "C1"
+        ]
+      }
+    },
+    "VFY-F02_malformed_chunk_id": {
+      "before": {
+        "whitespace_id_out": "   ",
+        "int_id_out": "123"
+      },
+      "after": {
+        "whitespace_rejected": true,
+        "int_rejected": true
+      }
+    },
+    "VFY-F03_retriever_domain_and_warning_propagation": {
+      "before": {
+        "VectorRetriever_accepted_100": [
+          [
+            "C-100",
+            100.0
+          ],
+          [
+            "C-OK",
+            0.75
+          ]
+        ],
+        "filtered_out": 0
+      },
+      "after": "VectorRetriever enforces [-1e-6, 1.0 + 1e-6] pre-fusion and RetrievalPipeline aggregates retriever + fusion invalid counts and metadata conflicts into warnings and scoring_metadata."
+    },
+    "VFY-F04_weight_sum_validation": {
+      "before_weights_0_8_each_final_score": 2.254545454545455,
+      "after_ValueError": "Retrieval channel weights must sum to 1.0 (\u00b11e-06), got 2.400000."
+    },
+    "VFY-F05_dto_nan_serialization": {
+      "before_DTO_nan_json": {
+        "chunk_id": "C1",
+        "text": "t",
+        "page_number": 1,
+        "document_id": "D1",
+        "source_path": "P1",
+        "source_title": null,
+        "source_origin": null,
+        "review_status": null,
+        "entity_ids": [],
+        "vector_score_raw": null,
+        "keyword_score_raw": 0.0,
+        "graph_score_raw": 0.0,
+        "vector_score_normalized": null,
+        "keyword_score_normalized": 0.0,
+        "graph_score_normalized": 0.0,
+        "final_score": null,
+        "retrieval_sources": [
+          "vector"
+        ]
+      },
+      "after_ValidationError": "ValidationError: Input should be a finite number"
+    },
+    "VFY-F06_frontend_threshold_label": {
+      "before": "No chunks cleared the calibrated relevance thresholds.",
+      "after": "No chunks cleared the configured relevance thresholds."
+    }
+  },
+  "determinism_verification": {
+    "seeded_random_permutations_tested": 50,
+    "exact_ranking_and_score_matches": 50
+  }
+}

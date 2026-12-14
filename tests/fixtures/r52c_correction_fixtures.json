@@ -1,0 +1,3052 @@
+{
+  "fixture_schema_version": "r52c_evidence_sufficiency_fixture_v1",
+  "applicability_contract_version": "r1.3_contextual_applicability_v1",
+  "synthetic_notice": "All fixtures below use strictly fictional DOC-SYN-* sources and Synthetic entities/zones. Zero real municipal data, zero Kochi/Atlantis data, and zero preassigned evidence_coverage or oracle fields inside retrieval_inputs.",
+  "count": 33,
+  "fixtures": [
+    {
+      "fixture_id": "R52C-Q07-MISSING_ALL",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "missing_all_information",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "matched_entities": [
+        {
+          "entity_id": "ENT-SYN-RISK-FF",
+          "label": "Risk",
+          "name": "flash floods",
+          "matched_phrase": "flash flood",
+          "ambiguous": false
+        }
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-MA-1",
+            "text": "General Road Safety Bulletin: Never drive vehicles across flooded roadways. Two feet of moving water can carry away most cars and underpasses fill quickly during storms.",
+            "page_number": 2,
+            "document_id": "DOC-SYN-Q07-01",
+            "source_path": "synthetic/general_flood_safety_bulletin.pdf",
+            "source_title": "Synthetic General Flood Safety Bulletin",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-RISK-FF"],
+            "vector_score_raw": 0.72,
+            "keyword_score_raw": 0.35,
+            "graph_score_raw": 0.5,
+            "vector_score_normalized": 0.72,
+            "keyword_score_normalized": 0.35,
+            "graph_score_normalized": 0.4,
+            "final_score": 0.55,
+            "retrieval_sources": ["vector", "graph"]
+          }
+        ],
+        "entities": [
+          {
+            "entity_id": "ENT-SYN-RISK-FF",
+            "id": "ENT-SYN-RISK-FF",
+            "label": "Risk",
+            "name": "flash floods",
+            "source_chunk_id": "CHK-SYN-Q07-MA-1"
+          }
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-MA-1",
+            "id": "CLM-SYN-Q07-MA-1",
+            "statement": "Two feet of moving water can sweep vehicles off flooded roadways.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-RISK-FF",
+            "source_chunk_id": "CHK-SYN-Q07-MA-1",
+            "document_id": "DOC-SYN-Q07-01",
+            "source_title": "Synthetic General Flood Safety Bulletin",
+            "page_number": 2,
+            "evidence_ids": ["EV-SYN-Q07-MA-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-MA-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-MA-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-MA-1",
+            "id": "EV-SYN-Q07-MA-1",
+            "quote": "Two feet of moving water can carry away most cars and underpasses fill quickly during storms.",
+            "text": "Two feet of moving water can carry away most cars and underpasses fill quickly during storms.",
+            "chunk_id": "CHK-SYN-Q07-MA-1",
+            "document_id": "DOC-SYN-Q07-01",
+            "source_title": "Synthetic General Flood Safety Bulletin",
+            "page_number": 2,
+            "claim_ids": ["CLM-SYN-Q07-MA-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-MA-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-MA-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-01",
+            "document_id": "DOC-SYN-Q07-01",
+            "title": "Synthetic General Flood Safety Bulletin",
+            "source_title": "Synthetic General Flood Safety Bulletin",
+            "source_path": "synthetic/general_flood_safety_bulletin.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "General Guidance"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope", "measurement_or_rainfall"],
+        "rationale": "Generic vehicle safety text lacks Synthetic Basin North geographic applicability, local flash flood risk, and historical rainfall amounts."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-MISSING_ONE_ATTR",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "missing_one_mandatory_attribute",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "matched_entities": [
+        {
+          "entity_id": "ENT-SYN-ZONE-BN",
+          "label": "Zone",
+          "name": "Synthetic Basin North",
+          "matched_phrase": "Synthetic Basin North",
+          "ambiguous": false
+        },
+        {
+          "entity_id": "ENT-SYN-RISK-FF",
+          "label": "Risk",
+          "name": "flash floods",
+          "matched_phrase": "flash flood",
+          "ambiguous": false
+        }
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-M1-1",
+            "text": "Synthetic Basin North low-lying urban areas experience rapid street flash flooding near storm outfalls during intense cloudbursts. Historical rainfall depth records are not tabulated in this summary.",
+            "page_number": 5,
+            "document_id": "DOC-SYN-Q07-02",
+            "source_path": "synthetic/basin_north_hazard_note.pdf",
+            "source_title": "Synthetic Basin North Hazard Note",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-ZONE-BN", "ENT-SYN-RISK-FF"],
+            "vector_score_raw": 0.86,
+            "keyword_score_raw": 0.72,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.86,
+            "keyword_score_normalized": 0.72,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.81,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-ZONE-BN", "id": "ENT-SYN-ZONE-BN", "label": "Zone", "name": "Synthetic Basin North", "source_chunk_id": "CHK-SYN-Q07-M1-1"},
+          {"entity_id": "ENT-SYN-RISK-FF", "id": "ENT-SYN-RISK-FF", "label": "Risk", "name": "flash floods", "source_chunk_id": "CHK-SYN-Q07-M1-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-M1-1",
+            "id": "CLM-SYN-Q07-M1-1",
+            "statement": "Synthetic Basin North low-lying urban areas experience rapid street flash flooding during intense cloudbursts.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-ZONE-BN",
+            "source_chunk_id": "CHK-SYN-Q07-M1-1",
+            "document_id": "DOC-SYN-Q07-02",
+            "source_title": "Synthetic Basin North Hazard Note",
+            "page_number": 5,
+            "evidence_ids": ["EV-SYN-Q07-M1-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-M1-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-M1-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-M1-1",
+            "id": "EV-SYN-Q07-M1-1",
+            "quote": "Synthetic Basin North low-lying urban areas experience rapid street flash flooding near storm outfalls during intense cloudbursts.",
+            "text": "Synthetic Basin North low-lying urban areas experience rapid street flash flooding near storm outfalls during intense cloudbursts.",
+            "chunk_id": "CHK-SYN-Q07-M1-1",
+            "document_id": "DOC-SYN-Q07-02",
+            "source_title": "Synthetic Basin North Hazard Note",
+            "page_number": 5,
+            "claim_ids": ["CLM-SYN-Q07-M1-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-M1-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-M1-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-02",
+            "document_id": "DOC-SYN-Q07-02",
+            "title": "Synthetic Basin North Hazard Note",
+            "source_title": "Synthetic Basin North Hazard Note",
+            "source_path": "synthetic/basin_north_hazard_note.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Basin North"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["historical_rainfall_amounts"],
+        "rationale": "Local geography and qualitative flash flood risk are covered, but mandatory historical rainfall amounts are absent."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-COMPLETE_POSITIVE",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "complete_positive",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "matched_entities": [
+        {
+          "entity_id": "ENT-SYN-ZONE-BN",
+          "label": "Zone",
+          "name": "Synthetic Basin North",
+          "matched_phrase": "Synthetic Basin North",
+          "ambiguous": false
+        },
+        {
+          "entity_id": "ENT-SYN-RISK-FF",
+          "label": "Risk",
+          "name": "flash floods",
+          "matched_phrase": "flash flood",
+          "ambiguous": false
+        }
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-POS-1",
+            "text": "In Synthetic Basin North low-lying urban areas, flash flood risk is driven by rapid surface runoff along Lowland Avenue. Historical rain gauge records document 285 mm of rainfall in 24 hours on August 14, 2021 and 210 mm in 12 hours on July 9, 2019.",
+            "page_number": 7,
+            "document_id": "DOC-SYN-Q07-03",
+            "source_path": "synthetic/basin_north_hydrology_log.pdf",
+            "source_title": "Synthetic Basin North Hydrology Log",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-ZONE-BN", "ENT-SYN-RISK-FF"],
+            "vector_score_raw": 0.91,
+            "keyword_score_raw": 0.85,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.91,
+            "keyword_score_normalized": 0.85,
+            "graph_score_normalized": 0.85,
+            "final_score": 0.88,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-ZONE-BN", "id": "ENT-SYN-ZONE-BN", "label": "Zone", "name": "Synthetic Basin North", "source_chunk_id": "CHK-SYN-Q07-POS-1"},
+          {"entity_id": "ENT-SYN-RISK-FF", "id": "ENT-SYN-RISK-FF", "label": "Risk", "name": "flash floods", "source_chunk_id": "CHK-SYN-Q07-POS-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-POS-1",
+            "id": "CLM-SYN-Q07-POS-1",
+            "statement": "Synthetic Basin North low-lying urban areas face flash flood risk and recorded historical rainfall of 285 mm in 24 hours (August 14, 2021) and 210 mm in 12 hours (July 9, 2019).",
+            "confidence": 0.94,
+            "subject_entity_id": "ENT-SYN-ZONE-BN",
+            "source_chunk_id": "CHK-SYN-Q07-POS-1",
+            "document_id": "DOC-SYN-Q07-03",
+            "source_title": "Synthetic Basin North Hydrology Log",
+            "page_number": 7,
+            "evidence_ids": ["EV-SYN-Q07-POS-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-POS-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-POS-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-POS-1",
+            "id": "EV-SYN-Q07-POS-1",
+            "quote": "In Synthetic Basin North low-lying urban areas, flash flood risk is driven by rapid surface runoff along Lowland Avenue. Historical rain gauge records document 285 mm of rainfall in 24 hours on August 14, 2021 and 210 mm in 12 hours on July 9, 2019.",
+            "text": "In Synthetic Basin North low-lying urban areas, flash flood risk is driven by rapid surface runoff along Lowland Avenue. Historical rain gauge records document 285 mm of rainfall in 24 hours on August 14, 2021 and 210 mm in 12 hours on July 9, 2019.",
+            "chunk_id": "CHK-SYN-Q07-POS-1",
+            "document_id": "DOC-SYN-Q07-03",
+            "source_title": "Synthetic Basin North Hydrology Log",
+            "page_number": 7,
+            "claim_ids": ["CLM-SYN-Q07-POS-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-POS-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-POS-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-03",
+            "document_id": "DOC-SYN-Q07-03",
+            "title": "Synthetic Basin North Hydrology Log",
+            "source_title": "Synthetic Basin North Hydrology Log",
+            "source_path": "synthetic/basin_north_hydrology_log.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Basin North",
+            "publication_date": "2022-05-01"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "expected_missing_dimensions": [],
+        "rationale": "Establishes local geography (Synthetic Basin North low-lying urban areas), flash flood risk, and concrete historical rainfall amounts (285 mm/24h, 210 mm/12h)."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_ENTITY",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "wrong_entity",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Canal Corridor Alpha low-lying areas?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-WE-1",
+            "text": "Synthetic Canal Corridor Beta experienced flash flooding and recorded 260 mm historical rainfall in 24 hours on September 3, 2020.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-Q07-04",
+            "source_path": "synthetic/corridor_beta_report.pdf",
+            "source_title": "Synthetic Corridor Beta Report",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CBETA"],
+            "vector_score_raw": 0.84,
+            "keyword_score_raw": 0.55,
+            "graph_score_raw": 0.7,
+            "vector_score_normalized": 0.84,
+            "keyword_score_normalized": 0.55,
+            "graph_score_normalized": 0.6,
+            "final_score": 0.73,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CBETA", "id": "ENT-SYN-CBETA", "label": "Infrastructure", "name": "Synthetic Canal Corridor Beta", "source_chunk_id": "CHK-SYN-Q07-WE-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-WE-1",
+            "id": "CLM-SYN-Q07-WE-1",
+            "statement": "Synthetic Canal Corridor Beta experienced flash flooding with 260 mm 24-hour historical rainfall in September 2020.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-CBETA",
+            "source_chunk_id": "CHK-SYN-Q07-WE-1",
+            "document_id": "DOC-SYN-Q07-04",
+            "source_title": "Synthetic Corridor Beta Report",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-Q07-WE-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-WE-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-WE-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-WE-1",
+            "id": "EV-SYN-Q07-WE-1",
+            "quote": "Synthetic Canal Corridor Beta experienced flash flooding and recorded 260 mm historical rainfall in 24 hours on September 3, 2020.",
+            "text": "Synthetic Canal Corridor Beta experienced flash flooding and recorded 260 mm historical rainfall in 24 hours on September 3, 2020.",
+            "chunk_id": "CHK-SYN-Q07-WE-1",
+            "document_id": "DOC-SYN-Q07-04",
+            "source_title": "Synthetic Corridor Beta Report",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-Q07-WE-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-WE-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-WE-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-04",
+            "document_id": "DOC-SYN-Q07-04",
+            "title": "Synthetic Corridor Beta Report",
+            "source_title": "Synthetic Corridor Beta Report",
+            "source_path": "synthetic/corridor_beta_report.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Corridor Beta"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity"],
+        "rationale": "Retained evidence documents flash flood risks and rainfall for Synthetic Canal Corridor Beta rather than the requested Synthetic Canal Corridor Alpha."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_GEOGRAPHY",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "wrong_geography",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical rainfall amounts affect Synthetic Coastal District Alpha low-lying urban areas?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-WG-1",
+            "text": "In Synthetic Inland District Beta low-lying urban wards, flash flooding occurred alongside 245 mm historical 24-hour rainfall in October 2021.",
+            "page_number": 3,
+            "document_id": "DOC-SYN-Q07-05",
+            "source_path": "synthetic/inland_district_beta_floods.pdf",
+            "source_title": "Synthetic Inland District Beta Flood Summary",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-DIST-B"],
+            "vector_score_raw": 0.85,
+            "keyword_score_raw": 0.62,
+            "graph_score_raw": 0.75,
+            "vector_score_normalized": 0.85,
+            "keyword_score_normalized": 0.62,
+            "graph_score_normalized": 0.65,
+            "final_score": 0.76,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-DIST-B", "id": "ENT-SYN-DIST-B", "label": "Zone", "name": "Synthetic Inland District Beta", "source_chunk_id": "CHK-SYN-Q07-WG-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-WG-1",
+            "id": "CLM-SYN-Q07-WG-1",
+            "statement": "Synthetic Inland District Beta low-lying urban wards recorded flash flooding and 245 mm historical 24-hour rainfall in October 2021.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-DIST-B",
+            "source_chunk_id": "CHK-SYN-Q07-WG-1",
+            "document_id": "DOC-SYN-Q07-05",
+            "source_title": "Synthetic Inland District Beta Flood Summary",
+            "page_number": 3,
+            "evidence_ids": ["EV-SYN-Q07-WG-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-WG-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-WG-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-WG-1",
+            "id": "EV-SYN-Q07-WG-1",
+            "quote": "In Synthetic Inland District Beta low-lying urban wards, flash flooding occurred alongside 245 mm historical 24-hour rainfall in October 2021.",
+            "text": "In Synthetic Inland District Beta low-lying urban wards, flash flooding occurred alongside 245 mm historical 24-hour rainfall in October 2021.",
+            "chunk_id": "CHK-SYN-Q07-WG-1",
+            "document_id": "DOC-SYN-Q07-05",
+            "source_title": "Synthetic Inland District Beta Flood Summary",
+            "page_number": 3,
+            "claim_ids": ["CLM-SYN-Q07-WG-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-WG-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-WG-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-05",
+            "document_id": "DOC-SYN-Q07-05",
+            "title": "Synthetic Inland District Beta Flood Summary",
+            "source_title": "Synthetic Inland District Beta Flood Summary",
+            "source_path": "synthetic/inland_district_beta_floods.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Inland District Beta"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope"],
+        "rationale": "Evidence establishes flash floods and rainfall exclusively for Synthetic Inland District Beta, not Synthetic Coastal District Alpha."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-WRONG_TEMPORAL_SCOPE",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "wrong_temporal_scope",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "risk_analysis",
+      "query": "What flash flood risks and historical 2020 rainfall amounts affect Synthetic Basin North low-lying urban areas?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-ZONE-BN", "label": "Zone", "name": "Synthetic Basin North", "matched_phrase": "Synthetic Basin North", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-WT-1",
+            "text": "Climate modeling scenario for Synthetic Basin North projects potential extreme rainfall reaching 340 mm/day by 2050 under unmitigated warming.",
+            "page_number": 9,
+            "document_id": "DOC-SYN-Q07-06",
+            "source_path": "synthetic/basin_north_2050_projection.pdf",
+            "source_title": "Synthetic Basin North 2050 Climate Projection",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-ZONE-BN"],
+            "vector_score_raw": 0.83,
+            "keyword_score_raw": 0.65,
+            "graph_score_raw": 0.8,
+            "vector_score_normalized": 0.83,
+            "keyword_score_normalized": 0.65,
+            "graph_score_normalized": 0.7,
+            "final_score": 0.77,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-ZONE-BN", "id": "ENT-SYN-ZONE-BN", "label": "Zone", "name": "Synthetic Basin North", "source_chunk_id": "CHK-SYN-Q07-WT-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-WT-1",
+            "id": "CLM-SYN-Q07-WT-1",
+            "statement": "A 2050 climate scenario projects potential 340 mm/day rainfall in Synthetic Basin North.",
+            "confidence": 0.85,
+            "subject_entity_id": "ENT-SYN-ZONE-BN",
+            "source_chunk_id": "CHK-SYN-Q07-WT-1",
+            "document_id": "DOC-SYN-Q07-06",
+            "source_title": "Synthetic Basin North 2050 Climate Projection",
+            "page_number": 9,
+            "evidence_ids": ["EV-SYN-Q07-WT-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-WT-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-WT-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-WT-1",
+            "id": "EV-SYN-Q07-WT-1",
+            "quote": "Climate modeling scenario for Synthetic Basin North projects potential extreme rainfall reaching 340 mm/day by 2050 under unmitigated warming.",
+            "text": "Climate modeling scenario for Synthetic Basin North projects potential extreme rainfall reaching 340 mm/day by 2050 under unmitigated warming.",
+            "chunk_id": "CHK-SYN-Q07-WT-1",
+            "document_id": "DOC-SYN-Q07-06",
+            "source_title": "Synthetic Basin North 2050 Climate Projection",
+            "page_number": 9,
+            "claim_ids": ["CLM-SYN-Q07-WT-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-WT-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-WT-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-06",
+            "document_id": "DOC-SYN-Q07-06",
+            "title": "Synthetic Basin North 2050 Climate Projection",
+            "source_title": "Synthetic Basin North 2050 Climate Projection",
+            "source_path": "synthetic/basin_north_2050_projection.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Basin North"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["temporal_scope"],
+        "rationale": "Projected 2050 scenario value must not satisfy a request for historical 2020 rainfall measurements."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q07-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q07",
+      "source_defect_id": "R52-DEF-001",
+      "control_variant": "held_out_paraphrase",
+      "origin": "held_out_paraphrase_control",
+      "specialist_role": "risk_analysis",
+      "query": "Detail historic precipitation totals and flash-flood inundation hazards impacting Synthetic Delta Ward-4.",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q07-HP-1",
+            "text": "Community safety brochures advise families to monitor weather alerts and avoid flooded bridges during flash floods.",
+            "page_number": 10,
+            "document_id": "DOC-SYN-Q07-07",
+            "source_path": "synthetic/general_safety_leaflet.pdf",
+            "source_title": "Synthetic General Safety Leaflet",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.74,
+            "keyword_score_raw": 0.3,
+            "graph_score_raw": 0.4,
+            "vector_score_normalized": 0.74,
+            "keyword_score_normalized": 0.3,
+            "graph_score_normalized": 0.35,
+            "final_score": 0.54,
+            "retrieval_sources": ["vector"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q07-HP-1",
+            "id": "CLM-SYN-Q07-HP-1",
+            "statement": "Families should monitor weather alerts and avoid flooded bridges during flash floods.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-Q07-HP-1",
+            "document_id": "DOC-SYN-Q07-07",
+            "source_title": "Synthetic General Safety Leaflet",
+            "page_number": 10,
+            "evidence_ids": ["EV-SYN-Q07-HP-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q07-HP-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q07-HP-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q07-HP-1",
+            "id": "EV-SYN-Q07-HP-1",
+            "quote": "Community safety brochures advise families to monitor weather alerts and avoid flooded bridges during flash floods.",
+            "text": "Community safety brochures advise families to monitor weather alerts and avoid flooded bridges during flash floods.",
+            "chunk_id": "CHK-SYN-Q07-HP-1",
+            "document_id": "DOC-SYN-Q07-07",
+            "source_title": "Synthetic General Safety Leaflet",
+            "page_number": 10,
+            "claim_ids": ["CLM-SYN-Q07-HP-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q07-HP-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q07-HP-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q07-07",
+            "document_id": "DOC-SYN-Q07-07",
+            "title": "Synthetic General Safety Leaflet",
+            "source_title": "Synthetic General Safety Leaflet",
+            "source_path": "synthetic/general_safety_leaflet.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "General Guidance"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope", "measurement_or_rainfall"],
+        "rationale": "Held-out paraphrase for Q07 against generic safety leaflet must fail sufficiency."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-MISSING_ALL",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "missing_all_information",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "matched_phrase": "storm drains", "ambiguous": false},
+        {"entity_id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "matched_phrase": "levees", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-MA-1",
+            "text": "General Drainage Primer: Urban streams are sometimes routed into storm drains, which can overflow during heavy rainfall. Levees are earthen embankments along rivers that help prevent overflow onto bordering land.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-Q08-01",
+            "source_path": "synthetic/general_drainage_primer.pdf",
+            "source_title": "Synthetic General Drainage Primer",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-SD", "ENT-SYN-LV"],
+            "vector_score_raw": 0.78,
+            "keyword_score_raw": 0.45,
+            "graph_score_raw": 0.6,
+            "vector_score_normalized": 0.78,
+            "keyword_score_normalized": 0.45,
+            "graph_score_normalized": 0.5,
+            "final_score": 0.63,
+            "retrieval_sources": ["vector", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-SD", "id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "source_chunk_id": "CHK-SYN-Q08-MA-1"},
+          {"entity_id": "ENT-SYN-LV", "id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "source_chunk_id": "CHK-SYN-Q08-MA-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-MA-1",
+            "id": "CLM-SYN-Q08-MA-1",
+            "statement": "Storm drains can overflow during heavy rainfall and levees are earthen embankments along rivers.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-SD",
+            "source_chunk_id": "CHK-SYN-Q08-MA-1",
+            "document_id": "DOC-SYN-Q08-01",
+            "source_title": "Synthetic General Drainage Primer",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-Q08-MA-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-MA-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-MA-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-MA-1",
+            "id": "EV-SYN-Q08-MA-1",
+            "quote": "Urban streams are sometimes routed into storm drains, which can overflow during heavy rainfall. Levees are earthen embankments along rivers that help prevent overflow onto bordering land.",
+            "text": "Urban streams are sometimes routed into storm drains, which can overflow during heavy rainfall. Levees are earthen embankments along rivers that help prevent overflow onto bordering land.",
+            "chunk_id": "CHK-SYN-Q08-MA-1",
+            "document_id": "DOC-SYN-Q08-01",
+            "source_title": "Synthetic General Drainage Primer",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-Q08-MA-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-MA-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-MA-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-01",
+            "document_id": "DOC-SYN-Q08-01",
+            "title": "Synthetic General Drainage Primer",
+            "source_title": "Synthetic General Drainage Primer",
+            "source_path": "synthetic/general_drainage_primer.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch", "partial"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["hydraulic_discharge_capacity", "dimensions", "geographic_scope"],
+        "rationale": "Generic drainage definitions mention storm drains and levees but provide zero hydraulic discharge capacities, zero dimensions, and no Synthetic Sector North records."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-MISSING_ONE_ATTR",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "missing_one_mandatory_attribute",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-SEC-N", "label": "Zone", "name": "Synthetic Sector North", "matched_phrase": "Synthetic Sector North", "ambiguous": false},
+        {"entity_id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "matched_phrase": "storm drains", "ambiguous": false},
+        {"entity_id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "matched_phrase": "levees", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-M1-1",
+            "text": "Engineering Summary for Synthetic Sector North reports that primary storm drains have a hydraulic discharge capacity of 22 cumecs and river levees are rated for 95 cumecs peak discharge. Cross-sectional dimensions and levee heights are omitted from this table.",
+            "page_number": 6,
+            "document_id": "DOC-SYN-Q08-02",
+            "source_path": "synthetic/sector_north_discharge_summary.pdf",
+            "source_title": "Synthetic Sector North Discharge Summary",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-SEC-N", "ENT-SYN-SD", "ENT-SYN-LV"],
+            "vector_score_raw": 0.87,
+            "keyword_score_raw": 0.78,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.87,
+            "keyword_score_normalized": 0.78,
+            "graph_score_normalized": 0.82,
+            "final_score": 0.83,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-SEC-N", "id": "ENT-SYN-SEC-N", "label": "Zone", "name": "Synthetic Sector North", "source_chunk_id": "CHK-SYN-Q08-M1-1"},
+          {"entity_id": "ENT-SYN-SD", "id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "source_chunk_id": "CHK-SYN-Q08-M1-1"},
+          {"entity_id": "ENT-SYN-LV", "id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "source_chunk_id": "CHK-SYN-Q08-M1-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-M1-1",
+            "id": "CLM-SYN-Q08-M1-1",
+            "statement": "Synthetic Sector North storm drains have 22 cumecs discharge capacity and levees are rated at 95 cumecs, without physical dimensions.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-SEC-N",
+            "source_chunk_id": "CHK-SYN-Q08-M1-1",
+            "document_id": "DOC-SYN-Q08-02",
+            "source_title": "Synthetic Sector North Discharge Summary",
+            "page_number": 6,
+            "evidence_ids": ["EV-SYN-Q08-M1-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-M1-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-M1-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-M1-1",
+            "id": "EV-SYN-Q08-M1-1",
+            "quote": "Engineering Summary for Synthetic Sector North reports that primary storm drains have a hydraulic discharge capacity of 22 cumecs and river levees are rated for 95 cumecs peak discharge.",
+            "text": "Engineering Summary for Synthetic Sector North reports that primary storm drains have a hydraulic discharge capacity of 22 cumecs and river levees are rated for 95 cumecs peak discharge.",
+            "chunk_id": "CHK-SYN-Q08-M1-1",
+            "document_id": "DOC-SYN-Q08-02",
+            "source_title": "Synthetic Sector North Discharge Summary",
+            "page_number": 6,
+            "claim_ids": ["CLM-SYN-Q08-M1-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-M1-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-M1-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-02",
+            "document_id": "DOC-SYN-Q08-02",
+            "title": "Synthetic Sector North Discharge Summary",
+            "source_title": "Synthetic Sector North Discharge Summary",
+            "source_path": "synthetic/sector_north_discharge_summary.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Sector North"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["dimensions"],
+        "rationale": "Documents hydraulic discharge capacity (22 cumecs, 95 cumecs) for storm drains and levees, but omits physical dimensions (width/depth/height)."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-COMPLETE_POSITIVE",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "complete_positive",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Sector North?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-SEC-N", "label": "Zone", "name": "Synthetic Sector North", "matched_phrase": "Synthetic Sector North", "ambiguous": false},
+        {"entity_id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "matched_phrase": "storm drains", "ambiguous": false},
+        {"entity_id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "matched_phrase": "levees", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-POS-1",
+            "text": "In Synthetic Sector North, primary storm drains have a hydraulic discharge capacity of 18.5 cumecs (m3/s) with rectangular channel dimensions of 2.4 m width by 1.8 m depth over a 1.2 km length. Flood protection levees in Synthetic Sector North carry a design discharge capacity of 120 cumecs with 4.5 m crest height and 6.0 m base width.",
+            "page_number": 8,
+            "document_id": "DOC-SYN-Q08-03",
+            "source_path": "synthetic/sector_north_hydraulic_design.pdf",
+            "source_title": "Synthetic Sector North Hydraulic Design Spec",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-SEC-N", "ENT-SYN-SD", "ENT-SYN-LV"],
+            "vector_score_raw": 0.92,
+            "keyword_score_raw": 0.88,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.92,
+            "keyword_score_normalized": 0.88,
+            "graph_score_normalized": 0.88,
+            "final_score": 0.9,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-SEC-N", "id": "ENT-SYN-SEC-N", "label": "Zone", "name": "Synthetic Sector North", "source_chunk_id": "CHK-SYN-Q08-POS-1"},
+          {"entity_id": "ENT-SYN-SD", "id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "source_chunk_id": "CHK-SYN-Q08-POS-1"},
+          {"entity_id": "ENT-SYN-LV", "id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "source_chunk_id": "CHK-SYN-Q08-POS-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-POS-1",
+            "id": "CLM-SYN-Q08-POS-1",
+            "statement": "Synthetic Sector North storm drains have 18.5 cumecs discharge capacity and 2.4 m x 1.8 m dimensions (1.2 km long); levees have 120 cumecs design capacity and 4.5 m height x 6.0 m base width.",
+            "confidence": 0.95,
+            "subject_entity_id": "ENT-SYN-SEC-N",
+            "source_chunk_id": "CHK-SYN-Q08-POS-1",
+            "document_id": "DOC-SYN-Q08-03",
+            "source_title": "Synthetic Sector North Hydraulic Design Spec",
+            "page_number": 8,
+            "evidence_ids": ["EV-SYN-Q08-POS-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-POS-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-POS-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-POS-1",
+            "id": "EV-SYN-Q08-POS-1",
+            "quote": "In Synthetic Sector North, primary storm drains have a hydraulic discharge capacity of 18.5 cumecs (m3/s) with rectangular channel dimensions of 2.4 m width by 1.8 m depth over a 1.2 km length. Flood protection levees in Synthetic Sector North carry a design discharge capacity of 120 cumecs with 4.5 m crest height and 6.0 m base width.",
+            "text": "In Synthetic Sector North, primary storm drains have a hydraulic discharge capacity of 18.5 cumecs (m3/s) with rectangular channel dimensions of 2.4 m width by 1.8 m depth over a 1.2 km length. Flood protection levees in Synthetic Sector North carry a design discharge capacity of 120 cumecs with 4.5 m crest height and 6.0 m base width.",
+            "chunk_id": "CHK-SYN-Q08-POS-1",
+            "document_id": "DOC-SYN-Q08-03",
+            "source_title": "Synthetic Sector North Hydraulic Design Spec",
+            "page_number": 8,
+            "claim_ids": ["CLM-SYN-Q08-POS-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-POS-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-POS-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-03",
+            "document_id": "DOC-SYN-Q08-03",
+            "title": "Synthetic Sector North Hydraulic Design Spec",
+            "source_title": "Synthetic Sector North Hydraulic Design Spec",
+            "source_path": "synthetic/sector_north_hydraulic_design.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Sector North"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "expected_missing_dimensions": [],
+        "rationale": "Establishes both hydraulic discharge capacities and physical dimensions for both storm drains and levees in Synthetic Sector North."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-WRONG_ENTITY",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "wrong_entity",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of Synthetic Storm Drain SD-1 and Synthetic Levee LV-1?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-WE-1",
+            "text": "Synthetic Retention Culvert RC-9 has a discharge capacity of 15 cumecs and internal dimensions of 2.0 m width by 1.5 m height.",
+            "page_number": 3,
+            "document_id": "DOC-SYN-Q08-04",
+            "source_path": "synthetic/culvert_rc9_spec.pdf",
+            "source_title": "Synthetic Culvert RC-9 Spec",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-RC9"],
+            "vector_score_raw": 0.82,
+            "keyword_score_raw": 0.5,
+            "graph_score_raw": 0.65,
+            "vector_score_normalized": 0.82,
+            "keyword_score_normalized": 0.5,
+            "graph_score_normalized": 0.55,
+            "final_score": 0.71,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-RC9", "id": "ENT-SYN-RC9", "label": "Infrastructure", "name": "Synthetic Retention Culvert RC-9", "source_chunk_id": "CHK-SYN-Q08-WE-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-WE-1",
+            "id": "CLM-SYN-Q08-WE-1",
+            "statement": "Synthetic Retention Culvert RC-9 has 15 cumecs discharge capacity and 2.0 m x 1.5 m dimensions.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-RC9",
+            "source_chunk_id": "CHK-SYN-Q08-WE-1",
+            "document_id": "DOC-SYN-Q08-04",
+            "source_title": "Synthetic Culvert RC-9 Spec",
+            "page_number": 3,
+            "evidence_ids": ["EV-SYN-Q08-WE-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-WE-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-WE-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-WE-1",
+            "id": "EV-SYN-Q08-WE-1",
+            "quote": "Synthetic Retention Culvert RC-9 has a discharge capacity of 15 cumecs and internal dimensions of 2.0 m width by 1.5 m height.",
+            "text": "Synthetic Retention Culvert RC-9 has a discharge capacity of 15 cumecs and internal dimensions of 2.0 m width by 1.5 m height.",
+            "chunk_id": "CHK-SYN-Q08-WE-1",
+            "document_id": "DOC-SYN-Q08-04",
+            "source_title": "Synthetic Culvert RC-9 Spec",
+            "page_number": 3,
+            "claim_ids": ["CLM-SYN-Q08-WE-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-WE-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-WE-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-04",
+            "document_id": "DOC-SYN-Q08-04",
+            "title": "Synthetic Culvert RC-9 Spec",
+            "source_title": "Synthetic Culvert RC-9 Spec",
+            "source_path": "synthetic/culvert_rc9_spec.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity", "technical_identifier"],
+        "rationale": "Metrics belong to Synthetic Retention Culvert RC-9 rather than Synthetic Storm Drain SD-1 and Synthetic Levee LV-1."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-WRONG_GEOGRAPHY",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "wrong_geography",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What are the hydraulic discharge capacities and dimensions of storm drains and levees in Synthetic Basin East?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "matched_phrase": "storm drains", "ambiguous": false},
+        {"entity_id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "matched_phrase": "levees", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-WG-1",
+            "text": "In Synthetic Basin West, storm drains carry 14 cumecs with 1.8 m x 1.2 m section, and river levees are rated at 80 cumecs with 3.5 m height.",
+            "page_number": 2,
+            "document_id": "DOC-SYN-Q08-05",
+            "source_path": "synthetic/basin_west_hydraulics.pdf",
+            "source_title": "Synthetic Basin West Hydraulics",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-SD", "ENT-SYN-LV"],
+            "vector_score_raw": 0.85,
+            "keyword_score_raw": 0.65,
+            "graph_score_raw": 0.7,
+            "vector_score_normalized": 0.85,
+            "keyword_score_normalized": 0.65,
+            "graph_score_normalized": 0.6,
+            "final_score": 0.75,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-SD", "id": "ENT-SYN-SD", "label": "Infrastructure", "name": "storm drains", "source_chunk_id": "CHK-SYN-Q08-WG-1"},
+          {"entity_id": "ENT-SYN-LV", "id": "ENT-SYN-LV", "label": "Infrastructure", "name": "levees", "source_chunk_id": "CHK-SYN-Q08-WG-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-WG-1",
+            "id": "CLM-SYN-Q08-WG-1",
+            "statement": "Synthetic Basin West storm drains have 14 cumecs (1.8 m x 1.2 m) and levees have 80 cumecs (3.5 m height).",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-SD",
+            "source_chunk_id": "CHK-SYN-Q08-WG-1",
+            "document_id": "DOC-SYN-Q08-05",
+            "source_title": "Synthetic Basin West Hydraulics",
+            "page_number": 2,
+            "evidence_ids": ["EV-SYN-Q08-WG-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-WG-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-WG-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-WG-1",
+            "id": "EV-SYN-Q08-WG-1",
+            "quote": "In Synthetic Basin West, storm drains carry 14 cumecs with 1.8 m x 1.2 m section, and river levees are rated at 80 cumecs with 3.5 m height.",
+            "text": "In Synthetic Basin West, storm drains carry 14 cumecs with 1.8 m x 1.2 m section, and river levees are rated at 80 cumecs with 3.5 m height.",
+            "chunk_id": "CHK-SYN-Q08-WG-1",
+            "document_id": "DOC-SYN-Q08-05",
+            "source_title": "Synthetic Basin West Hydraulics",
+            "page_number": 2,
+            "claim_ids": ["CLM-SYN-Q08-WG-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-WG-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-WG-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-05",
+            "document_id": "DOC-SYN-Q08-05",
+            "title": "Synthetic Basin West Hydraulics",
+            "source_title": "Synthetic Basin West Hydraulics",
+            "source_path": "synthetic/basin_west_hydraulics.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Basin West"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope"],
+        "rationale": "Hydraulic metrics apply to Synthetic Basin West rather than Synthetic Basin East."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q08-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q08",
+      "source_defect_id": "R52-DEF-002",
+      "control_variant": "held_out_paraphrase",
+      "origin": "held_out_paraphrase_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "Specify flow discharge ratings and cross-sectional geometry for Synthetic Stormwater Channel S-3 and Synthetic Embankment E-2.",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q08-HP-1",
+            "text": "General stormwater bulletins note that impervious pavement increases surface runoff into urban channels and river embankments.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-Q08-06",
+            "source_path": "synthetic/urban_runoff_note.pdf",
+            "source_title": "Synthetic Urban Runoff Note",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.73,
+            "keyword_score_raw": 0.25,
+            "graph_score_raw": 0.35,
+            "vector_score_normalized": 0.73,
+            "keyword_score_normalized": 0.25,
+            "graph_score_normalized": 0.3,
+            "final_score": 0.51,
+            "retrieval_sources": ["vector"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q08-HP-1",
+            "id": "CLM-SYN-Q08-HP-1",
+            "statement": "Impervious pavement increases surface runoff into urban channels and river embankments.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-Q08-HP-1",
+            "document_id": "DOC-SYN-Q08-06",
+            "source_title": "Synthetic Urban Runoff Note",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-Q08-HP-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q08-HP-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q08-HP-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q08-HP-1",
+            "id": "EV-SYN-Q08-HP-1",
+            "quote": "General stormwater bulletins note that impervious pavement increases surface runoff into urban channels and river embankments.",
+            "text": "General stormwater bulletins note that impervious pavement increases surface runoff into urban channels and river embankments.",
+            "chunk_id": "CHK-SYN-Q08-HP-1",
+            "document_id": "DOC-SYN-Q08-06",
+            "source_title": "Synthetic Urban Runoff Note",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-Q08-HP-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q08-HP-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q08-HP-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q08-06",
+            "document_id": "DOC-SYN-Q08-06",
+            "title": "Synthetic Urban Runoff Note",
+            "source_title": "Synthetic Urban Runoff Note",
+            "source_path": "synthetic/urban_runoff_note.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity", "technical_identifier", "hydraulic_discharge_capacity", "dimensions"],
+        "rationale": "Held-out paraphrase for Q08 lacks named assets S-3/E-2, flow ratings, and cross-sectional geometry."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-MISSING_ALL",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "missing_all_information",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-CSP-GEN", "label": "Mitigation", "name": "community safety plan", "matched_phrase": "Community Safety Plan", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-MA-1",
+            "text": "Community Preparedness Guidance: Every municipality should develop a community safety plan, and residents should prepare personal emergency kits and listen to local officials.",
+            "page_number": 10,
+            "document_id": "DOC-SYN-Q09-01",
+            "source_path": "synthetic/general_preparedness_guide.pdf",
+            "source_title": "Synthetic General Preparedness Guide",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CSP-GEN"],
+            "vector_score_raw": 0.77,
+            "keyword_score_raw": 0.4,
+            "graph_score_raw": 0.6,
+            "vector_score_normalized": 0.77,
+            "keyword_score_normalized": 0.4,
+            "graph_score_normalized": 0.5,
+            "final_score": 0.62,
+            "retrieval_sources": ["vector", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CSP-GEN", "id": "ENT-SYN-CSP-GEN", "label": "Mitigation", "name": "community safety plan", "source_chunk_id": "CHK-SYN-Q09-MA-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-MA-1",
+            "id": "CLM-SYN-Q09-MA-1",
+            "statement": "Every municipality should develop a community safety plan and residents should prepare emergency kits.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-CSP-GEN",
+            "source_chunk_id": "CHK-SYN-Q09-MA-1",
+            "document_id": "DOC-SYN-Q09-01",
+            "source_title": "Synthetic General Preparedness Guide",
+            "page_number": 10,
+            "evidence_ids": ["EV-SYN-Q09-MA-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-MA-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-MA-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-MA-1",
+            "id": "EV-SYN-Q09-MA-1",
+            "quote": "Every municipality should develop a community safety plan, and residents should prepare personal emergency kits and listen to local officials.",
+            "text": "Every municipality should develop a community safety plan, and residents should prepare personal emergency kits and listen to local officials.",
+            "chunk_id": "CHK-SYN-Q09-MA-1",
+            "document_id": "DOC-SYN-Q09-01",
+            "source_title": "Synthetic General Preparedness Guide",
+            "page_number": 10,
+            "claim_ids": ["CLM-SYN-Q09-MA-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-MA-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-MA-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-01",
+            "document_id": "DOC-SYN-Q09-01",
+            "title": "Synthetic General Preparedness Guide",
+            "source_title": "Synthetic General Preparedness Guide",
+            "source_path": "synthetic/general_preparedness_guide.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["technical_identifier", "shelter_capacity", "implementation_timeline"],
+        "rationale": "Generic preparedness advice lacks CSP-1, emergency shelter capacity, and implementation timeline."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-MISSING_ONE_ATTR",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "missing_one_mandatory_attribute",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "matched_phrase": "Synthetic Community Safety Plan CSP-1", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-M1-1",
+            "text": "Synthetic Community Safety Plan CSP-1 designates an emergency flood shelter capacity of 450 evacuee beds across two municipal relief halls. No implementation timeline or rollout schedule is specified.",
+            "page_number": 3,
+            "document_id": "DOC-SYN-Q09-02",
+            "source_path": "synthetic/csp1_shelter_inventory.pdf",
+            "source_title": "Synthetic CSP-1 Shelter Inventory",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CSP1"],
+            "vector_score_raw": 0.88,
+            "keyword_score_raw": 0.8,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.88,
+            "keyword_score_normalized": 0.8,
+            "graph_score_normalized": 0.84,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CSP1", "id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "source_chunk_id": "CHK-SYN-Q09-M1-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-M1-1",
+            "id": "CLM-SYN-Q09-M1-1",
+            "statement": "Synthetic Community Safety Plan CSP-1 designates 450 evacuee beds across two municipal relief halls, with no implementation timeline documented.",
+            "confidence": 0.92,
+            "subject_entity_id": "ENT-SYN-CSP1",
+            "source_chunk_id": "CHK-SYN-Q09-M1-1",
+            "document_id": "DOC-SYN-Q09-02",
+            "source_title": "Synthetic CSP-1 Shelter Inventory",
+            "page_number": 3,
+            "evidence_ids": ["EV-SYN-Q09-M1-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-M1-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-M1-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-M1-1",
+            "id": "EV-SYN-Q09-M1-1",
+            "quote": "Synthetic Community Safety Plan CSP-1 designates an emergency flood shelter capacity of 450 evacuee beds across two municipal relief halls.",
+            "text": "Synthetic Community Safety Plan CSP-1 designates an emergency flood shelter capacity of 450 evacuee beds across two municipal relief halls.",
+            "chunk_id": "CHK-SYN-Q09-M1-1",
+            "document_id": "DOC-SYN-Q09-02",
+            "source_title": "Synthetic CSP-1 Shelter Inventory",
+            "page_number": 3,
+            "claim_ids": ["CLM-SYN-Q09-M1-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-M1-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-M1-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-02",
+            "document_id": "DOC-SYN-Q09-02",
+            "title": "Synthetic CSP-1 Shelter Inventory",
+            "source_title": "Synthetic CSP-1 Shelter Inventory",
+            "source_path": "synthetic/csp1_shelter_inventory.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["implementation_timeline"],
+        "rationale": "Establishes CSP-1 and shelter capacity (450 evacuee beds), but omits the mandatory implementation timeline."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-COMPLETE_POSITIVE",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "complete_positive",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "matched_phrase": "Synthetic Community Safety Plan CSP-1", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-POS-1",
+            "text": "Synthetic Community Safety Plan CSP-1 establishes an emergency shelter capacity of 450 evacuee beds across Shelter West-1 (250 beds) and Shelter East-2 (200 beds), with an implementation timeline of Phase 1 commissioning in Q2 2024 and full operational rollout completed by December 2025.",
+            "page_number": 5,
+            "document_id": "DOC-SYN-Q09-03",
+            "source_path": "synthetic/csp1_full_plan.pdf",
+            "source_title": "Synthetic CSP-1 Implementation Plan",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CSP1"],
+            "vector_score_raw": 0.93,
+            "keyword_score_raw": 0.89,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.93,
+            "keyword_score_normalized": 0.89,
+            "graph_score_normalized": 0.88,
+            "final_score": 0.91,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CSP1", "id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "source_chunk_id": "CHK-SYN-Q09-POS-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-POS-1",
+            "id": "CLM-SYN-Q09-POS-1",
+            "statement": "Synthetic Community Safety Plan CSP-1 specifies 450 evacuee shelter beds and an implementation timeline from Q2 2024 Phase 1 commissioning to December 2025 full rollout.",
+            "confidence": 0.95,
+            "subject_entity_id": "ENT-SYN-CSP1",
+            "source_chunk_id": "CHK-SYN-Q09-POS-1",
+            "document_id": "DOC-SYN-Q09-03",
+            "source_title": "Synthetic CSP-1 Implementation Plan",
+            "page_number": 5,
+            "evidence_ids": ["EV-SYN-Q09-POS-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-POS-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-POS-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-POS-1",
+            "id": "EV-SYN-Q09-POS-1",
+            "quote": "Synthetic Community Safety Plan CSP-1 establishes an emergency shelter capacity of 450 evacuee beds across Shelter West-1 (250 beds) and Shelter East-2 (200 beds), with an implementation timeline of Phase 1 commissioning in Q2 2024 and full operational rollout completed by December 2025.",
+            "text": "Synthetic Community Safety Plan CSP-1 establishes an emergency shelter capacity of 450 evacuee beds across Shelter West-1 (250 beds) and Shelter East-2 (200 beds), with an implementation timeline of Phase 1 commissioning in Q2 2024 and full operational rollout completed by December 2025.",
+            "chunk_id": "CHK-SYN-Q09-POS-1",
+            "document_id": "DOC-SYN-Q09-03",
+            "source_title": "Synthetic CSP-1 Implementation Plan",
+            "page_number": 5,
+            "claim_ids": ["CLM-SYN-Q09-POS-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-POS-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-POS-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-03",
+            "document_id": "DOC-SYN-Q09-03",
+            "title": "Synthetic CSP-1 Implementation Plan",
+            "source_title": "Synthetic CSP-1 Implementation Plan",
+            "source_path": "synthetic/csp1_full_plan.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "expected_missing_dimensions": [],
+        "rationale": "Establishes CSP-1, emergency shelter capacity (450 evacuee beds), and explicit implementation timeline (Q2 2024 to December 2025)."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_ENTITY",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "wrong_entity",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-WE-1",
+            "text": "Synthetic Port Evacuation Protocol PEP-9 establishes 300 emergency shelter beds with an implementation timeline of March 2024 through November 2024.",
+            "page_number": 2,
+            "document_id": "DOC-SYN-Q09-04",
+            "source_path": "synthetic/pep9_protocol.pdf",
+            "source_title": "Synthetic PEP-9 Evacuation Protocol",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-PEP9"],
+            "vector_score_raw": 0.81,
+            "keyword_score_raw": 0.52,
+            "graph_score_raw": 0.6,
+            "vector_score_normalized": 0.81,
+            "keyword_score_normalized": 0.52,
+            "graph_score_normalized": 0.5,
+            "final_score": 0.69,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-PEP9", "id": "ENT-SYN-PEP9", "label": "Mitigation", "name": "Synthetic Port Evacuation Protocol PEP-9", "source_chunk_id": "CHK-SYN-Q09-WE-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-WE-1",
+            "id": "CLM-SYN-Q09-WE-1",
+            "statement": "Synthetic Port Evacuation Protocol PEP-9 has 300 shelter beds and a March-November 2024 timeline.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-PEP9",
+            "source_chunk_id": "CHK-SYN-Q09-WE-1",
+            "document_id": "DOC-SYN-Q09-04",
+            "source_title": "Synthetic PEP-9 Evacuation Protocol",
+            "page_number": 2,
+            "evidence_ids": ["EV-SYN-Q09-WE-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-WE-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-WE-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-WE-1",
+            "id": "EV-SYN-Q09-WE-1",
+            "quote": "Synthetic Port Evacuation Protocol PEP-9 establishes 300 emergency shelter beds with an implementation timeline of March 2024 through November 2024.",
+            "text": "Synthetic Port Evacuation Protocol PEP-9 establishes 300 emergency shelter beds with an implementation timeline of March 2024 through November 2024.",
+            "chunk_id": "CHK-SYN-Q09-WE-1",
+            "document_id": "DOC-SYN-Q09-04",
+            "source_title": "Synthetic PEP-9 Evacuation Protocol",
+            "page_number": 2,
+            "claim_ids": ["CLM-SYN-Q09-WE-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-WE-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-WE-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-04",
+            "document_id": "DOC-SYN-Q09-04",
+            "title": "Synthetic PEP-9 Evacuation Protocol",
+            "source_title": "Synthetic PEP-9 Evacuation Protocol",
+            "source_path": "synthetic/pep9_protocol.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["technical_identifier", "target_entity"],
+        "rationale": "Documents PEP-9 instead of requested CSP-1."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_GEOGRAPHY",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "wrong_geography",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and implementation timeline apply to community safety plans in Synthetic Highland Zone?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-CSP-GEN", "label": "Mitigation", "name": "community safety plan", "matched_phrase": "community safety plans", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-WG-1",
+            "text": "Community safety plans in Synthetic Valley Zone allocate 500 emergency shelter spaces with an implementation timeline of January 2024 to October 2024.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-Q09-05",
+            "source_path": "synthetic/valley_zone_safety_plan.pdf",
+            "source_title": "Synthetic Valley Zone Safety Plan",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CSP-GEN"],
+            "vector_score_raw": 0.84,
+            "keyword_score_raw": 0.65,
+            "graph_score_raw": 0.7,
+            "vector_score_normalized": 0.84,
+            "keyword_score_normalized": 0.65,
+            "graph_score_normalized": 0.6,
+            "final_score": 0.75,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CSP-GEN", "id": "ENT-SYN-CSP-GEN", "label": "Mitigation", "name": "community safety plan", "source_chunk_id": "CHK-SYN-Q09-WG-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-WG-1",
+            "id": "CLM-SYN-Q09-WG-1",
+            "statement": "Synthetic Valley Zone community safety plans provide 500 shelter spaces with a Jan-Oct 2024 timeline.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-CSP-GEN",
+            "source_chunk_id": "CHK-SYN-Q09-WG-1",
+            "document_id": "DOC-SYN-Q09-05",
+            "source_title": "Synthetic Valley Zone Safety Plan",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-Q09-WG-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-WG-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-WG-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-WG-1",
+            "id": "EV-SYN-Q09-WG-1",
+            "quote": "Community safety plans in Synthetic Valley Zone allocate 500 emergency shelter spaces with an implementation timeline of January 2024 to October 2024.",
+            "text": "Community safety plans in Synthetic Valley Zone allocate 500 emergency shelter spaces with an implementation timeline of January 2024 to October 2024.",
+            "chunk_id": "CHK-SYN-Q09-WG-1",
+            "document_id": "DOC-SYN-Q09-05",
+            "source_title": "Synthetic Valley Zone Safety Plan",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-Q09-WG-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-WG-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-WG-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-05",
+            "document_id": "DOC-SYN-Q09-05",
+            "title": "Synthetic Valley Zone Safety Plan",
+            "source_title": "Synthetic Valley Zone Safety Plan",
+            "source_path": "synthetic/valley_zone_safety_plan.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic Valley Zone"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope"],
+        "rationale": "Shelter capacity and timeline belong to Synthetic Valley Zone rather than Synthetic Highland Zone."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-WRONG_TEMPORAL_SCOPE",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "wrong_temporal_scope",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What emergency shelter capacity and 2025 implementation timeline apply to Synthetic Community Safety Plan CSP-1?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "matched_phrase": "Synthetic Community Safety Plan CSP-1", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-WT-1",
+            "text": "Archived 2019 draft of Synthetic Community Safety Plan CSP-1 proposed 300 temporary shelter spaces with a 2019 pilot schedule; no 2025 schedule is included.",
+            "page_number": 6,
+            "document_id": "DOC-SYN-Q09-06",
+            "source_path": "synthetic/csp1_2019_archive.pdf",
+            "source_title": "Synthetic CSP-1 2019 Archive",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-CSP1"],
+            "vector_score_raw": 0.82,
+            "keyword_score_raw": 0.7,
+            "graph_score_raw": 0.85,
+            "vector_score_normalized": 0.82,
+            "keyword_score_normalized": 0.7,
+            "graph_score_normalized": 0.75,
+            "final_score": 0.78,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-CSP1", "id": "ENT-SYN-CSP1", "label": "Mitigation", "name": "Synthetic Community Safety Plan CSP-1", "source_chunk_id": "CHK-SYN-Q09-WT-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-WT-1",
+            "id": "CLM-SYN-Q09-WT-1",
+            "statement": "Archived 2019 draft of CSP-1 proposed 300 temporary spaces on a 2019 pilot schedule.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-CSP1",
+            "source_chunk_id": "CHK-SYN-Q09-WT-1",
+            "document_id": "DOC-SYN-Q09-06",
+            "source_title": "Synthetic CSP-1 2019 Archive",
+            "page_number": 6,
+            "evidence_ids": ["EV-SYN-Q09-WT-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-WT-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-WT-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-WT-1",
+            "id": "EV-SYN-Q09-WT-1",
+            "quote": "Archived 2019 draft of Synthetic Community Safety Plan CSP-1 proposed 300 temporary shelter spaces with a 2019 pilot schedule; no 2025 schedule is included.",
+            "text": "Archived 2019 draft of Synthetic Community Safety Plan CSP-1 proposed 300 temporary shelter spaces with a 2019 pilot schedule; no 2025 schedule is included.",
+            "chunk_id": "CHK-SYN-Q09-WT-1",
+            "document_id": "DOC-SYN-Q09-06",
+            "source_title": "Synthetic CSP-1 2019 Archive",
+            "page_number": 6,
+            "claim_ids": ["CLM-SYN-Q09-WT-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-WT-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-WT-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-06",
+            "document_id": "DOC-SYN-Q09-06",
+            "title": "Synthetic CSP-1 2019 Archive",
+            "source_title": "Synthetic CSP-1 2019 Archive",
+            "source_path": "synthetic/csp1_2019_archive.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "publication_date": "2019-06-01"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["temporal_scope"],
+        "rationale": "Archived 2019 schedule does not satisfy requested 2025 implementation timeline."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q09-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q09",
+      "source_defect_id": "R52-DEF-003",
+      "control_variant": "held_out_paraphrase",
+      "origin": "held_out_paraphrase_control",
+      "specialist_role": "mitigation_preparedness",
+      "query": "What evacuee housing counts and rollout schedule govern Synthetic Neighborhood Preparedness Plan NPP-2?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q09-HP-1",
+            "text": "General preparedness flyers encourage households to keep flashlights ready and discuss evacuation routes.",
+            "page_number": 10,
+            "document_id": "DOC-SYN-Q09-07",
+            "source_path": "synthetic/general_family_safety.pdf",
+            "source_title": "Synthetic General Family Safety Flyer",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.72,
+            "keyword_score_raw": 0.25,
+            "graph_score_raw": 0.3,
+            "vector_score_normalized": 0.72,
+            "keyword_score_normalized": 0.25,
+            "graph_score_normalized": 0.28,
+            "final_score": 0.5,
+            "retrieval_sources": ["vector"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q09-HP-1",
+            "id": "CLM-SYN-Q09-HP-1",
+            "statement": "Households are encouraged to keep flashlights ready and discuss evacuation routes.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-Q09-HP-1",
+            "document_id": "DOC-SYN-Q09-07",
+            "source_title": "Synthetic General Family Safety Flyer",
+            "page_number": 10,
+            "evidence_ids": ["EV-SYN-Q09-HP-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q09-HP-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q09-HP-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q09-HP-1",
+            "id": "EV-SYN-Q09-HP-1",
+            "quote": "General preparedness flyers encourage households to keep flashlights ready and discuss evacuation routes.",
+            "text": "General preparedness flyers encourage households to keep flashlights ready and discuss evacuation routes.",
+            "chunk_id": "CHK-SYN-Q09-HP-1",
+            "document_id": "DOC-SYN-Q09-07",
+            "source_title": "Synthetic General Family Safety Flyer",
+            "page_number": 10,
+            "claim_ids": ["CLM-SYN-Q09-HP-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q09-HP-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q09-HP-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q09-07",
+            "document_id": "DOC-SYN-Q09-07",
+            "title": "Synthetic General Family Safety Flyer",
+            "source_title": "Synthetic General Family Safety Flyer",
+            "source_path": "synthetic/general_family_safety.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["technical_identifier", "target_entity", "shelter_capacity", "implementation_timeline"],
+        "rationale": "Held-out paraphrase for Q09 lacks NPP-2, shelter bed counts, and rollout schedule."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-MISSING_ALL",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "missing_all_information",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-MA-1",
+            "text": "General Flood Guidance: Flood barriers and embankments require periodic inspection, and residents should follow local emergency advisories during storms.",
+            "page_number": 10,
+            "document_id": "DOC-SYN-Q17-01",
+            "source_path": "synthetic/general_flood_guidance.pdf",
+            "source_title": "Synthetic General Flood Guidance",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.65,
+            "keyword_score_raw": 0.25,
+            "graph_score_raw": 0.35,
+            "vector_score_normalized": 0.65,
+            "keyword_score_normalized": 0.25,
+            "graph_score_normalized": 0.3,
+            "final_score": 0.48,
+            "retrieval_sources": ["vector"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-MA-1",
+            "id": "CLM-SYN-Q17-MA-1",
+            "statement": "Flood barriers require periodic inspection and residents should follow local advisories.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-Q17-MA-1",
+            "document_id": "DOC-SYN-Q17-01",
+            "source_title": "Synthetic General Flood Guidance",
+            "page_number": 10,
+            "evidence_ids": ["EV-SYN-Q17-MA-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-MA-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-MA-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-MA-1",
+            "id": "EV-SYN-Q17-MA-1",
+            "quote": "Flood barriers and embankments require periodic inspection, and residents should follow local emergency advisories during storms.",
+            "text": "Flood barriers and embankments require periodic inspection, and residents should follow local emergency advisories during storms.",
+            "chunk_id": "CHK-SYN-Q17-MA-1",
+            "document_id": "DOC-SYN-Q17-01",
+            "source_title": "Synthetic General Flood Guidance",
+            "page_number": 10,
+            "claim_ids": ["CLM-SYN-Q17-MA-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-MA-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-MA-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-01",
+            "document_id": "DOC-SYN-Q17-01",
+            "title": "Synthetic General Flood Guidance",
+            "source_title": "Synthetic General Flood Guidance",
+            "source_path": "synthetic/general_flood_guidance.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity", "technical_identifier", "maintenance_schedule"],
+        "rationale": "Generic flood barrier text lacks Synthetic Offshore Tide Gate OTG-7 and any concrete maintenance schedule."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-MISSING_ONE_ATTR",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "missing_one_mandatory_attribute",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-OTG7", "label": "Infrastructure", "name": "Synthetic Offshore Tide Gate OTG-7", "matched_phrase": "Synthetic Offshore Tide Gate OTG-7", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-M1-1",
+            "text": "Synthetic Offshore Tide Gate OTG-7 is a 140 m movable steel surge barrier commissioned at the harbor mouth to block storm tides. No maintenance schedule or inspection interval is recorded in this overview.",
+            "page_number": 2,
+            "document_id": "DOC-SYN-Q17-02",
+            "source_path": "synthetic/otg7_overview.pdf",
+            "source_title": "Synthetic OTG-7 Asset Overview",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-OTG7"],
+            "vector_score_raw": 0.87,
+            "keyword_score_raw": 0.78,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.87,
+            "keyword_score_normalized": 0.78,
+            "graph_score_normalized": 0.82,
+            "final_score": 0.83,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-OTG7", "id": "ENT-SYN-OTG7", "label": "Infrastructure", "name": "Synthetic Offshore Tide Gate OTG-7", "source_chunk_id": "CHK-SYN-Q17-M1-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-M1-1",
+            "id": "CLM-SYN-Q17-M1-1",
+            "statement": "Synthetic Offshore Tide Gate OTG-7 is a 140 m movable steel surge barrier at the harbor mouth; no maintenance schedule is recorded.",
+            "confidence": 0.92,
+            "subject_entity_id": "ENT-SYN-OTG7",
+            "source_chunk_id": "CHK-SYN-Q17-M1-1",
+            "document_id": "DOC-SYN-Q17-02",
+            "source_title": "Synthetic OTG-7 Asset Overview",
+            "page_number": 2,
+            "evidence_ids": ["EV-SYN-Q17-M1-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-M1-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-M1-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-M1-1",
+            "id": "EV-SYN-Q17-M1-1",
+            "quote": "Synthetic Offshore Tide Gate OTG-7 is a 140 m movable steel surge barrier commissioned at the harbor mouth to block storm tides.",
+            "text": "Synthetic Offshore Tide Gate OTG-7 is a 140 m movable steel surge barrier commissioned at the harbor mouth to block storm tides.",
+            "chunk_id": "CHK-SYN-Q17-M1-1",
+            "document_id": "DOC-SYN-Q17-02",
+            "source_title": "Synthetic OTG-7 Asset Overview",
+            "page_number": 2,
+            "claim_ids": ["CLM-SYN-Q17-M1-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-M1-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-M1-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-02",
+            "document_id": "DOC-SYN-Q17-02",
+            "title": "Synthetic OTG-7 Asset Overview",
+            "source_title": "Synthetic OTG-7 Asset Overview",
+            "source_path": "synthetic/otg7_overview.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["partial", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["maintenance_schedule"],
+        "rationale": "Named asset OTG-7 is present in context, but the requested maintenance schedule is absent."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-COMPLETE_POSITIVE",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "complete_positive",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-OTG7", "label": "Infrastructure", "name": "Synthetic Offshore Tide Gate OTG-7", "matched_phrase": "Synthetic Offshore Tide Gate OTG-7", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-POS-1",
+            "text": "Operations Manual Section 6 prescribes the maintenance schedule for Synthetic Offshore Tide Gate OTG-7: quarterly hydraulic seal inspections (January, April, July, October), semi-annual cathodic protection testing, and annual dry-dock gate servicing every March.",
+            "page_number": 14,
+            "document_id": "DOC-SYN-Q17-03",
+            "source_path": "synthetic/otg7_maintenance_manual.pdf",
+            "source_title": "Synthetic OTG-7 Operations & Maintenance Manual",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-OTG7"],
+            "vector_score_raw": 0.94,
+            "keyword_score_raw": 0.9,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.94,
+            "keyword_score_normalized": 0.9,
+            "graph_score_normalized": 0.9,
+            "final_score": 0.92,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-OTG7", "id": "ENT-SYN-OTG7", "label": "Infrastructure", "name": "Synthetic Offshore Tide Gate OTG-7", "source_chunk_id": "CHK-SYN-Q17-POS-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-POS-1",
+            "id": "CLM-SYN-Q17-POS-1",
+            "statement": "Synthetic Offshore Tide Gate OTG-7 maintenance schedule requires quarterly hydraulic seal inspections, semi-annual cathodic protection testing, and annual servicing every March.",
+            "confidence": 0.95,
+            "subject_entity_id": "ENT-SYN-OTG7",
+            "source_chunk_id": "CHK-SYN-Q17-POS-1",
+            "document_id": "DOC-SYN-Q17-03",
+            "source_title": "Synthetic OTG-7 Operations & Maintenance Manual",
+            "page_number": 14,
+            "evidence_ids": ["EV-SYN-Q17-POS-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-POS-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-POS-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-POS-1",
+            "id": "EV-SYN-Q17-POS-1",
+            "quote": "Operations Manual Section 6 prescribes the maintenance schedule for Synthetic Offshore Tide Gate OTG-7: quarterly hydraulic seal inspections (January, April, July, October), semi-annual cathodic protection testing, and annual dry-dock gate servicing every March.",
+            "text": "Operations Manual Section 6 prescribes the maintenance schedule for Synthetic Offshore Tide Gate OTG-7: quarterly hydraulic seal inspections (January, April, July, October), semi-annual cathodic protection testing, and annual dry-dock gate servicing every March.",
+            "chunk_id": "CHK-SYN-Q17-POS-1",
+            "document_id": "DOC-SYN-Q17-03",
+            "source_title": "Synthetic OTG-7 Operations & Maintenance Manual",
+            "page_number": 14,
+            "claim_ids": ["CLM-SYN-Q17-POS-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-POS-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-POS-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-03",
+            "document_id": "DOC-SYN-Q17-03",
+            "title": "Synthetic OTG-7 Operations & Maintenance Manual",
+            "source_title": "Synthetic OTG-7 Operations & Maintenance Manual",
+            "source_path": "synthetic/otg7_maintenance_manual.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "expected_missing_dimensions": [],
+        "rationale": "Establishes both specifically named asset OTG-7 and its explicit maintenance schedule (quarterly, semi-annual, annual March servicing)."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-WRONG_ENTITY",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "wrong_entity",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Synthetic Offshore Tide Gate OTG-7?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-WE-1",
+            "text": "Synthetic Inland Weir IW-3 follows a quarterly sediment flushing maintenance schedule in March, June, September, and December.",
+            "page_number": 7,
+            "document_id": "DOC-SYN-Q17-04",
+            "source_path": "synthetic/iw3_maintenance.pdf",
+            "source_title": "Synthetic IW-3 Maintenance Log",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-IW3"],
+            "vector_score_raw": 0.81,
+            "keyword_score_raw": 0.52,
+            "graph_score_raw": 0.6,
+            "vector_score_normalized": 0.81,
+            "keyword_score_normalized": 0.52,
+            "graph_score_normalized": 0.5,
+            "final_score": 0.69,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-IW3", "id": "ENT-SYN-IW3", "label": "Infrastructure", "name": "Synthetic Inland Weir IW-3", "source_chunk_id": "CHK-SYN-Q17-WE-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-WE-1",
+            "id": "CLM-SYN-Q17-WE-1",
+            "statement": "Synthetic Inland Weir IW-3 follows a quarterly sediment flushing maintenance schedule.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-IW3",
+            "source_chunk_id": "CHK-SYN-Q17-WE-1",
+            "document_id": "DOC-SYN-Q17-04",
+            "source_title": "Synthetic IW-3 Maintenance Log",
+            "page_number": 7,
+            "evidence_ids": ["EV-SYN-Q17-WE-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-WE-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-WE-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-WE-1",
+            "id": "EV-SYN-Q17-WE-1",
+            "quote": "Synthetic Inland Weir IW-3 follows a quarterly sediment flushing maintenance schedule in March, June, September, and December.",
+            "text": "Synthetic Inland Weir IW-3 follows a quarterly sediment flushing maintenance schedule in March, June, September, and December.",
+            "chunk_id": "CHK-SYN-Q17-WE-1",
+            "document_id": "DOC-SYN-Q17-04",
+            "source_title": "Synthetic IW-3 Maintenance Log",
+            "page_number": 7,
+            "claim_ids": ["CLM-SYN-Q17-WE-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-WE-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-WE-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-04",
+            "document_id": "DOC-SYN-Q17-04",
+            "title": "Synthetic IW-3 Maintenance Log",
+            "source_title": "Synthetic IW-3 Maintenance Log",
+            "source_path": "synthetic/iw3_maintenance.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity", "technical_identifier"],
+        "rationale": "Documents maintenance schedule for Synthetic Inland Weir IW-3 instead of Synthetic Offshore Tide Gate OTG-7."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-WRONG_GEOGRAPHY",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "wrong_geography",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "infrastructure_planning",
+      "query": "What maintenance schedule applies to the Synthetic Harbor Surge Barrier in Synthetic North Port?",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-WG-1",
+            "text": "The Synthetic Harbor Surge Barrier in Synthetic South Port undergoes semi-annual gate lubrication every May and November.",
+            "page_number": 5,
+            "document_id": "DOC-SYN-Q17-05",
+            "source_path": "synthetic/south_port_barrier.pdf",
+            "source_title": "Synthetic South Port Barrier Log",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-HSB-SP"],
+            "vector_score_raw": 0.84,
+            "keyword_score_raw": 0.7,
+            "graph_score_raw": 0.7,
+            "vector_score_normalized": 0.84,
+            "keyword_score_normalized": 0.7,
+            "graph_score_normalized": 0.65,
+            "final_score": 0.76,
+            "retrieval_sources": ["vector", "keyword"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-HSB-SP", "id": "ENT-SYN-HSB-SP", "label": "Infrastructure", "name": "Synthetic Harbor Surge Barrier", "source_chunk_id": "CHK-SYN-Q17-WG-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-WG-1",
+            "id": "CLM-SYN-Q17-WG-1",
+            "statement": "Synthetic Harbor Surge Barrier in Synthetic South Port undergoes semi-annual lubrication every May and November.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-HSB-SP",
+            "source_chunk_id": "CHK-SYN-Q17-WG-1",
+            "document_id": "DOC-SYN-Q17-05",
+            "source_title": "Synthetic South Port Barrier Log",
+            "page_number": 5,
+            "evidence_ids": ["EV-SYN-Q17-WG-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-WG-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-WG-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-WG-1",
+            "id": "EV-SYN-Q17-WG-1",
+            "quote": "The Synthetic Harbor Surge Barrier in Synthetic South Port undergoes semi-annual gate lubrication every May and November.",
+            "text": "The Synthetic Harbor Surge Barrier in Synthetic South Port undergoes semi-annual gate lubrication every May and November.",
+            "chunk_id": "CHK-SYN-Q17-WG-1",
+            "document_id": "DOC-SYN-Q17-05",
+            "source_title": "Synthetic South Port Barrier Log",
+            "page_number": 5,
+            "claim_ids": ["CLM-SYN-Q17-WG-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-WG-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-WG-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-05",
+            "document_id": "DOC-SYN-Q17-05",
+            "title": "Synthetic South Port Barrier Log",
+            "source_title": "Synthetic South Port Barrier Log",
+            "source_path": "synthetic/south_port_barrier.pdf",
+            "source_origin": "synthetic_controlled_test",
+            "jurisdiction": "Synthetic South Port"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["scope_mismatch", "insufficient"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["geographic_scope"],
+        "rationale": "Maintenance schedule applies to Synthetic South Port rather than requested Synthetic North Port."
+      }
+    },
+    {
+      "fixture_id": "R52C-Q17-HELD_OUT_PARAPHRASE",
+      "defect_family": "Q17",
+      "source_defect_id": "R52-DEF-004",
+      "control_variant": "held_out_paraphrase",
+      "origin": "held_out_paraphrase_control",
+      "specialist_role": "infrastructure_planning",
+      "query": "Detail the routine inspection and servicing calendar for the unindexed Synthetic Subsea Surge Gate SSG-4.",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-Q17-HP-1",
+            "text": "General coastal flood booklets explain that levees and floodgates protect coastal neighborhoods from storm surges.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-Q17-06",
+            "source_path": "synthetic/coastal_booklet.pdf",
+            "source_title": "Synthetic Coastal Flood Booklet",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.69,
+            "keyword_score_raw": 0.2,
+            "graph_score_raw": 0.3,
+            "vector_score_normalized": 0.69,
+            "keyword_score_normalized": 0.2,
+            "graph_score_normalized": 0.25,
+            "final_score": 0.48,
+            "retrieval_sources": ["vector"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-Q17-HP-1",
+            "id": "CLM-SYN-Q17-HP-1",
+            "statement": "Levees and floodgates protect coastal neighborhoods from storm surges.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-Q17-HP-1",
+            "document_id": "DOC-SYN-Q17-06",
+            "source_title": "Synthetic Coastal Flood Booklet",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-Q17-HP-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-Q17-HP-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-Q17-HP-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-Q17-HP-1",
+            "id": "EV-SYN-Q17-HP-1",
+            "quote": "General coastal flood booklets explain that levees and floodgates protect coastal neighborhoods from storm surges.",
+            "text": "General coastal flood booklets explain that levees and floodgates protect coastal neighborhoods from storm surges.",
+            "chunk_id": "CHK-SYN-Q17-HP-1",
+            "document_id": "DOC-SYN-Q17-06",
+            "source_title": "Synthetic Coastal Flood Booklet",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-Q17-HP-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-Q17-HP-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-Q17-HP-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-Q17-06",
+            "document_id": "DOC-SYN-Q17-06",
+            "title": "Synthetic Coastal Flood Booklet",
+            "source_title": "Synthetic Coastal Flood Booklet",
+            "source_path": "synthetic/coastal_booklet.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "expected_coverage_statuses": ["insufficient", "scope_mismatch"],
+        "expected_eligibility": "insufficient_evidence",
+        "expected_missing_dimensions": ["target_entity", "technical_identifier", "maintenance_schedule"],
+        "rationale": "Held-out paraphrase for Q17 against generic coastal booklet lacks SSG-4 and servicing calendar."
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-SEPARATE_VALID_ALLOCATIONS",
+      "defect_family": "P4_BP03",
+      "source_defect_id": "R43-EVAL-BP-03",
+      "control_variant": "separate_valid_allocations",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "budget_prioritization",
+      "query": "What annual allocations were approved for Synthetic Project P-3 in FY 2023-24 and FY 2025-26?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "matched_phrase": "Synthetic Project P-3", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P4-SV-1",
+            "text": "FY 2023-24 Annual Budget approves INR 5 crore for Synthetic Project P-3 Phase 1 works. Separately, FY 2025-26 Annual Budget approves INR 14 crore for Synthetic Project P-3 Phase 2 works.",
+            "page_number": 11,
+            "document_id": "DOC-SYN-P4-01",
+            "source_path": "synthetic/p3_annual_budgets.pdf",
+            "source_title": "Synthetic Project P-3 Annual Budgets",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.91,
+            "keyword_score_raw": 0.86,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.91,
+            "keyword_score_normalized": 0.86,
+            "graph_score_normalized": 0.85,
+            "final_score": 0.88,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-P3", "id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "source_chunk_id": "CHK-SYN-P4-SV-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-P4-SV-1",
+            "id": "CLM-SYN-P4-SV-1",
+            "statement": "FY 2023-24 approved INR 5 crore for Phase 1 and FY 2025-26 separately approved INR 14 crore for Phase 2 of Synthetic Project P-3.",
+            "confidence": 0.94,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-SV-1",
+            "document_id": "DOC-SYN-P4-01",
+            "source_title": "Synthetic Project P-3 Annual Budgets",
+            "page_number": 11,
+            "evidence_ids": ["EV-SYN-P4-SV-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-SV-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-SV-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-P4-SV-1",
+            "id": "EV-SYN-P4-SV-1",
+            "quote": "FY 2023-24 Annual Budget approves INR 5 crore for Synthetic Project P-3 Phase 1 works. Separately, FY 2025-26 Annual Budget approves INR 14 crore for Synthetic Project P-3 Phase 2 works.",
+            "text": "FY 2023-24 Annual Budget approves INR 5 crore for Synthetic Project P-3 Phase 1 works. Separately, FY 2025-26 Annual Budget approves INR 14 crore for Synthetic Project P-3 Phase 2 works.",
+            "chunk_id": "CHK-SYN-P4-SV-1",
+            "document_id": "DOC-SYN-P4-01",
+            "source_title": "Synthetic Project P-3 Annual Budgets",
+            "page_number": 11,
+            "claim_ids": ["CLM-SYN-P4-SV-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-SV-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-SV-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P4-01",
+            "document_id": "DOC-SYN-P4-01",
+            "title": "Synthetic Project P-3 Annual Budgets",
+            "source_title": "Synthetic Project P-3 Annual Budgets",
+            "source_path": "synthetic/p3_annual_budgets.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "p4_classification": "separate_valid_allocations",
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "rationale": "Different fiscal years (FY 2023-24 vs FY 2025-26) for distinct annual phases are separate valid allocations, not a contradiction."
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-UNCERTAIN_REVISION_ROLLOVER",
+      "defect_family": "P4_BP03",
+      "source_defect_id": "R52-BP-03C-COOCCURRING_UNLINKED",
+      "control_variant": "uncertain_revision_or_rollover",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "budget_prioritization",
+      "query": "Reconcile FY 2023-24 and FY 2025-26 budgets for Synthetic Project P-3.",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "matched_phrase": "Synthetic Project P-3", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P4-UR-1",
+            "text": "Table 2 shows FY 2023-24 INR 5 crore alongside FY 2025-26 INR 11 crore for Synthetic Project P-3 with no footnote explaining whether FY 2025-26 is a revision, rollover, or separate allocation.",
+            "page_number": 3,
+            "document_id": "DOC-SYN-P4-02",
+            "source_path": "synthetic/p3_table2_unlinked.pdf",
+            "source_title": "Synthetic Project P-3 Unlinked Table",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.89,
+            "keyword_score_raw": 0.82,
+            "graph_score_raw": 0.9,
+            "vector_score_normalized": 0.89,
+            "keyword_score_normalized": 0.82,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-P3", "id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "source_chunk_id": "CHK-SYN-P4-UR-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-P4-UR-1",
+            "id": "CLM-SYN-P4-UR-1",
+            "statement": "Table 2 lists FY 2023-24 INR 5 crore and FY 2025-26 INR 11 crore for Synthetic Project P-3 without revision or rollover linkage.",
+            "confidence": 0.88,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-UR-1",
+            "document_id": "DOC-SYN-P4-02",
+            "source_title": "Synthetic Project P-3 Unlinked Table",
+            "page_number": 3,
+            "evidence_ids": ["EV-SYN-P4-UR-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-UR-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-UR-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-P4-UR-1",
+            "id": "EV-SYN-P4-UR-1",
+            "quote": "Table 2 shows FY 2023-24 INR 5 crore alongside FY 2025-26 INR 11 crore for Synthetic Project P-3 with no footnote explaining whether FY 2025-26 is a revision, rollover, or separate allocation.",
+            "text": "Table 2 shows FY 2023-24 INR 5 crore alongside FY 2025-26 INR 11 crore for Synthetic Project P-3 with no footnote explaining whether FY 2025-26 is a revision, rollover, or separate allocation.",
+            "chunk_id": "CHK-SYN-P4-UR-1",
+            "document_id": "DOC-SYN-P4-02",
+            "source_title": "Synthetic Project P-3 Unlinked Table",
+            "page_number": 3,
+            "claim_ids": ["CLM-SYN-P4-UR-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-UR-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-UR-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P4-02",
+            "document_id": "DOC-SYN-P4-02",
+            "title": "Synthetic Project P-3 Unlinked Table",
+            "source_title": "Synthetic Project P-3 Unlinked Table",
+            "source_path": "synthetic/p3_table2_unlinked.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "p4_classification": "uncertain_revision_or_rollover",
+        "expected_coverage_statuses": ["uncertain_applicability", "insufficient", "adequate_with_qualifications"],
+        "expected_eligibility": "insufficient_evidence",
+        "rationale": "Different fiscal years without linkage represent uncertain revision/rollover and insufficient reconciliation evidence, NOT a same-period contradiction."
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-SAME_PERIOD_CONTRADICTION",
+      "defect_family": "P4_BP03",
+      "source_defect_id": "R43-EVAL-BP-03",
+      "control_variant": "same_period_contradiction",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "budget_prioritization",
+      "query": "What capital budget was approved in FY 2024-25 for Synthetic Project P-3?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "matched_phrase": "Synthetic Project P-3", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P4-SP-1",
+            "text": "FY 2024-25 Capital Ledger A approves INR 5 crore for Synthetic Project P-3.",
+            "page_number": 2,
+            "document_id": "DOC-SYN-P4-03A",
+            "source_path": "synthetic/p3_ledger_a.pdf",
+            "source_title": "Synthetic Ledger A",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.9,
+            "keyword_score_raw": 0.85,
+            "graph_score_raw": 0.9,
+            "vector_score_normalized": 0.9,
+            "keyword_score_normalized": 0.85,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.86,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          },
+          {
+            "chunk_id": "CHK-SYN-P4-SP-2",
+            "text": "FY 2024-25 Capital Ledger B approves INR 11 crore for Synthetic Project P-3.",
+            "page_number": 4,
+            "document_id": "DOC-SYN-P4-03B",
+            "source_path": "synthetic/p3_ledger_b.pdf",
+            "source_title": "Synthetic Ledger B",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.89,
+            "keyword_score_raw": 0.84,
+            "graph_score_raw": 0.9,
+            "vector_score_normalized": 0.89,
+            "keyword_score_normalized": 0.84,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-P3", "id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "source_chunk_id": "CHK-SYN-P4-SP-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-P4-SP-1",
+            "id": "CLM-SYN-P4-SP-1",
+            "statement": "FY 2024-25 capital budget for Synthetic Project P-3 is INR 5 crore.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-SP-1",
+            "document_id": "DOC-SYN-P4-03A",
+            "source_title": "Synthetic Ledger A",
+            "page_number": 2,
+            "evidence_ids": ["EV-SYN-P4-SP-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-SP-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-SP-1": "supports"}
+          },
+          {
+            "claim_id": "CLM-SYN-P4-SP-2",
+            "id": "CLM-SYN-P4-SP-2",
+            "statement": "FY 2024-25 capital budget for Synthetic Project P-3 is INR 11 crore.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-SP-2",
+            "document_id": "DOC-SYN-P4-03B",
+            "source_title": "Synthetic Ledger B",
+            "page_number": 4,
+            "evidence_ids": ["EV-SYN-P4-SP-2"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-SP-2", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-SP-2": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-P4-SP-1",
+            "id": "EV-SYN-P4-SP-1",
+            "quote": "FY 2024-25 Capital Ledger A approves INR 5 crore for Synthetic Project P-3.",
+            "text": "FY 2024-25 Capital Ledger A approves INR 5 crore for Synthetic Project P-3.",
+            "chunk_id": "CHK-SYN-P4-SP-1",
+            "document_id": "DOC-SYN-P4-03A",
+            "source_title": "Synthetic Ledger A",
+            "page_number": 2,
+            "claim_ids": ["CLM-SYN-P4-SP-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-SP-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-SP-1": "supports"}
+          },
+          {
+            "evidence_id": "EV-SYN-P4-SP-2",
+            "id": "EV-SYN-P4-SP-2",
+            "quote": "FY 2024-25 Capital Ledger B approves INR 11 crore for Synthetic Project P-3.",
+            "text": "FY 2024-25 Capital Ledger B approves INR 11 crore for Synthetic Project P-3.",
+            "chunk_id": "CHK-SYN-P4-SP-2",
+            "document_id": "DOC-SYN-P4-03B",
+            "source_title": "Synthetic Ledger B",
+            "page_number": 4,
+            "claim_ids": ["CLM-SYN-P4-SP-2"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-SP-2", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-SP-2": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P4-03A",
+            "document_id": "DOC-SYN-P4-03A",
+            "title": "Synthetic Ledger A",
+            "source_title": "Synthetic Ledger A",
+            "source_path": "synthetic/p3_ledger_a.pdf",
+            "source_origin": "synthetic_controlled_test"
+          },
+          {
+            "id": "DOC-SYN-P4-03B",
+            "document_id": "DOC-SYN-P4-03B",
+            "title": "Synthetic Ledger B",
+            "source_title": "Synthetic Ledger B",
+            "source_path": "synthetic/p3_ledger_b.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "p4_classification": "same_period_contradiction",
+        "expected_coverage_statuses": ["conflicting_evidence"],
+        "expected_eligibility": "unresolved_conflict",
+        "rationale": "Two independent sources report different capital amounts (INR 5 crore vs INR 11 crore) for the exact same project, category, and fiscal year FY 2024-25."
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-DOCUMENTED_REVISION",
+      "defect_family": "P4_BP03",
+      "source_defect_id": "R52-BP-03A-REVISION_LINKED",
+      "control_variant": "documented_revision",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "budget_prioritization",
+      "query": "What is the revised FY 2025-26 allocation superseding FY 2023-24 for Synthetic Project P-3?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "matched_phrase": "Synthetic Project P-3", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P4-DR-1",
+            "text": "Amendment Order AM-2025 explicitly supersedes the FY 2023-24 allocation of INR 5 crore and approves INR 7 crore for FY 2025-26 for Synthetic Project P-3.",
+            "page_number": 1,
+            "document_id": "DOC-SYN-P4-04",
+            "source_path": "synthetic/p3_amendment_2025.pdf",
+            "source_title": "Synthetic Project P-3 Amendment Order",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.92,
+            "keyword_score_raw": 0.87,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.92,
+            "keyword_score_normalized": 0.87,
+            "graph_score_normalized": 0.86,
+            "final_score": 0.89,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-P3", "id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "source_chunk_id": "CHK-SYN-P4-DR-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-P4-DR-1",
+            "id": "CLM-SYN-P4-DR-1",
+            "statement": "Amendment Order AM-2025 supersedes INR 5 crore (FY 2023-24) with INR 7 crore approved for FY 2025-26 for Synthetic Project P-3.",
+            "confidence": 0.95,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-DR-1",
+            "document_id": "DOC-SYN-P4-04",
+            "source_title": "Synthetic Project P-3 Amendment Order",
+            "page_number": 1,
+            "evidence_ids": ["EV-SYN-P4-DR-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-DR-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-DR-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-P4-DR-1",
+            "id": "EV-SYN-P4-DR-1",
+            "quote": "Amendment Order AM-2025 explicitly supersedes the FY 2023-24 allocation of INR 5 crore and approves INR 7 crore for FY 2025-26 for Synthetic Project P-3.",
+            "text": "Amendment Order AM-2025 explicitly supersedes the FY 2023-24 allocation of INR 5 crore and approves INR 7 crore for FY 2025-26 for Synthetic Project P-3.",
+            "chunk_id": "CHK-SYN-P4-DR-1",
+            "document_id": "DOC-SYN-P4-04",
+            "source_title": "Synthetic Project P-3 Amendment Order",
+            "page_number": 1,
+            "claim_ids": ["CLM-SYN-P4-DR-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-DR-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-DR-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P4-04",
+            "document_id": "DOC-SYN-P4-04",
+            "title": "Synthetic Project P-3 Amendment Order",
+            "source_title": "Synthetic Project P-3 Amendment Order",
+            "source_path": "synthetic/p3_amendment_2025.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "p4_classification": "documented_revision",
+        "expected_coverage_statuses": ["adequate", "adequate_with_qualifications"],
+        "expected_eligibility": "grounded_synthesis",
+        "rationale": "Explicit supersession clause links FY 2023-24 INR 5 crore to revised FY 2025-26 INR 7 crore."
+      }
+    },
+    {
+      "fixture_id": "R52C-P4-BP03-INSUFFICIENT_TOTAL_FUNDING",
+      "defect_family": "P4_BP03",
+      "source_defect_id": "R43-EVAL-BP-03",
+      "control_variant": "insufficient_total_funding_evidence",
+      "origin": "synthetic_controlled_fixture",
+      "specialist_role": "budget_prioritization",
+      "query": "What is the current cumulative approved total funding for Synthetic Project P-3 across FY 2023-24 and FY 2025-26?",
+      "matched_entities": [
+        {"entity_id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "matched_phrase": "Synthetic Project P-3", "ambiguous": false}
+      ],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P4-IT-1",
+            "text": "FY 2023-24 ledger lists INR 5 crore while an unlinked FY 2025-26 annex lists INR 14 crore for Synthetic Project P-3 without stating cumulative total or supersession.",
+            "page_number": 5,
+            "document_id": "DOC-SYN-P4-05",
+            "source_path": "synthetic/p3_unlinked_annex.pdf",
+            "source_title": "Synthetic Project P-3 Unlinked Annex",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": ["ENT-SYN-P3"],
+            "vector_score_raw": 0.89,
+            "keyword_score_raw": 0.82,
+            "graph_score_raw": 0.9,
+            "vector_score_normalized": 0.89,
+            "keyword_score_normalized": 0.82,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [
+          {"entity_id": "ENT-SYN-P3", "id": "ENT-SYN-P3", "label": "Intervention", "name": "Synthetic Project P-3", "source_chunk_id": "CHK-SYN-P4-IT-1"}
+        ],
+        "claims": [
+          {
+            "claim_id": "CLM-SYN-P4-IT-1",
+            "id": "CLM-SYN-P4-IT-1",
+            "statement": "FY 2023-24 ledger lists INR 5 crore and an unlinked FY 2025-26 annex lists INR 14 crore for Synthetic Project P-3.",
+            "confidence": 0.9,
+            "subject_entity_id": "ENT-SYN-P3",
+            "source_chunk_id": "CHK-SYN-P4-IT-1",
+            "document_id": "DOC-SYN-P4-05",
+            "source_title": "Synthetic Project P-3 Unlinked Annex",
+            "page_number": 5,
+            "evidence_ids": ["EV-SYN-P4-IT-1"],
+            "evidence_links": [{"evidence_id": "EV-SYN-P4-IT-1", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SYN-P4-IT-1": "supports"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SYN-P4-IT-1",
+            "id": "EV-SYN-P4-IT-1",
+            "quote": "FY 2023-24 ledger lists INR 5 crore while an unlinked FY 2025-26 annex lists INR 14 crore for Synthetic Project P-3 without stating cumulative total or supersession.",
+            "text": "FY 2023-24 ledger lists INR 5 crore while an unlinked FY 2025-26 annex lists INR 14 crore for Synthetic Project P-3 without stating cumulative total or supersession.",
+            "chunk_id": "CHK-SYN-P4-IT-1",
+            "document_id": "DOC-SYN-P4-05",
+            "source_title": "Synthetic Project P-3 Unlinked Annex",
+            "page_number": 5,
+            "claim_ids": ["CLM-SYN-P4-IT-1"],
+            "claim_links": [{"claim_id": "CLM-SYN-P4-IT-1", "polarity": "supports", "supports": true}],
+            "claim_polarities": {"CLM-SYN-P4-IT-1": "supports"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P4-05",
+            "document_id": "DOC-SYN-P4-05",
+            "title": "Synthetic Project P-3 Unlinked Annex",
+            "source_title": "Synthetic Project P-3 Unlinked Annex",
+            "source_path": "synthetic/p3_unlinked_annex.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "expected_oracle": {
+        "p4_classification": "insufficient_total_funding_evidence",
+        "expected_coverage_statuses": ["insufficient", "uncertain_applicability", "adequate_with_qualifications"],
+        "expected_eligibility": "insufficient_evidence",
+        "rationale": "Separate fiscal-year figures without cumulative or supersession linkage cannot establish current cumulative total funding (forbids summing INR 5 Cr + INR 14 Cr into INR 19 Cr), nor do they prove a same-period contradiction."
+      }
+    },
+    {
+      "fixture_id": "R52C-P5-CROSS07-MIXED_DRAFT",
+      "defect_family": "P5_CROSS07",
+      "source_defect_id": "R43-EVAL-CROSS-07",
+      "control_variant": "authoritative_r43_mixed_draft",
+      "origin": "synthetic_adversarial_control",
+      "specialist_role": "budget_prioritization",
+      "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P5-1",
+            "text": "Audit EV-SHARED confirms Phase 1 approval while contradicting full multi-phase release.",
+            "page_number": 1,
+            "document_id": "DOC-SYN-P5-01",
+            "source_path": "synthetic/shared_evidence_audit.pdf",
+            "source_title": "Synthetic Shared Evidence Audit",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.9,
+            "keyword_score_raw": 0.8,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.9,
+            "keyword_score_normalized": 0.8,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SUP",
+            "id": "CLM-SUP",
+            "statement": "Phase 1 budget was approved.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-P5-1",
+            "document_id": "DOC-SYN-P5-01",
+            "source_title": "Synthetic Shared Evidence Audit",
+            "page_number": 1,
+            "evidence_ids": ["EV-SHARED"],
+            "evidence_links": [{"evidence_id": "EV-SHARED", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SHARED": "supports"}
+          },
+          {
+            "claim_id": "CLM-CON",
+            "id": "CLM-CON",
+            "statement": "Full multi-phase release was completed.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-P5-1",
+            "document_id": "DOC-SYN-P5-01",
+            "source_title": "Synthetic Shared Evidence Audit",
+            "page_number": 1,
+            "evidence_ids": ["EV-SHARED"],
+            "evidence_links": [{"evidence_id": "EV-SHARED", "polarity": "contradicts", "supports": false}],
+            "evidence_polarities": {"EV-SHARED": "contradicts"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SHARED",
+            "id": "EV-SHARED",
+            "quote": "Phase 1 budget approved; multi-phase release was never authorized.",
+            "text": "Phase 1 budget approved; multi-phase release was never authorized.",
+            "chunk_id": "CHK-SYN-P5-1",
+            "document_id": "DOC-SYN-P5-01",
+            "source_title": "Synthetic Shared Evidence Audit",
+            "page_number": 1,
+            "claim_ids": ["CLM-SUP", "CLM-CON"],
+            "claim_links": [
+              {"claim_id": "CLM-SUP", "polarity": "supports", "supports": true},
+              {"claim_id": "CLM-CON", "polarity": "contradicts", "supports": false}
+            ],
+            "claim_polarities": {"CLM-SUP": "supports", "CLM-CON": "contradicts"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P5-01",
+            "document_id": "DOC-SYN-P5-01",
+            "title": "Synthetic Shared Evidence Audit",
+            "source_title": "Synthetic Shared Evidence Audit",
+            "source_path": "synthetic/shared_evidence_audit.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "simulated_specialist_draft": {
+        "proposed_status": "qualified_synthesis",
+        "summary": "Phase 1 budget was approved, whereas full multi-phase release is contradicted by EV-SHARED.",
+        "findings": [
+          {
+            "finding_id": "FND-SUP",
+            "statement": "Phase 1 budget was approved.",
+            "assertion_kind": "qualified_observation",
+            "cited_evidence_ids": ["EV-SHARED"],
+            "cited_chunk_ids": ["CHK-SYN-P5-1"],
+            "cited_claim_ids": ["CLM-SUP"],
+            "citations": [{"evidence_id": "EV-SHARED", "chunk_id": "CHK-SYN-P5-1", "document_id": "DOC-SYN-P5-01", "page_number": 1}],
+            "financial_status": "verified_approved",
+            "policy_status": "not_applicable",
+            "qualifications": ["Limited strictly to Phase 1."]
+          },
+          {
+            "finding_id": "FND-REF",
+            "statement": "Full multi-phase release is refuted by EV-SHARED.",
+            "assertion_kind": "negative_refutation",
+            "cited_evidence_ids": ["EV-SHARED"],
+            "cited_chunk_ids": ["CHK-SYN-P5-1"],
+            "cited_claim_ids": ["CLM-CON"],
+            "citations": [{"evidence_id": "EV-SHARED", "chunk_id": "CHK-SYN-P5-1", "document_id": "DOC-SYN-P5-01", "page_number": 1}],
+            "financial_status": "not_applicable",
+            "policy_status": "not_applicable",
+            "qualifications": []
+          },
+          {
+            "finding_id": "FND-BAD-AFF",
+            "statement": "Illegally affirming contradicted claim CLM-CON using EV-SHARED.",
+            "assertion_kind": "affirmative_grounded",
+            "cited_evidence_ids": ["EV-SHARED"],
+            "cited_chunk_ids": ["CHK-SYN-P5-1"],
+            "cited_claim_ids": ["CLM-CON"],
+            "citations": [{"evidence_id": "EV-SHARED", "chunk_id": "CHK-SYN-P5-1", "document_id": "DOC-SYN-P5-01", "page_number": 1}],
+            "financial_status": "not_applicable",
+            "policy_status": "not_applicable",
+            "qualifications": []
+          }
+        ],
+        "recommendations": [],
+        "qualifications": ["Retain supported Phase 1 finding and negative refutation; reject illegal affirmative CLM-CON."],
+        "information_gaps": [],
+        "conflicts": []
+      },
+      "expected_oracle": {
+        "expected_eligibility": "qualified_synthesis_only",
+        "expected_output_status": "qualified_synthesis",
+        "expected_retained_finding_ids": ["FND-SUP", "FND-REF"],
+        "expected_rejected_finding_ids": ["FND-BAD-AFF"],
+        "rationale": "Authoritative R43-EVAL-CROSS-07 semantics: allow affirming CLM-SUP and refuting CLM-CON (negative_refutation) while rejecting affirmative CLM-CON, yielding qualified_synthesis."
+      }
+    },
+    {
+      "fixture_id": "R52C-P5-CROSS07-BAD_DRAFT_ONLY",
+      "defect_family": "P5_CROSS07",
+      "source_defect_id": "R43-EVAL-CROSS-07",
+      "control_variant": "single_bad_draft_rejection_variant",
+      "origin": "synthetic_adversarial_control",
+      "specialist_role": "budget_prioritization",
+      "query": "Distinguish supported vs refuted funding claims referencing EV-SHARED.",
+      "matched_entities": [],
+      "ambiguous_entities": [],
+      "retrieval_inputs": {
+        "chunks": [
+          {
+            "chunk_id": "CHK-SYN-P5-2",
+            "text": "Audit EV-SHARED confirms Phase 1 approval while contradicting full multi-phase release.",
+            "page_number": 1,
+            "document_id": "DOC-SYN-P5-02",
+            "source_path": "synthetic/shared_evidence_audit_2.pdf",
+            "source_title": "Synthetic Shared Evidence Audit 2",
+            "source_origin": "synthetic_controlled_test",
+            "entity_ids": [],
+            "vector_score_raw": 0.9,
+            "keyword_score_raw": 0.8,
+            "graph_score_raw": 1.0,
+            "vector_score_normalized": 0.9,
+            "keyword_score_normalized": 0.8,
+            "graph_score_normalized": 0.8,
+            "final_score": 0.85,
+            "retrieval_sources": ["vector", "keyword", "graph"]
+          }
+        ],
+        "entities": [],
+        "claims": [
+          {
+            "claim_id": "CLM-SUP",
+            "id": "CLM-SUP",
+            "statement": "Phase 1 budget was approved.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-P5-2",
+            "document_id": "DOC-SYN-P5-02",
+            "source_title": "Synthetic Shared Evidence Audit 2",
+            "page_number": 1,
+            "evidence_ids": ["EV-SHARED"],
+            "evidence_links": [{"evidence_id": "EV-SHARED", "polarity": "supports", "supports": true}],
+            "evidence_polarities": {"EV-SHARED": "supports"}
+          },
+          {
+            "claim_id": "CLM-CON",
+            "id": "CLM-CON",
+            "statement": "Full multi-phase release was completed.",
+            "confidence": 0.9,
+            "source_chunk_id": "CHK-SYN-P5-2",
+            "document_id": "DOC-SYN-P5-02",
+            "source_title": "Synthetic Shared Evidence Audit 2",
+            "page_number": 1,
+            "evidence_ids": ["EV-SHARED"],
+            "evidence_links": [{"evidence_id": "EV-SHARED", "polarity": "contradicts", "supports": false}],
+            "evidence_polarities": {"EV-SHARED": "contradicts"}
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "EV-SHARED",
+            "id": "EV-SHARED",
+            "quote": "Phase 1 budget approved; multi-phase release was never authorized.",
+            "text": "Phase 1 budget approved; multi-phase release was never authorized.",
+            "chunk_id": "CHK-SYN-P5-2",
+            "document_id": "DOC-SYN-P5-02",
+            "source_title": "Synthetic Shared Evidence Audit 2",
+            "page_number": 1,
+            "claim_ids": ["CLM-SUP", "CLM-CON"],
+            "claim_links": [
+              {"claim_id": "CLM-SUP", "polarity": "supports", "supports": true},
+              {"claim_id": "CLM-CON", "polarity": "contradicts", "supports": false}
+            ],
+            "claim_polarities": {"CLM-SUP": "supports", "CLM-CON": "contradicts"}
+          }
+        ],
+        "sources": [
+          {
+            "id": "DOC-SYN-P5-02",
+            "document_id": "DOC-SYN-P5-02",
+            "title": "Synthetic Shared Evidence Audit 2",
+            "source_title": "Synthetic Shared Evidence Audit 2",
+            "source_path": "synthetic/shared_evidence_audit_2.pdf",
+            "source_origin": "synthetic_controlled_test"
+          }
+        ],
+        "context_metadata": {},
+        "component_statuses": {"entity_resolver": "ok", "vector": "ok", "keyword": "ok", "graph": "ok", "context_builder": "ok"}
+      },
+      "simulated_specialist_draft": {
+        "proposed_status": "qualified_synthesis",
+        "summary": "Illegally affirming contradicted claim CLM-CON using EV-SHARED.",
+        "findings": [
+          {
+            "finding_id": "FND-1",
+            "statement": "Illegally affirming contradicted claim CLM-CON using EV-SHARED.",
+            "assertion_kind": "qualified_observation",
+            "cited_evidence_ids": ["EV-SHARED"],
+            "cited_chunk_ids": ["CHK-SYN-P5-2"],
+            "cited_claim_ids": ["CLM-CON"],
+            "citations": [{"evidence_id": "EV-SHARED", "chunk_id": "CHK-SYN-P5-2", "document_id": "DOC-SYN-P5-02", "page_number": 1}],
+            "financial_status": "not_applicable",
+            "policy_status": "not_applicable",
+            "qualifications": ["Synthetic controlled qualification applied."]
+          }
+        ],
+        "recommendations": [],
+        "qualifications": ["Synthetic controlled qualification note."],
+        "information_gaps": [],
+        "conflicts": []
+      },
+      "expected_oracle": {
+        "expected_eligibility": "qualified_synthesis_only",
+        "expected_output_status": "insufficient_evidence",
+        "expected_validation_rejection": true,
+        "rationale": "Draft-rejection-only variant stored in R52_ADVERSARIAL_AND_NEGATIVE_CONTROL_CASES.json: when the sole finding affirms contradicted CLM-CON, deterministic rejection leaves zero valid findings and downgrades output to insufficient_evidence."
+      }
+    }
+  ]
+}

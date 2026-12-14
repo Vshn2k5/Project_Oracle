@@ -6,6 +6,7 @@ Neo4j knowledge graph.  All Cypher is parameterized.  The repository
 receives its connection explicitly — it does not access global state.
 """
 
+import json
 import logging
 from dataclasses import dataclass
 from typing import Any, Final
@@ -14,10 +15,20 @@ from neo4j import Transaction
 from neo4j.exceptions import Neo4jError
 
 from src.config.settings import Settings
+from src.extraction.ontology import (
+    ALL_NODE_LABELS,
+    ALL_RELATIONSHIP_TYPES,
+    LEGACY_RELATIONSHIP_TYPES,
+    RELATIONSHIP_DEFINITIONS,
+    RELATIONSHIP_TYPES,
+    check_relationship_ontology_compatibility,
+    resolve_relationship_type,
+)
 from src.knowledge_graph.connection import (
     Neo4jConnection,
     create_neo4j_connection,
 )
+from src.models.knowledge_graph import SUPPORTED_BY_POLARITY_VALUES
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +79,22 @@ SET
     n.source = $source,
     n.document_type = $document_type,
     n.publication_date = $publication_date
+WITH n
+FOREACH (_ IN CASE WHEN $content_sha256 IS NOT NULL THEN [1] ELSE [] END |
+    SET n.content_sha256 = $content_sha256
+)
+FOREACH (_ IN CASE WHEN $original_document_id IS NOT NULL THEN [1] ELSE [] END |
+    SET n.original_document_id = $original_document_id
+)
+FOREACH (_ IN CASE WHEN $original_document_hash IS NOT NULL THEN [1] ELSE [] END |
+    SET n.original_document_hash = $original_document_hash
+)
+FOREACH (_ IN CASE WHEN $edition_or_version IS NOT NULL THEN [1] ELSE [] END |
+    SET n.edition_or_version = $edition_or_version
+)
+FOREACH (_ IN CASE WHEN $jurisdiction IS NOT NULL THEN [1] ELSE [] END |
+    SET n.jurisdiction = $jurisdiction
+)
 RETURN n.id AS node_id
 """
 
@@ -164,8 +191,12 @@ MERGE (n:Claim {id: $id})
 SET
     n.statement = $statement,
     n.subject_entity_id = $subject_entity_id,
-    n.source_chunk_id = $source_chunk_id,
+    n.source_chunk_id = COALESCE(n.source_chunk_id, $source_chunk_id),
     n.confidence = $confidence
+WITH n
+FOREACH (_ IN CASE WHEN $source_chunk_id IS NOT NULL AND NOT $source_chunk_id IN COALESCE(n.source_chunk_ids, CASE WHEN n.source_chunk_id IS NOT NULL THEN [n.source_chunk_id] ELSE [] END) THEN [1] ELSE [] END |
+    SET n.source_chunk_ids = COALESCE(n.source_chunk_ids, CASE WHEN n.source_chunk_id IS NOT NULL THEN [n.source_chunk_id] ELSE [] END) + [$source_chunk_id]
+)
 RETURN n.id AS node_id
 """
 
@@ -279,6 +310,42 @@ LINK_CLAIM_EVIDENCE: Final[str] = """
 MATCH (claim:Claim {id: $source_id})
 MATCH (evidence:Evidence {id: $target_id})
 MERGE (claim)-[relationship:SUPPORTED_BY]->(evidence)
+SET
+    relationship.observed_polarities = CASE
+        WHEN $polarity IN COALESCE(relationship.observed_polarities, [])
+            THEN COALESCE(relationship.observed_polarities, [])
+        WHEN $polarity IS NOT NULL
+            THEN COALESCE(relationship.observed_polarities, []) + [$polarity]
+        ELSE COALESCE(relationship.observed_polarities, [])
+    END,
+    relationship.stance_conflict = CASE
+        WHEN $allow_overwrite THEN false
+        WHEN COALESCE(relationship.stance_conflict, false) THEN true
+        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+             AND $polarity IN ['supports', 'contradicts']
+             AND relationship.polarity <> $polarity THEN true
+        ELSE false
+    END,
+    relationship.polarity = CASE
+        WHEN $allow_overwrite THEN $polarity
+        WHEN COALESCE(relationship.stance_conflict, false) THEN 'uncertain'
+        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+             AND $polarity IN ['supports', 'contradicts']
+             AND relationship.polarity <> $polarity THEN 'uncertain'
+        WHEN $polarity = 'missing' AND relationship.polarity IS NOT NULL THEN relationship.polarity
+        WHEN COALESCE(relationship.polarity, 'missing') = 'missing' THEN $polarity
+        ELSE relationship.polarity
+    END,
+    relationship.supports = CASE
+        WHEN $allow_overwrite THEN $supports
+        WHEN COALESCE(relationship.stance_conflict, false) THEN null
+        WHEN COALESCE(relationship.polarity, 'missing') IN ['supports', 'contradicts']
+             AND $polarity IN ['supports', 'contradicts']
+             AND relationship.polarity <> $polarity THEN null
+        WHEN $polarity = 'missing' AND relationship.polarity IS NOT NULL THEN relationship.supports
+        WHEN COALESCE(relationship.polarity, 'missing') = 'missing' THEN $supports
+        ELSE relationship.supports
+    END
 RETURN type(relationship) AS relationship_type
 """
 
@@ -292,6 +359,7 @@ RETURN type(relationship) AS relationship_type
 LINK_CLAIM_ENTITY: Final[str] = """
 MATCH (claim:Claim {id: $source_id})
 MATCH (entity {id: $target_id})
+WHERE any(lbl IN labels(entity) WHERE lbl IN ['Zone', 'Risk', 'Infrastructure', 'Mitigation', 'Budget', 'Policy', 'Project'])
 MERGE (claim)-[relationship:ABOUT]->(entity)
 RETURN type(relationship) AS relationship_type
 """
@@ -313,7 +381,16 @@ RETURN type(relationship) AS relationship_type
 LINK_BUDGET_PROJECT: Final[str] = """
 MATCH (budget:Budget {id: $source_id})
 MATCH (project:Project {id: $target_id})
-MERGE (budget)-[relationship:ALLOCATES]->(project)
+MERGE (budget)-[relationship:FUNDS]->(project)
+FOREACH (_ IN CASE WHEN $description IS NOT NULL THEN [1] ELSE [] END |
+    SET relationship.description = COALESCE(relationship.description, $description)
+)
+FOREACH (_ IN CASE WHEN $source_chunk_id IS NOT NULL THEN [1] ELSE [] END |
+    SET relationship.source_chunk_id = COALESCE(relationship.source_chunk_id, $source_chunk_id)
+)
+FOREACH (_ IN CASE WHEN $financial_period IS NOT NULL THEN [1] ELSE [] END |
+    SET relationship.financial_period = COALESCE(relationship.financial_period, $financial_period)
+)
 RETURN type(relationship) AS relationship_type
 """
 
@@ -567,6 +644,9 @@ class KnowledgeGraphRepository:
         if not normalized_id:
             raise ValueError("Node id cannot be empty.")
 
+        if any(ord(ch) < 32 for ch in normalized_id):
+            raise ValueError("Node id contains invalid control characters.")
+
         return normalized_id
 
     def _merge_node(
@@ -630,6 +710,60 @@ class KnowledgeGraphRepository:
         """
         return transaction.run(cypher, parameters).single()
 
+    @staticmethod
+    def _normalize_chunk_page(page: Any) -> Any:
+        """Normalize legacy unknown-page sentinel ``-1`` to ``None`` before Neo4j persistence."""
+        if not isinstance(page, bool) and page == -1:
+            return None
+        return page
+
+    @staticmethod
+    def _normalize_supported_by_stance(
+        *,
+        supports: bool | None = None,
+        polarity: str | None = None,
+    ) -> tuple[bool | None, str]:
+        """Validate and synchronize per-claim ``SUPPORTED_BY`` ``supports`` and ``polarity`` metadata conservatively."""
+        if supports is not None and not isinstance(supports, bool):
+            raise ValueError(f"SUPPORTED_BY supports flag must be bool or None, got {supports!r}.")
+
+        if polarity is not None:
+            norm_polarity = str(polarity).strip().lower()
+            if norm_polarity not in SUPPORTED_BY_POLARITY_VALUES:
+                raise ValueError(
+                    f"SUPPORTED_BY polarity {polarity!r} must be in {SUPPORTED_BY_POLARITY_VALUES}."
+                )
+            if supports is True and norm_polarity != "supports":
+                raise ValueError(
+                    f"Conflicting SUPPORTED_BY stance: supports=True incompatible with polarity={norm_polarity!r}."
+                )
+            if supports is False and norm_polarity != "contradicts":
+                raise ValueError(
+                    f"Conflicting SUPPORTED_BY stance: supports=False incompatible with polarity={norm_polarity!r}."
+                )
+            if supports is None:
+                if norm_polarity == "supports":
+                    supports = True
+                elif norm_polarity == "contradicts":
+                    supports = False
+            return supports, norm_polarity
+
+        if supports is True:
+            return True, "supports"
+        if supports is False:
+            return False, "contradicts"
+        return None, "missing"
+
+    @staticmethod
+    def _build_endpoint_label_where_clause(relationship_type: str) -> str:
+        """Build deterministic Cypher WHERE predicates enforcing allowed source/target node labels."""
+        spec = RELATIONSHIP_DEFINITIONS[relationship_type]
+        predicates = [
+            f"(source:{src_lbl} AND target:{tgt_lbl})"
+            for src_lbl, tgt_lbl in sorted(spec.allowed_pairs)
+        ]
+        return "WHERE " + " OR ".join(predicates)
+
     def _merge_relationship(
         self,
         *,
@@ -637,14 +771,24 @@ class KnowledgeGraphRepository:
         cypher: str,
         source_id: str,
         target_id: str,
+        extra_parameters: dict[str, Any] | None = None,
     ) -> RelationshipWriteResult:
         """Create or confirm one relationship between existing nodes."""
         self._ensure_open()
 
-        parameters = {
-            "source_id": self._validate_id(source_id),
-            "target_id": self._validate_id(target_id),
+        clean_source = self._validate_id(source_id)
+        clean_target = self._validate_id(target_id)
+        if clean_source == clean_target:
+            raise ValueError(
+                f"Cannot create self-loop {relationship_type} relationship on '{clean_source}'."
+            )
+
+        parameters: dict[str, Any] = {
+            "source_id": clean_source,
+            "target_id": clean_target,
         }
+        if extra_parameters:
+            parameters.update(extra_parameters)
 
         try:
             with self._connection.session() as session:
@@ -718,8 +862,13 @@ class KnowledgeGraphRepository:
         source: str,
         document_type: str,
         publication_date: str | None,
+        content_sha256: str | None = None,
+        original_document_id: str | None = None,
+        original_document_hash: str | None = None,
+        edition_or_version: str | None = None,
+        jurisdiction: str | None = None,
     ) -> NodeWriteResult:
-        """Create or update a Document node."""
+        """Create or update a Document node while optionally preserving source provenance metadata."""
         return self._merge_node(
             label="Document",
             cypher=MERGE_DOCUMENT,
@@ -729,6 +878,11 @@ class KnowledgeGraphRepository:
                 "source": source,
                 "document_type": document_type,
                 "publication_date": publication_date,
+                "content_sha256": content_sha256,
+                "original_document_id": original_document_id,
+                "original_document_hash": original_document_hash,
+                "edition_or_version": edition_or_version,
+                "jurisdiction": jurisdiction,
             },
         )
 
@@ -741,7 +895,7 @@ class KnowledgeGraphRepository:
         *,
         node_id: str,
         text: str,
-        page: int,
+        page: int | None,
         chunk_index: int,
         source_path: str = "",
         document_id: str = "",
@@ -753,7 +907,7 @@ class KnowledgeGraphRepository:
             parameters={
                 "id": self._validate_id(node_id),
                 "text": text,
-                "page": page,
+                "page": self._normalize_chunk_page(page),
                 "chunk_index": chunk_index,
                 "source_path": source_path,
                 "document_id": document_id,
@@ -1201,13 +1355,25 @@ class KnowledgeGraphRepository:
         *,
         claim_id: str,
         evidence_id: str,
+        supports: bool | None = None,
+        polarity: str | None = None,
+        allow_overwrite: bool = False,
     ) -> RelationshipWriteResult:
-        """Link a claim to supporting or contradicting evidence."""
+        """Link a claim to evidence with explicit or conservative missing stance preservation."""
+        norm_supports, norm_polarity = self._normalize_supported_by_stance(
+            supports=supports,
+            polarity=polarity,
+        )
         return self._merge_relationship(
             relationship_type="SUPPORTED_BY",
             cypher=LINK_CLAIM_EVIDENCE,
             source_id=claim_id,
             target_id=evidence_id,
+            extra_parameters={
+                "supports": norm_supports,
+                "polarity": norm_polarity,
+                "allow_overwrite": bool(allow_overwrite),
+            },
         )
 
     def link_evidence_to_chunk(
@@ -1271,13 +1437,38 @@ class KnowledgeGraphRepository:
         *,
         budget_id: str,
         project_id: str,
+        description: str | None = None,
+        source_chunk_id: str | None = None,
+        financial_period: str | None = None,
     ) -> RelationshipWriteResult:
-        """Link a budget allocation to a project."""
+        """Link a budget allocation to a project via canonical FUNDS, checking approval wording if supplied."""
+        clean_desc: str | None = None
+        if description is not None:
+            clean_desc = str(description).strip()
+            if not clean_desc:
+                raise ValueError("Budget-to-Project description cannot be blank when supplied.")
+            violations = check_relationship_ontology_compatibility(
+                source_name=budget_id,
+                source_type="Budget",
+                relationship_type="FUNDS",
+                target_name=project_id,
+                target_type="Project",
+                evidence_quote=clean_desc,
+            )
+            if violations:
+                raise ValueError("; ".join(violations))
+        clean_chunk = str(source_chunk_id).strip() if source_chunk_id is not None and str(source_chunk_id).strip() else None
+        clean_period = str(financial_period).strip() if financial_period is not None and str(financial_period).strip() else None
         return self._merge_relationship(
-            relationship_type="ALLOCATES",
+            relationship_type="FUNDS",
             cypher=LINK_BUDGET_PROJECT,
             source_id=budget_id,
             target_id=project_id,
+            extra_parameters={
+                "description": clean_desc,
+                "source_chunk_id": clean_chunk,
+                "financial_period": clean_period,
+            },
         )
 
     def link_policy_to_project(
@@ -1395,10 +1586,7 @@ class KnowledgeGraphRepository:
 
         # Label is injected into the query template because Neo4j does not
         # support parameterized labels.  We whitelist to prevent injection.
-        allowed_labels = {
-            "Document", "Chunk", "Zone", "Risk", "Infrastructure",
-            "Mitigation", "Budget", "Policy", "Claim", "Evidence", "Project",
-        }
+        allowed_labels = set(ALL_NODE_LABELS)
         if label not in allowed_labels:
             raise ValueError(
                 f"Label '{label}' is not a recognized node type."
@@ -1473,12 +1661,8 @@ class KnowledgeGraphRepository:
         self._ensure_open()
 
         if relationship_type is not None:
-            # Whitelist relationship types to prevent injection.
-            allowed_types = {
-                "CONTAINS", "MENTIONS", "HAS_RISK", "AFFECTS", "REQUIRES",
-                "FUNDS", "REGULATES", "SUPPORTED_BY", "DERIVED_FROM",
-                "ABOUT", "LOCATED_IN", "ADDRESSES", "ALLOCATES", "APPLIES_TO",
-            }
+            # Whitelist canonical + legacy read relationship types to prevent injection.
+            allowed_types = set(ALL_RELATIONSHIP_TYPES) | set(LEGACY_RELATIONSHIP_TYPES.keys())
             if relationship_type not in allowed_types:
                 raise ValueError(
                     f"Relationship type '{relationship_type}' is not "
@@ -1613,19 +1797,27 @@ class KnowledgeGraphRepository:
         if not chunks:
             return 0
 
-        logger.info("Batch upserting %d chunks.", len(chunks))
+        normalized_chunks = [
+            {
+                **dict(chunk),
+                "page": self._normalize_chunk_page(chunk.get("page")),
+            }
+            for chunk in chunks
+        ]
+
+        logger.info("Batch upserting %d chunks.", len(normalized_chunks))
 
         try:
             with self._connection.session() as session:
                 records = session.execute_write(
                     self._execute_read,
                     BATCH_MERGE_CHUNKS,
-                    {"items": chunks},
+                    {"items": normalized_chunks},
                 )
         except Neo4jError as exc:
             logger.error("Batch chunk upsert failed: %s", exc)
             raise DatabaseWriteError(
-                f"Batch chunk upsert failed for {len(chunks)} chunks."
+                f"Batch chunk upsert failed for {len(normalized_chunks)} chunks."
             ) from exc
 
         count = len(records)
@@ -1834,16 +2026,21 @@ class KnowledgeGraphRepository:
         if not entities:
             return 0
 
-        normalized_items = [
-            self._normalize_entity_item(label, item)
-            for item in entities
-        ]
+        # Deduplicate exact identical entity rows while preserving distinct chunk provenance
+        deduped_items: list[dict[str, Any]] = []
+        seen_entity_keys: set[tuple[str, str | None]] = set()
+        for item in entities:
+            normalized = self._normalize_entity_item(label, item)
+            k = (normalized["id"], normalized.get("source_chunk_id"))
+            if k not in seen_entity_keys:
+                seen_entity_keys.add(k)
+                deduped_items.append(normalized)
         cypher = BATCH_MERGE_ENTITY_QUERIES[label]
 
         try:
             with self._connection.session() as session:
                 records = session.execute_write(
-                    self._execute_read, cypher, {"items": normalized_items},
+                    self._execute_read, cypher, {"items": deduped_items},
                 )
         except Neo4jError as exc:
             logger.error("Batch %s upsert failed: %s", label, exc)
@@ -1854,40 +2051,240 @@ class KnowledgeGraphRepository:
     def batch_link_relationships(
         self,
         relationship_type: str,
-        links: list[dict[str, str]],
+        links: list[dict[str, Any]],
     ) -> int:
         """
-        Batch create relationships of a specific type.
+        Batch create canonical relationships of a specific type.
 
         Each item in ``links`` must contain keys:
         ``source_id``, ``target_id``, ``description``, ``source_chunk_id``.
+        Optional keys: ``financial_period`` (on ``FUNDS``), ``supports`` and ``polarity`` (on ``SUPPORTED_BY``).
         """
         self._ensure_open()
         if not links:
             return 0
 
-        allowed_types = {
-            "CONTAINS", "MENTIONS", "HAS_RISK", "AFFECTS", "REQUIRES",
-            "FUNDS", "REGULATES", "SUPPORTED_BY", "DERIVED_FROM",
-            "ABOUT", "LOCATED_IN", "ADDRESSES", "ALLOCATES", "APPLIES_TO"
-        }
-        if relationship_type not in allowed_types:
+        rel_res = resolve_relationship_type(relationship_type)
+        if rel_res.status == "legacy_alias":
+            raise ValueError(
+                f"Relationship type '{relationship_type}' is retired for writes; "
+                f"use canonical '{rel_res.canonical_type}'."
+            )
+        if relationship_type not in ALL_RELATIONSHIP_TYPES:
             raise ValueError(f"Relationship type '{relationship_type}' is not recognized.")
+
+        # Validate endpoints, labels, provenance, and prevent unsafe writes
+        spec = RELATIONSHIP_DEFINITIONS[relationship_type]
+        endpoint_where = self._build_endpoint_label_where_clause(relationship_type)
+        unique_links: list[dict[str, Any]] = []
+        seen_link_keys: set[tuple[str, str, str, str]] = set()
+        supported_by_buckets: dict[tuple[str, str], dict[str, Any]] = {}
+
+        for ln in links:
+            src = self._validate_id(str(ln.get("source_id") or ""))
+            tgt = self._validate_id(str(ln.get("target_id") or ""))
+            if src == tgt:
+                raise ValueError(
+                    f"Self-loop {relationship_type} relationship on '{src}' is not permitted."
+                )
+
+            src_label = ln.get("source_label")
+            tgt_label = ln.get("target_label")
+            if src_label is not None or tgt_label is not None:
+                s_lbl = str(src_label or "").strip()
+                t_lbl = str(tgt_label or "").strip()
+                if not s_lbl or not t_lbl:
+                    raise ValueError(
+                        f"{relationship_type} link supplying endpoint label metadata must provide both source_label and target_label."
+                    )
+                if (s_lbl, t_lbl) not in spec.allowed_pairs:
+                    if (t_lbl, s_lbl) in spec.allowed_pairs:
+                        raise ValueError(
+                            f"REVERSED_RELATIONSHIP_DIRECTION: ({s_lbl} -[{relationship_type}]-> {t_lbl}) is reversed; "
+                            f"allowed pairs: {sorted(spec.allowed_pairs)}."
+                        )
+                    raise ValueError(
+                        f"INCOMPATIBLE_RELATIONSHIP_TYPES: ({s_lbl} -[{relationship_type}]-> {t_lbl}) is not permitted for {relationship_type}; "
+                        f"allowed pairs: {sorted(spec.allowed_pairs)}."
+                    )
+
+            src_chunk_id = str(ln.get("source_chunk_id") or "").strip()
+            desc = str(ln.get("description") or "").strip()
+            if relationship_type in RELATIONSHIP_TYPES:
+                if not src_chunk_id:
+                    raise ValueError(
+                        f"Domain relationship '{relationship_type}' requires non-empty source_chunk_id."
+                    )
+                if not desc:
+                    raise ValueError(
+                        f"Domain relationship '{relationship_type}' requires non-empty description/evidence quote."
+                    )
+                if relationship_type == "FUNDS":
+                    violations = check_relationship_ontology_compatibility(
+                        source_name=src,
+                        source_type="Budget",
+                        relationship_type="FUNDS",
+                        target_name=tgt,
+                        target_type=(str(tgt_label).strip() if tgt_label else "Project"),
+                        evidence_quote=desc,
+                    )
+                    if violations:
+                        raise ValueError("; ".join(violations))
+
+            item: dict[str, Any] = dict(ln)
+            item["source_id"] = src
+            item["target_id"] = tgt
+            item["source_chunk_id"] = src_chunk_id
+            item["description"] = desc if desc else ln.get("description")
+            raw_period = ln.get("financial_period")
+            norm_period = str(raw_period).strip() if raw_period is not None and str(raw_period).strip() else None
+            item["financial_period"] = norm_period
+            item["period_record"] = (
+                json.dumps(
+                    {
+                        "financial_period": norm_period,
+                        "description": desc,
+                        "source_chunk_id": src_chunk_id,
+                    },
+                    sort_keys=True,
+                    ensure_ascii=False,
+                )
+                if norm_period is not None
+                else None
+            )
+
+            if relationship_type == "SUPPORTED_BY":
+                norm_supp, norm_pol = self._normalize_supported_by_stance(
+                    supports=ln.get("supports"),
+                    polarity=ln.get("polarity"),
+                )
+                pair_key = (src, tgt)
+                bucket = supported_by_buckets.setdefault(
+                    pair_key,
+                    {
+                        "source_id": src,
+                        "target_id": tgt,
+                        "description": desc or str(ln.get("description") or ""),
+                        "source_chunk_id": src_chunk_id,
+                        "source_chunk_ids": [],
+                        "financial_period": None,
+                        "period_record": None,
+                        "non_missing_stances": [],
+                        "observed_polarities": [],
+                    },
+                )
+                if src_chunk_id and src_chunk_id not in bucket["source_chunk_ids"]:
+                    bucket["source_chunk_ids"].append(src_chunk_id)
+                if norm_pol not in bucket["observed_polarities"]:
+                    bucket["observed_polarities"].append(norm_pol)
+                if norm_pol != "missing":
+                    bucket["non_missing_stances"].append((norm_supp, norm_pol))
+                continue
+
+            item["supports"] = None
+            item["polarity"] = None
+            item["stance_conflict"] = False
+            item["observed_polarities"] = []
+
+            lk = (src, tgt, src_chunk_id, norm_period or "")
+            if lk not in seen_link_keys:
+                seen_link_keys.add(lk)
+                unique_links.append(item)
+
+        if relationship_type == "SUPPORTED_BY":
+            for pair_key, bucket in supported_by_buckets.items():
+                non_missing = bucket["non_missing_stances"]
+                distinct_non_missing = set(non_missing)
+                if not distinct_non_missing:
+                    agg_supp, agg_pol, conflict = None, "missing", False
+                elif len(distinct_non_missing) == 1:
+                    agg_supp, agg_pol = non_missing[0]
+                    conflict = False
+                else:
+                    agg_supp, agg_pol, conflict = None, "uncertain", True
+                unique_links.append(
+                    {
+                        "source_id": bucket["source_id"],
+                        "target_id": bucket["target_id"],
+                        "description": bucket["description"],
+                        "source_chunk_id": bucket["source_chunk_id"],
+                        "financial_period": None,
+                        "period_record": None,
+                        "supports": agg_supp,
+                        "polarity": agg_pol,
+                        "stance_conflict": conflict,
+                        "observed_polarities": sorted(bucket["observed_polarities"]),
+                    }
+                )
 
         cypher = f"""
         UNWIND $items AS item
         MATCH (source {{id: item.source_id}})
         MATCH (target {{id: item.target_id}})
+        {endpoint_where}
         MERGE (source)-[r:{relationship_type}]->(target)
         SET
-            r.description = item.description,
-            r.source_chunk_id = item.source_chunk_id
+            r.description = COALESCE(r.description, item.description),
+            r.source_chunk_id = COALESCE(r.source_chunk_id, item.source_chunk_id)
+        WITH r, item
+        FOREACH (_ IN CASE WHEN item.source_chunk_id IS NOT NULL AND item.source_chunk_id <> '' AND NOT item.source_chunk_id IN COALESCE(r.source_chunk_ids, CASE WHEN r.source_chunk_id IS NOT NULL THEN [r.source_chunk_id] ELSE [] END) THEN [1] ELSE [] END |
+            SET r.source_chunk_ids = COALESCE(r.source_chunk_ids, CASE WHEN r.source_chunk_id IS NOT NULL THEN [r.source_chunk_id] ELSE [] END) + [item.source_chunk_id]
+        )
+        FOREACH (_ IN CASE WHEN item.financial_period IS NOT NULL THEN [1] ELSE [] END |
+            SET r.financial_period = COALESCE(r.financial_period, item.financial_period),
+                r.financial_periods = CASE
+                    WHEN item.financial_period IN COALESCE(r.financial_periods, []) THEN r.financial_periods
+                    ELSE COALESCE(r.financial_periods, []) + [item.financial_period]
+                END,
+                r.multi_period_aggregated = (size(CASE
+                    WHEN item.financial_period IN COALESCE(r.financial_periods, []) THEN COALESCE(r.financial_periods, [])
+                    ELSE COALESCE(r.financial_periods, []) + [item.financial_period]
+                END) > 1)
+        )
+        FOREACH (_ IN CASE WHEN item.period_record IS NOT NULL THEN [1] ELSE [] END |
+            SET r.financial_period_records = CASE
+                WHEN item.period_record IN COALESCE(r.financial_period_records, []) THEN COALESCE(r.financial_period_records, [])
+                ELSE COALESCE(r.financial_period_records, []) + [item.period_record]
+            END
+        )
+        FOREACH (_ IN CASE WHEN '{relationship_type}' = 'SUPPORTED_BY' THEN [1] ELSE [] END |
+            SET r.observed_polarities = [p IN (
+                    COALESCE(r.observed_polarities, []) +
+                    [x IN COALESCE(item.observed_polarities, CASE WHEN item.polarity IS NOT NULL THEN [item.polarity] ELSE [] END)
+                     WHERE NOT x IN COALESCE(r.observed_polarities, [])]
+                )],
+                r.stance_conflict = CASE
+                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN true
+                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+                         AND item.polarity IN ['supports', 'contradicts']
+                         AND r.polarity <> item.polarity THEN true
+                    ELSE false
+                END,
+                r.polarity = CASE
+                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN 'uncertain'
+                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+                         AND item.polarity IN ['supports', 'contradicts']
+                         AND r.polarity <> item.polarity THEN 'uncertain'
+                    WHEN item.polarity = 'missing' AND r.polarity IS NOT NULL THEN r.polarity
+                    WHEN COALESCE(r.polarity, 'missing') = 'missing' THEN item.polarity
+                    ELSE r.polarity
+                END,
+                r.supports = CASE
+                    WHEN COALESCE(r.stance_conflict, false) OR COALESCE(item.stance_conflict, false) THEN null
+                    WHEN COALESCE(r.polarity, 'missing') IN ['supports', 'contradicts']
+                         AND item.polarity IN ['supports', 'contradicts']
+                         AND r.polarity <> item.polarity THEN null
+                    WHEN item.polarity = 'missing' AND r.polarity IS NOT NULL THEN r.supports
+                    WHEN COALESCE(r.polarity, 'missing') = 'missing' THEN item.supports
+                    ELSE r.supports
+                END
+        )
         RETURN type(r) AS relationship_type
         """
         try:
             with self._connection.session() as session:
                 records = session.execute_write(
-                    self._execute_read, cypher, {"items": links},
+                    self._execute_read, cypher, {"items": unique_links},
                 )
         except Neo4jError as exc:
             logger.error("Batch relationship linking failed: %s", exc)
@@ -1896,25 +2293,37 @@ class KnowledgeGraphRepository:
         return len(records)
 
     def batch_upsert_claims(self, claims: list[dict[str, Any]]) -> int:
-        """Batch upsert Claim nodes."""
+        """Batch upsert Claim nodes while preserving multi-source provenance lists."""
         self._ensure_open()
         if not claims:
             return 0
-        
+
+        deduped_claims: list[dict[str, Any]] = []
+        seen_claim_keys: set[tuple[str, str]] = set()
+        for clm in claims:
+            ck = (str(clm.get("id") or ""), str(clm.get("source_chunk_id") or ""))
+            if ck not in seen_claim_keys:
+                seen_claim_keys.add(ck)
+                deduped_claims.append(clm)
+
         cypher = """
         UNWIND $items AS item
         MERGE (n:Claim {id: item.id})
         SET
             n.statement = item.statement,
             n.subject_entity_id = item.subject_entity_id,
-            n.source_chunk_id = item.source_chunk_id,
+            n.source_chunk_id = COALESCE(n.source_chunk_id, item.source_chunk_id),
             n.confidence = item.confidence
+        WITH n, item
+        FOREACH (_ IN CASE WHEN item.source_chunk_id IS NOT NULL AND NOT item.source_chunk_id IN COALESCE(n.source_chunk_ids, CASE WHEN n.source_chunk_id IS NOT NULL THEN [n.source_chunk_id] ELSE [] END) THEN [1] ELSE [] END |
+            SET n.source_chunk_ids = COALESCE(n.source_chunk_ids, CASE WHEN n.source_chunk_id IS NOT NULL THEN [n.source_chunk_id] ELSE [] END) + [item.source_chunk_id]
+        )
         RETURN n.id AS node_id
         """
         try:
             with self._connection.session() as session:
                 records = session.execute_write(
-                    self._execute_read, cypher, {"items": claims},
+                    self._execute_read, cypher, {"items": deduped_claims},
                 )
         except Neo4jError as exc:
             logger.error("Batch Claim upsert failed: %s", exc)

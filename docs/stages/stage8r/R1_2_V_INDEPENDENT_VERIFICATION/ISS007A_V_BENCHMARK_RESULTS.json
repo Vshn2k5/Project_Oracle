@@ -1,0 +1,217 @@
+{
+  "issue_id": "ISS-007A",
+  "stage": "R1.2-V",
+  "methodology": {
+    "scope": "ResultFusionEngine.fuse() isolated in-memory timing; excludes Neo4j WAN round-trips, embedder inference, FastAPI startup, and LLM inference.",
+    "warmup_iterations": 10,
+    "measured_iterations": 100,
+    "top_k": 10,
+    "weights": {
+      "vector": 0.5,
+      "keyword": 0.2,
+      "graph": 0.3
+    },
+    "environment": {
+      "python_version": "3.13.14",
+      "platform": "Windows-11-10.0.26320-SP0"
+    },
+    "limitations": [
+      "Synthetic microbenchmark reflects local Python fusion latency only and does not prove end-to-end 3-second query SLA compliance under AuraDB WAN load or large-corpus retrieval.",
+      "Logging handlers suppressed to CRITICAL during tight 100-iteration timing loop for W7/W8 so console I/O noise does not dominate microsecond measurements."
+    ]
+  },
+  "workloads": {
+    "W1_singleton": {
+      "description": "1 valid vector singleton candidate",
+      "input_candidate_count": 1,
+      "distinct_candidate_count": 1,
+      "before": {
+        "output_count": 1,
+        "invalid_count": 0,
+        "median_ms": 0.033,
+        "mean_ms": 0.0333,
+        "p95_ms": 0.0373,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 1,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.0461,
+        "mean_ms": 0.0508,
+        "p95_ms": 0.0861,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.0131,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W2_ten_candidates": {
+      "description": "10 valid vector candidates",
+      "input_candidate_count": 10,
+      "distinct_candidate_count": 10,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "median_ms": 0.1582,
+        "mean_ms": 0.1771,
+        "p95_ms": 0.2796,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.2214,
+        "mean_ms": 0.2488,
+        "p95_ms": 0.4517,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.0632,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W3_thirty_across_channels": {
+      "description": "30 candidates across 3 channels (20 distinct)",
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 20,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "median_ms": 0.3542,
+        "mean_ms": 0.389,
+        "p95_ms": 0.6716,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.3884,
+        "mean_ms": 0.4403,
+        "p95_ms": 0.7282,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.0342,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W4_hundred_across_channels": {
+      "description": "100 candidates across 3 channels (70 distinct)",
+      "input_candidate_count": 100,
+      "distinct_candidate_count": 70,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "median_ms": 1.3043,
+        "mean_ms": 1.3191,
+        "p95_ms": 2.0812,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 1.3876,
+        "mean_ms": 1.4128,
+        "p95_ms": 2.1717,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.0833,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W5_duplicate_heavy": {
+      "description": "35 duplicate-heavy candidates across 2 channels (5 distinct)",
+      "input_candidate_count": 35,
+      "distinct_candidate_count": 5,
+      "before": {
+        "output_count": 5,
+        "invalid_count": 0,
+        "median_ms": 0.1516,
+        "mean_ms": 0.1618,
+        "p95_ms": 0.2446,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 5,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.2603,
+        "mean_ms": 0.2814,
+        "p95_ms": 0.4892,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.1087,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W6_equal_score": {
+      "description": "30 equal-score inputs across vector & keyword (15 distinct)",
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 15,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "median_ms": 0.3335,
+        "mean_ms": 0.3386,
+        "p95_ms": 0.4983,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.4715,
+        "mean_ms": 0.4451,
+        "p95_ms": 0.5894,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.138,
+      "output_behavior_note": "Equivalent valid output"
+    },
+    "W7_invalid_inputs": {
+      "description": "30 candidates: 15 valid + 15 invalid scores/identities",
+      "input_candidate_count": 30,
+      "distinct_candidate_count": 23,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 13,
+        "median_ms": 0.328,
+        "mean_ms": 0.3229,
+        "p95_ms": 0.4129,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 10,
+        "invalid_count": 15,
+        "metadata_conflicts_quarantined": 0,
+        "median_ms": 0.2799,
+        "mean_ms": 0.2903,
+        "p95_ms": 0.4134,
+        "sample_size": 100
+      },
+      "delta_median_ms": -0.0481,
+      "output_behavior_note": "Now rejects whitespace ('   ') and int (123) chunk_ids -> invalid=15 (was 13)"
+    },
+    "W8_conflicting_metadata": {
+      "description": "20 candidates: 5 clean distinct + 5 cross-channel conflicting-metadata pairs",
+      "input_candidate_count": 20,
+      "distinct_candidate_count": 10,
+      "before": {
+        "output_count": 10,
+        "invalid_count": 0,
+        "median_ms": 0.2534,
+        "mean_ms": 0.2264,
+        "p95_ms": 0.3321,
+        "sample_size": 100
+      },
+      "after": {
+        "output_count": 5,
+        "invalid_count": 0,
+        "metadata_conflicts_quarantined": 5,
+        "median_ms": 0.2752,
+        "mean_ms": 0.2923,
+        "p95_ms": 0.5543,
+        "sample_size": 100
+      },
+      "delta_median_ms": 0.0218,
+      "output_behavior_note": "Quarantines all 5 conflicting chunk_ids -> output_count=5 clean records (was 10 with fabricated composites)"
+    }
+  }
+}

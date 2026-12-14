@@ -1,0 +1,175 @@
+{
+  "benchmark_id": "R1.4_ISS015_LATENCY_BENCHMARKS",
+  "measurement_environment": "Windows localhost unbound TCP ports with _StubEmbedder (DB lifecycle isolated from CPU embedder cold weight load)",
+  "historical_s16_total_ms": 42997.8,
+  "pre_fix_reproduction": {
+    "repro_db_only_ms": 38649.07,
+    "repro_resolver_refresh_ms": 34120.85,
+    "repro_counts": {
+      "driver_create": 2,
+      "driver_close": 1,
+      "verify_connectivity": 1,
+      "resolver_refresh": 1,
+      "read_session": 1
+    },
+    "embedder_cold_load_ms": 78446.13,
+    "combined_estimated_cold_s16_ms": 117095.2
+  },
+  "s16_compatible_settings": {
+    "neo4j_connection_timeout_seconds": 1.0,
+    "neo4j_connect_retries": 2,
+    "neo4j_retry_backoff_seconds": 0.5,
+    "neo4j_max_transaction_retry_time_seconds": 2.0,
+    "neo4j_startup_deadline_seconds": 8.0
+  },
+  "post_fix_benchmarks": {
+    "degraded_startup_s16_db_phase": {
+      "n": 10,
+      "min_ms": 4519.78,
+      "median_ms": 4530.48,
+      "mean_ms": 4531.53,
+      "p95_ms": 4558.64,
+      "max_ms": 4558.64,
+      "samples_ms": [
+        4558.64,
+        4522.46,
+        4532.28,
+        4528.69,
+        4538.4,
+        4521.06,
+        4519.78,
+        4535.62,
+        4523.91,
+        4534.48
+      ]
+    },
+    "degraded_startup_tight_deadline_1_5s": {
+      "n": 10,
+      "min_ms": 1679.99,
+      "median_ms": 1685.46,
+      "mean_ms": 1686.87,
+      "p95_ms": 1695.93,
+      "max_ms": 1695.93,
+      "samples_ms": [
+        1684.68,
+        1685.75,
+        1684.26,
+        1689.36,
+        1685.17,
+        1690.24,
+        1689.44,
+        1695.93,
+        1683.88,
+        1679.99
+      ]
+    },
+    "health_endpoint_degraded": {
+      "n": 10,
+      "min_ms": 9.73,
+      "median_ms": 12.74,
+      "mean_ms": 14.93,
+      "p95_ms": 31.44,
+      "max_ms": 31.44,
+      "samples_ms": [
+        21.75,
+        10.64,
+        9.73,
+        15.09,
+        9.76,
+        11.59,
+        14.12,
+        13.89,
+        11.32,
+        31.44
+      ]
+    },
+    "retrieval_search_degraded_cooldown": {
+      "n": 10,
+      "min_ms": 22.17,
+      "median_ms": 30.34,
+      "mean_ms": 32.13,
+      "p95_ms": 49.25,
+      "max_ms": 49.25,
+      "samples_ms": [
+        49.25,
+        24.52,
+        22.17,
+        23.28,
+        29.36,
+        44.08,
+        33.84,
+        36.32,
+        27.16,
+        31.32
+      ]
+    },
+    "documents_endpoint_degraded_cooldown": {
+      "n": 10,
+      "min_ms": 4.45,
+      "median_ms": 6.72,
+      "mean_ms": 6.72,
+      "p95_ms": 10.06,
+      "max_ms": 10.06,
+      "samples_ms": [
+        10.06,
+        4.45,
+        6.95,
+        4.83,
+        4.52,
+        9.94,
+        6.49,
+        6.95,
+        5.94,
+        7.11
+      ]
+    },
+    "ready_probe_single_shot_outage": {
+      "n": 10,
+      "min_ms": 1009.96,
+      "median_ms": 1017.59,
+      "mean_ms": 1017.4,
+      "p95_ms": 1024.61,
+      "max_ms": 1024.61,
+      "samples_ms": [
+        1024.61,
+        1009.96,
+        1013.37,
+        1011.55,
+        1011.35,
+        1020.76,
+        1024.38,
+        1018.5,
+        1022.83,
+        1016.67
+      ]
+    },
+    "shutdown_context_exit": {
+      "n": 10,
+      "min_ms": 1.66,
+      "median_ms": 2.74,
+      "mean_ms": 3.02,
+      "p95_ms": 6.21,
+      "max_ms": 6.21,
+      "samples_ms": [
+        3.65,
+        1.66,
+        1.92,
+        2.74,
+        2.74,
+        2.57,
+        2.91,
+        3.33,
+        6.21,
+        2.43
+      ]
+    }
+  },
+  "driver_and_call_invariants_across_10_s16_runs": {
+    "driver_create": 20,
+    "driver_close": 20,
+    "resolver_refresh_during_startup": 0,
+    "read_session_during_startup": 0
+  },
+  "separated_cpu_embedder_cold_load_ms": 78446.13,
+  "speedup_factor_db_phase_median": 8.53
+}

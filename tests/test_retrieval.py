@@ -2,6 +2,8 @@
 Unit tests for retrieval modules.
 """
 
+import pytest
+
 from src.retrieval.fusion import ResultFusionEngine
 from src.retrieval.query_analyzer import QueryAnalyzer
 
@@ -57,21 +59,25 @@ class TestFusionEngine:
         assert results[2]["normalized_score"] == 0.0
 
     def test_min_max_normalization_fallback_zero_variance(self):
+        """
+        Verify equal-score candidates retain absolute magnitude (ISS-007A)
+        rather than inflating uniform scores to 1.0.
+        """
         engine = ResultFusionEngine(0.5, 0.2, 0.3)
         results = [
             {"chunk_id": "C1", "raw_score": 0.8},
             {"chunk_id": "C2", "raw_score": 0.8},
         ]
-        
+
         engine._normalize_scores(results, "raw_score")
-        
-        # Since max == min, it should fallback to 1.0
-        assert results[0]["normalized_score"] == 1.0
-        assert results[1]["normalized_score"] == 1.0
+
+        # Bounded vector identity preserves raw magnitude 0.8 rather than inflating to 1.0
+        assert results[0]["normalized_score"] == pytest.approx(0.8)
+        assert results[1]["normalized_score"] == pytest.approx(0.8)
 
     def test_fuse_deduplication_and_weighting(self):
         engine = ResultFusionEngine(vector_weight=0.5, keyword_weight=0.2, graph_weight=0.3)
-        
+
         vector_results = [
             {"chunk_id": "C1", "raw_score": 0.8, "text": "T1", "page_number": 1, "document_id": "D1", "source_path": "P1"},
         ]
@@ -82,34 +88,36 @@ class TestFusionEngine:
         graph_results = [
             {"chunk_id": "C1", "raw_score": 1.0, "text": "T1", "page_number": 1, "document_id": "D1", "source_path": "P1"},
         ]
-        
+
         fused = engine.fuse(vector_results, keyword_results, graph_results, top_k=5)
-        
+
         assert len(fused) == 2
-        
-        # Find C1
+
+        # Find C1 — bounded identity for vector, rational saturation raw/(1+raw) for keyword & graph
         c1 = next(c for c in fused if c.chunk_id == "C1")
         assert "vector" in c1.retrieval_sources
         assert "keyword" in c1.retrieval_sources
         assert "graph" in c1.retrieval_sources
-        
-        # Check normalization
-        assert c1.vector_score_normalized == 1.0  # Zero variance fallback
-        assert c1.graph_score_normalized == 1.0   # Zero variance fallback
-        # Keyword normalization for C1: (0.5 - 0.5)/(0.9-0.5) = 0.0
-        assert c1.keyword_score_normalized == 0.0
-        
-        # Final score C1 = (1.0 * 0.5) + (0.0 * 0.2) + (1.0 * 0.3) = 0.8
-        assert c1.final_score == 0.8
-        
+
+        expected_c1_vec = 0.8
+        expected_c1_kw = 0.5 / (1.0 + 0.5)
+        expected_c1_gr = 1.0 / (1.0 + 1.0)
+        assert c1.vector_score_normalized == pytest.approx(expected_c1_vec)
+        assert c1.keyword_score_normalized == pytest.approx(expected_c1_kw)
+        assert c1.graph_score_normalized == pytest.approx(expected_c1_gr)
+        assert c1.final_score == pytest.approx(
+            (expected_c1_vec * 0.5) + (expected_c1_kw * 0.2) + (expected_c1_gr * 0.3)
+        )
+
         # Find C2
         c2 = next(c for c in fused if c.chunk_id == "C2")
         assert "keyword" in c2.retrieval_sources
         assert "vector" not in c2.retrieval_sources
         assert c2.vector_score_normalized == 0.0
-        assert c2.keyword_score_normalized == 1.0
-        assert c2.final_score == (1.0 * 0.2) == 0.2
-        
+        expected_c2_kw = 0.9 / (1.0 + 0.9)
+        assert c2.keyword_score_normalized == pytest.approx(expected_c2_kw)
+        assert c2.final_score == pytest.approx(expected_c2_kw * 0.2)
+
         # Sorting
         assert fused[0].chunk_id == "C1"
         assert fused[1].chunk_id == "C2"

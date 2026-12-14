@@ -1,8 +1,10 @@
+from collections import Counter
 import hashlib
 import logging
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Sequence
 
 from src.ingestion.text_cleaner import CleanedDocument, CleanedPage
 
@@ -36,10 +38,18 @@ class DocumentChunker:
     chunks suitable for retrieval and downstream knowledge extraction.
     """
 
+    _BOILERPLATE_NOISE_RE = re.compile(
+        r"^(?:page\s*\d+(?:\s+of\s+\d+)?|[-–—.\s]*\d{1,4}[-–—.\s]*|table\s+of\s+contents)$",
+        re.IGNORECASE,
+    )
+
     def __init__(
         self,
         max_characters: int = 1200,
         overlap_characters: int = 200,
+        *,
+        skip_boilerplate_fragments: bool = False,
+        min_chunk_chars: int = 30,
     ) -> None:
         if max_characters <= 0:
             raise ValueError("max_characters must be greater than zero.")
@@ -51,9 +61,59 @@ class DocumentChunker:
             raise ValueError(
                 "overlap_characters must be smaller than max_characters."
             )
+        if min_chunk_chars < 0:
+            raise ValueError("min_chunk_chars cannot be negative.")
 
         self._max_characters = max_characters
         self._overlap_characters = overlap_characters
+        self._skip_boilerplate_fragments = bool(skip_boilerplate_fragments)
+        self._min_chunk_chars = int(min_chunk_chars)
+
+    @staticmethod
+    def chunk_content_fingerprint(text: str) -> str:
+        """Compute normalized content SHA-256 fingerprint for deduplication/cache metrics."""
+        norm = re.sub(r"\s+", " ", (text or "").strip())
+        return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+    def _is_skippable_fragment(self, text: str) -> bool:
+        stripped = text.strip()
+        if not stripped:
+            return True
+        if self._BOILERPLATE_NOISE_RE.match(stripped):
+            return True
+        if len(stripped) < self._min_chunk_chars and len(stripped.split()) <= 4:
+            return True
+        return False
+
+    @classmethod
+    def analyze_chunk_efficiency(cls, chunks: Sequence[DocumentChunk]) -> dict[str, Any]:
+        """Measure chunk sizes, short fragments, and duplicate chunk texts."""
+        if not chunks:
+            return {
+                "chunk_count": 0,
+                "unique_content_count": 0,
+                "duplicate_chunk_count": 0,
+                "short_fragment_count": 0,
+                "total_chars": 0,
+                "min_chars": 0,
+                "max_chars": 0,
+                "avg_chars": 0.0,
+            }
+        fingerprints = [cls.chunk_content_fingerprint(c.text) for c in chunks]
+        counts = Counter(fingerprints)
+        dup_count = sum(cnt - 1 for cnt in counts.values() if cnt > 1)
+        lengths = [len(c.text) for c in chunks]
+        short_count = sum(1 for c in chunks if len(c.text.strip()) < 60)
+        return {
+            "chunk_count": len(chunks),
+            "unique_content_count": len(counts),
+            "duplicate_chunk_count": dup_count,
+            "short_fragment_count": short_count,
+            "total_chars": sum(lengths),
+            "min_chars": min(lengths),
+            "max_chars": max(lengths),
+            "avg_chars": round(sum(lengths) / len(chunks), 2),
+        }
 
     def create_document_id(self, source_path: Path) -> str:
         """
@@ -106,6 +166,8 @@ class DocumentChunker:
             page_chunks = self._chunk_page(page)
 
             for text in page_chunks:
+                if self._skip_boilerplate_fragments and self._is_skippable_fragment(text):
+                    continue
                 chunks.append(
                     DocumentChunk(
                         chunk_id=(

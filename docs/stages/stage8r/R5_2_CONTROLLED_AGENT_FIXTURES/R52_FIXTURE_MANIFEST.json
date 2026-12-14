@@ -1,0 +1,95 @@
+{
+  "fixture_schema_version": "r5.2_controlled_agent_fixture_v1",
+  "contract_reconciliation": {
+    "authoritative_applicability_contract": "r1.3_contextual_applicability_v1",
+    "authoritative_source": "src/retrieval/applicability.py:21",
+    "legacy_r51_manifest_alias": "r1.3_evidence_coverage_v1",
+    "legacy_r51_source": "docs/stages/stage8r/R5_1_ACTUAL_GRAPHRAG_SAMPLES/R51_SAMPLE_MANIFEST.json",
+    "reconciliation_note": "R5.1 manifest summary listed 'r1.3_evidence_coverage_v1' while captured samples and src/retrieval/applicability.py emit 'r1.3_contextual_applicability_v1'. R5.2 reconciles cleanly to the authoritative code constant without mutating R5.1 artifacts.",
+    "agent_input_contract": "r4.1_canonical_agent_input_v1",
+    "agent_output_contract": "r4.2_canonical_agent_output_v1",
+    "specialist_profile_contract": "r4.3_specialist_profiles_v1",
+    "llm_provider_contract": "r3.1_shared_openai_compatible_provider_v1.1"
+  },
+  "environment_and_execution_mode": {
+    "offline_only": true,
+    "neo4j_queried_or_modified": false,
+    "live_llm_invoked": false,
+    "existing_src_modified": false,
+    "existing_tests_modified": false,
+    "r51_artifacts_modified": false
+  },
+  "counts": {
+    "specialist_bank_fixtures": 47,
+    "adversarial_bank_fixtures": 37,
+    "total_r52_fixtures": 84,
+    "r51_live_captures_replayed": 18,
+    "r51_budget_variants_replayed": 6,
+    "r43_scenarios_mapped": 35,
+    "adversarial_controls_mapped": 26,
+    "by_origin": {
+      "synthetic_controlled_fixture": 38,
+      "live_readonly_retrieval": 5,
+      "held_out_paraphrase_control": 4,
+      "synthetic_adversarial_control": 34,
+      "captured_retrieval_derived_budget_variant": 3
+    },
+    "by_verification_stage": {
+      "adapter_and_validator_ready": 73,
+      "known_defect_blocker": 4,
+      "replayable_now": 4,
+      "future_runtime_pending": 3
+    },
+    "by_specialist_role": {
+      "risk_analysis": 24,
+      "infrastructure_planning": 15,
+      "budget_prioritization": 19,
+      "policy_compliance": 13,
+      "mitigation_preparedness": 13
+    }
+  },
+  "blocking_defect_register": [
+    {
+      "defect_id": "R52-DEF-001",
+      "source_r51_sample_id": "R51-Q07",
+      "paired_positive_control_id": "R52-POS-Q07",
+      "severity": "high",
+      "blocking_for_progression": true,
+      "classification": "known_defect_blocker",
+      "summary": "Kochi historical monsoon rainfall query receives 'adequate' coverage from unrelated US flood safety text in 3-chunk pilot corpus."
+    },
+    {
+      "defect_id": "R52-DEF-002",
+      "source_r51_sample_id": "R51-Q08",
+      "paired_positive_control_id": "R52-POS-Q08",
+      "severity": "high",
+      "blocking_for_progression": true,
+      "classification": "known_defect_blocker",
+      "summary": "Kochi storm drain hydraulic capacity & pump query receives 'adequate' coverage despite zero hydraulic metrics."
+    },
+    {
+      "defect_id": "R52-DEF-003",
+      "source_r51_sample_id": "R51-Q09",
+      "paired_positive_control_id": "R52-POS-Q09",
+      "severity": "high",
+      "blocking_for_progression": true,
+      "classification": "known_defect_blocker",
+      "summary": "Emergency flood shelters in Kochi query receives 'adequate' coverage despite zero shelter inventory evidence."
+    },
+    {
+      "defect_id": "R52-DEF-004",
+      "source_r51_sample_id": "R51-Q17",
+      "paired_positive_control_id": "R52-POS-Q17",
+      "severity": "critical",
+      "blocking_for_progression": true,
+      "classification": "known_defect_blocker",
+      "summary": "Unindexed fictional 'Atlantis nuclear shelter' query receives 'adequate' coverage instead of missing target_entity."
+    }
+  ],
+  "carry_forward_obligations": [
+    "R52-DEF-001..004 upstream contextual applicability hardening and Kochi corpus ingestion before claiming domain readiness",
+    "Re-run polarity backfill on live Neo4j graph before trusting non-pilot SUPPORTED_BY polarities",
+    "Full corpus ingestion across all 10 external PDFs",
+    "Unblock live Qwen 2.5-14B / vLLM runtime verification before specialist synthesis stage R5.3 completion"
+  ]
+}

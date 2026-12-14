@@ -1,0 +1,19 @@
+# Project Oracle — R1.3 (`ISS-007B`) Prerequisite Handover Report
+
+> **Issued By:** R1.2 (`ISS-007A`) Completion | **Target Next Stage:** R1.3 (`ISS-007B`: Retrieval Relevance, Contextual Applicability, Evidence Coverage and Insufficient-Evidence Handling) | **Date:** `2026-12-10`  
+> **Handover Readiness:** **`READY FOR R1.3`**
+
+---
+
+## 1. Ten-Point Handover Summary
+
+1. **Corrected Score Semantics (`ISS-007A`):** `ResultFusionEngine` now implements fixed-domain bounded monotonic channel transformations (`vector`: `clamp(raw, 0, 1)`; `keyword` & `graph`: `raw / (1 + raw)`), deterministic `chunk_id` max-per-channel deduplication, fixed configured weights `(0.5, 0.2, 0.3)` with no absent-channel inflation, non-mutating input handling, invalid-value rejection (`NaN`, `±inf`, `bool`, negative/out-of-domain), and deterministic tie-breaking.
+2. **Remaining Contextual-Applicability Limitations (To Solve in R1.3):** Live AuraDB `d6cee752` query `"What budget allocations are approved for Kochi Perandoor canal drainage?"` still returns US FEMA chunk `DOC-47556119c8318226-P10-C0017` (`vector_score_raw = 0.6350`, `final_score = 0.3175`) with `retrieval_status = "success"` solely because the chunk exceeds `0.62` and has linked P10 `Claim`/`Evidence` records. `RetrievalPipeline` does not yet evaluate query requirements vs retrieved source scope.
+3. **Remaining Evidence-Sufficiency Limitations (To Solve in R1.3):** `RetrievalPipeline.retrieve()` sets `retrieval_status = "success"` whenever `bool(evidence)` is non-empty, without verifying whether retained evidence covers multi-part query needs, was truncated by `ContextBuilder` budgets (`context_metadata["evidence_truncated"]`), or contains unresolved conflicts.
+4. **Geographic Mismatch Scenarios:** Unaddressed in R1.2 (`Floods.pdf` US brochure returned for Kochi/Ernakulam queries without geographic mismatch qualification, while avoiding simplistic rejection of valid national/general guidance).
+5. **Financial Information Gaps:** Unaddressed in R1.2 (distinguishing approved/sanctioned budget allocations vs proposed/requested/estimated figures vs unrelated project budgets belongs to R1.3).
+6. **Policy-Scope Limitations:** Unaddressed in R1.2 (jurisdiction mismatch vs national guidance applicability vs policy-without-approval belongs to R1.3).
+7. **Remaining Threshold-Calibration Limitations:** Stage 8 `vector_score_threshold = 0.62` and `keyword_score_threshold = 0.60` remain validated against the existing 3-chunk `Floods.pdf` corpus and synthetic unit tests only; empirical Precision/Recall/MRR calibration awaits ingestion of the Kochi/Ernakulam corpus (`ISS-003`, `ISS-005`).
+8. **Available Raw & Normalized Signals:** Every `RetrievedChunk` / `RetrievedChunkDTO` preserves `vector_score_raw`, `keyword_score_raw`, `graph_score_raw`, `vector_score_normalized`, `keyword_score_normalized`, `graph_score_normalized`, `final_score`, `retrieval_sources`, and `entity_ids`; `RetrievedContext` / `SearchResponse` expose `score_calibration` and additive `scoring_metadata`.
+9. **Available Provenance & R1.1 Evidence Structures:** Preserved intact — `claim["evidence_ids"]`, `evidence["claim_ids"]`, `sources` metadata, `matched_entities`, `ambiguous_entities`, `context_metadata` (deduplication, omissions, identity conflicts, budget bounds), and `warnings`/`limitations`.
+10. **R1.3 Authorization Gate Readiness:** All 10 Section 3 R1.2 prerequisites are now satisfied (source fix present, `49/49` targeted tests passing, `308/308` offline suite passing, `20/20` R1.1 passing, singleton/homogeneous defects closed, raw signals intact, score contract documented, zero breaking API changes). **R1.3 (`ISS-007B`) may begin cleanly** on a fresh dated prerequisite verification run, leaving historical `ISS007B_PREREQUISITE_VERIFICATION.md` (`FAIL`) preserved as historical audit evidence.

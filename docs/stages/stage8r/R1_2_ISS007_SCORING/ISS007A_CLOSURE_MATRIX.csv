@@ -1,0 +1,41 @@
+criterion_id,requirement,validation_method,evidence_reference,execution_mode,result,remaining_limitation,closure_status
+AC-01,Intended repository and active environment verified,Git/Python/package inspection,"D:\Project_new\Project main@2cf8ebe1, Python 3.13.14",Offline inspection,PASS,Pre-existing Stage 8+R1.1 dirty tree present,CLOSED
+AC-02,R1.1 remains intact,pytest tests/test_iss006_multi_evidence.py,tests/test_iss006_multi_evidence.py (20/20 passed),Offline unit suite,PASS,Live multi-evidence DB validation remains pending,CLOSED
+AC-03,Historical defect reproduced,Pre-change probe + live AuraDB probe,ISS007A_BEFORE_AFTER_SCORE_EVIDENCE.json,Offline + Live RO,PASS,Live FEMA corpus only,CLOSED
+AC-04,Actual score domains and channel semantics documented,Source & schema inspection,ISS007A_SCORE_SEMANTICS_AND_ROOT_CAUSE.md,Static + Live RO,PASS,Heuristic cross-channel blend uncalibrated,CLOSED
+AC-05,Selected correction mathematically justified,Alternative A-E comparison & proofs,ISS007A_SCORE_SEMANTICS_AND_ROOT_CAUSE.md,Mathematical analysis,PASS,Deferred empirical calibration until Kochi corpus,CLOSED
+AC-06,Weak and strong singleton vector scores distinguishable,"FUSE-T02, FUSE-T03, before/after table",tests/test_iss007a_scoring.py (0.005 vs 0.475),Offline deterministic,PASS,None,CLOSED
+AC-07,Homogeneous weak scores no longer inflate to 1.0,"FUSE-T04, test_retrieval.py",tests/test_iss007a_scoring.py (0.15 -> 0.15),Offline deterministic,PASS,None,CLOSED
+AC-08,Legitimate singleton results remain rankable,"FUSE-T02, FUSE-T03, FUSE-T10..T12",tests/test_iss007a_scoring.py,Offline deterministic,PASS,None,CLOSED
+AC-09,Equal-score candidates receive consistent treatment,"FUSE-T04, FUSE-T05, FUSE-T21",tests/test_iss007a_scoring.py,Offline deterministic,PASS,None,CLOSED
+AC-10,Heterogeneous candidate ranking remains meaningful,"FUSE-T06, FUSE-T09",tests/test_iss007a_scoring.py (0.92>0.65>0.20),Offline deterministic,PASS,None,CLOSED
+AC-11,Valid raw retrieval signals are preserved,FUSE-T27 + RetrievedChunk fields,src/retrieval/fusion.py,Offline deterministic,PASS,None,CLOSED
+AC-12,Channel-specific score assumptions respected,"FUSE-T07, FUSE-T09, FUSE-T13",src/retrieval/fusion.py (_transform_score),Offline deterministic,PASS,Rational saturation k=1 uncalibrated heuristically,CLOSED
+AC-13,Invalid numerical inputs handled safely,"FUSE-T08, Vector/Keyword retriever checks","src/retrieval/fusion.py, vector_retriever.py, keyword_retriever.py",Offline deterministic,PASS,None,CLOSED
+AC-14,Duplicate candidates do not receive repeated credit,"FUSE-T14, FUSE-T26",src/retrieval/fusion.py (max per chunk/channel),Offline deterministic,PASS,None,CLOSED
+AC-15,Legitimate independent channel contributions distinguishable,"FUSE-T13, FUSE-T28",tests/test_iss007a_scoring.py,Offline deterministic,PASS,None,CLOSED
+AC-16,Missing-channel behavior documented and tested,"FUSE-T16, FUSE-T17, FUSE-T18",tests/test_iss007a_scoring.py,Offline deterministic,PASS,None,CLOSED
+AC-17,Weighting behavior mathematically documented,"FUSE-T19, FUSE-T20, scoring_metadata",ISS007A_SCORE_SEMANTICS_AND_ROOT_CAUSE.md,Offline + Contract,PASS,Fixed weights without redistribution,CLOSED
+AC-18,Equivalent inputs produce deterministic ranking,"FUSE-T21, FUSE-T22",tests/test_iss007a_scoring.py (all permutations),Offline deterministic,PASS,None,CLOSED
+AC-19,Existing vector threshold semantics inspected and tested,FUSE-T36 + Phase G analysis,src/retrieval/vector_retriever.py,Offline + Live RO,PASS,Representative calibration awaits Kochi corpus,CLOSED
+AC-20,Existing keyword threshold semantics inspected and tested,FUSE-T37 + Phase G analysis,src/retrieval/keyword_retriever.py,Offline + Live RO,PASS,Representative calibration awaits Kochi corpus,CLOSED
+AC-21,Threshold compatibility justified,Phase G pre-fusion raw score analysis,ISS007A_SCORE_SEMANTICS_AND_ROOT_CAUSE.md,Static + Empirical,PASS,No threshold retuning warranted offline,CLOSED
+AC-22,No statistically unsupported calibration claim introduced,Contract & doc inspection,score_calibration=uncalibrated_heuristic_fusion,Static inspection,PASS,Probabilistic calibration deferred,CLOSED
+AC-23,Existing public score fields remain compatible,"FUSE-T29, FUSE-T30, frontend tsc",src/api/schemas.py; frontend tsc=0,Offline API + TS check,PASS,None,CLOSED
+AC-24,Relative ranking not represented as factual confidence,Contract & limitations check,ISS007A_AGENT_SCORE_CONTRACT_NOTE.md,Static inspection,PASS,None,CLOSED
+AC-25,Confirmed obsolete test expectations corrected with justification,tests/test_retrieval.py update + FUSE-T39,ISS007A_REGRESSION_TEST_REPORT.md,Offline pytest,PASS,2 obsolete assertions updated cleanly,CLOSED
+AC-26,Applicable new regression scenarios pass,pytest tests/test_iss007a_scoring.py tests/test_retrieval.py,49/49 passed in 3.99s,Offline pytest,PASS,FUSE-T35 highlights R1.3 applicability work,CLOSED
+AC-27,All applicable R1.1 tests continue to pass,pytest tests/test_iss006_multi_evidence.py,20/20 passed,Offline pytest,PASS,Live multi-evidence DB pending,CLOSED
+AC-28,Existing safe regression tests pass,pytest -m 'not integration' + live RO + tsc,"308/308 offline, 5/5 live RO, tsc=0",Offline + Live RO,PASS,13 schema/mutating DB tests withheld,CLOSED
+AC-29,Actual before-and-after numerical evidence exists,Captured JSON + comparison table,ISS007A_BEFORE_AFTER_SCORE_EVIDENCE.json,Executed captures,PASS,None,CLOSED
+AC-30,Independent numerical verification exists,FUSE-T38 + pure Python ref math,max_abs_diff = 0.0 < 1e-12,Independent Python,PASS,None,CLOSED
+AC-31,Performance impact is measured,10 workloads x 100 iters,ISS007A_FUSION_BENCHMARK_RESULTS.json,In-memory microbench,PASS,Excludes AuraDB WAN & embedder startup,CLOSED
+AC-32,Future agent score interpretation documented,Phase N contract note,ISS007A_AGENT_SCORE_CONTRACT_NOTE.md,Contract review,PASS,Agents not implemented until R4,CLOSED
+AC-33,R1.3 prerequisites remain separate,Phase N handover report,ISS007A_R1_3_PREREQUISITE_REPORT.md,Scope boundary check,PASS,R1.3 contextual applicability deferred,CLOSED
+AC-34,No unauthorized database mutation occurs,Read-only AuraDB queries only; 13 write/schema tests withheld,ISS007A_INTEGRITY_VERIFICATION.md,Live RO check,PASS,Live write path not tested by design,CLOSED
+AC-35,No unauthorized dependency or architecture modification occurs,requirements/pyproject/model diff check,ISS007A_INTEGRITY_VERIFICATION.md,Static check,PASS,None,CLOSED
+AC-36,Existing developer work remains protected,Git diff + hash preservation check,rollback_r1_2.patch; R1.1+R1.3 blocker intact,Git + SHA-256,PASS,None,CLOSED
+AC-37,All ten implementation deliverables generated and validated,File existence + json.loads + csv.reader,docs/stages/stage8r/R1_2_ISS007_SCORING/,Automated validator,PASS,None,CLOSED
+AC-38,Surgical rollback information available,Unified diff patch + instructions,rollback_r1_2.patch; ISS007A_CHANGE_LEDGER.md,Verified diff,PASS,None,CLOSED
+AC-39,No unrelated rectification implemented,Scope audit of changed files,Only ISS-007A files modified,Diff review,PASS,"ISS-007B, ISS-015, ISS-009, ISS-023 untouched",CLOSED
+AC-40,Final closure classification reflects actual evidence,Section 23 & 24 verdict review,ISS007A_MASTER_IMPLEMENTATION_REPORT.md,Evidence audit,PASS,ISS-007 overall remains PARTIALLY RESOLVED pending R1.3,CLOSED

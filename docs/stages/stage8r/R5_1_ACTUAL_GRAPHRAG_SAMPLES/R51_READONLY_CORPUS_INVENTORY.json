@@ -1,0 +1,639 @@
+{
+  "captured_at_utc": "2026-12-12T12:42:55.017739+00:00",
+  "execution_mode": "neo4j_read_session_only",
+  "database_target": "d6cee752",
+  "totals": {
+    "nodes": 32,
+    "relationships": 48,
+    "indexes": 17,
+    "online_indexes": 17
+  },
+  "labels_counts": {
+    "Infrastructure": 8,
+    "Claim": 6,
+    "Evidence": 6,
+    "Zone": 4,
+    "Chunk": 3,
+    "Risk": 2,
+    "Document": 1,
+    "Mitigation": 1,
+    "Policy": 1
+  },
+  "relationship_type_counts": {
+    "MENTIONS": 22,
+    "SUPPORTED_BY": 6,
+    "ABOUT": 6,
+    "DERIVED_FROM": 6,
+    "CONTAINS": 3,
+    "HAS_RISK": 3,
+    "AFFECTS": 2
+  },
+  "documents": [
+    {
+      "id": "DOC-47556119c8318226",
+      "source": "data/raw/Floods.pdf",
+      "title": "Floods",
+      "document_type": "pdf_fixture_controlled"
+    }
+  ],
+  "chunks": [
+    {
+      "chunk_index": 0,
+      "id": "DOC-47556119c8318226-P03-C0004",
+      "page": 3,
+      "text": "What Are Flash Floods? A flash flood is a rapid rise of water along a stream or low-lying urban area. Flash\nflood damage and most fatalities tend to occur in areas immediately adjacent to a\nstream or arroyo, due to a combination of heavy ra...",
+      "source_path": "data/raw/Floods.pdf",
+      "document_id": "DOC-47556119c8318226"
+    },
+    {
+      "chunk_index": 1,
+      "id": "DOC-47556119c8318226-P04-C0006",
+      "page": 4,
+      "text": "Flash Flood Risks at Home, Work, or School\nSince many flash floods occur along small streams, you can determine your risk\nby knowing your proximity to streams. Flooding can be caused by rain falling\nseveral miles upstream and then moving do...",
+      "source_path": "data/raw/Floods.pdf",
+      "document_id": "DOC-47556119c8318226"
+    },
+    {
+      "chunk_index": 2,
+      "id": "DOC-47556119c8318226-P10-C0017",
+      "page": 10,
+      "text": "Community Preparedness Plans\nAfter you have developed a personal/family safety plan, find out about your community\nsafety plan. Each community prone to a flash flood/flood should develop a safety\nplan. Local officials should have detailed i...",
+      "source_path": "data/raw/Floods.pdf",
+      "document_id": "DOC-47556119c8318226"
+    }
+  ],
+  "physical_pages_available": [
+    3,
+    4,
+    10
+  ],
+  "entities": [
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-421b8358e99b",
+      "name": "bridges",
+      "entity_type": "bridge",
+      "description": "Bridges submerged by two feet of floodwater"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-b65cb959ab21",
+      "name": "buildings",
+      "entity_type": "building",
+      "description": "type: building"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-91fcecef5531",
+      "name": "dams",
+      "entity_type": "dam",
+      "description": "type: dam"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-01494c976eed",
+      "name": "homes",
+      "entity_type": "residential",
+      "description": "type: residential"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-1f37a03fbd2d",
+      "name": "levees",
+      "entity_type": "embankment",
+      "description": "type: embankment"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-e10ef5eca33f",
+      "name": "roads",
+      "entity_type": "roadway",
+      "description": "type: roadway"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-3852cf4d429e",
+      "name": "storm drains",
+      "entity_type": "drainage",
+      "description": "type: drainage"
+    },
+    {
+      "labels": [
+        "Infrastructure"
+      ],
+      "id": "ENT-6ecda698ecaf",
+      "name": "underpasses",
+      "entity_type": "underpass",
+      "description": "type: underpass"
+    },
+    {
+      "labels": [
+        "Mitigation"
+      ],
+      "id": "ENT-2b4b4bd4d21a",
+      "name": "community safety plan",
+      "entity_type": "preparedness_plan",
+      "description": "type: preparedness_plan"
+    },
+    {
+      "labels": [
+        "Policy"
+      ],
+      "id": "ENT-11be0e593ab6",
+      "name": "flood insurance policy",
+      "entity_type": "insurance_policy",
+      "description": "type: insurance_policy"
+    },
+    {
+      "labels": [
+        "Risk"
+      ],
+      "id": "ENT-b3d0cd523be7",
+      "name": "dam failures",
+      "entity_type": "dam_failure",
+      "description": "type: dam_failure, severity: high"
+    },
+    {
+      "labels": [
+        "Risk"
+      ],
+      "id": "ENT-cf4976816db5",
+      "name": "flash floods",
+      "entity_type": "flash_flood",
+      "description": "type: flash_flood"
+    },
+    {
+      "labels": [
+        "Zone"
+      ],
+      "id": "ENT-8414df14dd73",
+      "name": "cities and towns",
+      "entity_type": "urban_zone",
+      "description": "type: urban_zone"
+    },
+    {
+      "labels": [
+        "Zone"
+      ],
+      "id": "ENT-32c51d679a4a",
+      "name": "densely populated areas",
+      "entity_type": "urban_zone",
+      "description": "type: urban_zone"
+    },
+    {
+      "labels": [
+        "Zone"
+      ],
+      "id": "ENT-cb2fa32b536e",
+      "name": "flood-prone community",
+      "entity_type": "community",
+      "description": "type: community"
+    },
+    {
+      "labels": [
+        "Zone"
+      ],
+      "id": "ENT-3dafd321fc8f",
+      "name": "low-lying urban area",
+      "entity_type": "urban_flood_zone",
+      "description": "Low-lying urban area adjacent to streams"
+    }
+  ],
+  "domain_relationships": [
+    {
+      "src_label": [
+        "Zone"
+      ],
+      "src_name": "low-lying urban area",
+      "rel_type": "HAS_RISK",
+      "tgt_label": [
+        "Risk"
+      ],
+      "tgt_name": "flash floods",
+      "props": {
+        "description": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+        "source_chunk_id": "DOC-47556119c8318226-P03-C0004"
+      }
+    },
+    {
+      "src_label": [
+        "Zone"
+      ],
+      "src_name": "densely populated areas",
+      "rel_type": "HAS_RISK",
+      "tgt_label": [
+        "Risk"
+      ],
+      "tgt_name": "flash floods",
+      "props": {
+        "description": "Densely populated areas have a high risk for flash floods.",
+        "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+      }
+    },
+    {
+      "src_label": [
+        "Zone"
+      ],
+      "src_name": "flood-prone community",
+      "rel_type": "HAS_RISK",
+      "tgt_label": [
+        "Risk"
+      ],
+      "tgt_name": "flash floods",
+      "props": {
+        "description": "Each community prone to a flash flood/flood should develop a safety\nplan.",
+        "source_chunk_id": "DOC-47556119c8318226-P10-C0017"
+      }
+    },
+    {
+      "src_label": [
+        "Risk"
+      ],
+      "src_name": "flash floods",
+      "rel_type": "AFFECTS",
+      "tgt_label": [
+        "Infrastructure"
+      ],
+      "tgt_name": "roads",
+      "props": {
+        "description": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings.",
+        "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+      }
+    },
+    {
+      "src_label": [
+        "Risk"
+      ],
+      "src_name": "flash floods",
+      "rel_type": "AFFECTS",
+      "tgt_label": [
+        "Infrastructure"
+      ],
+      "tgt_name": "buildings",
+      "props": {
+        "description": "During periods of heavy rainfall, storm drains may become\noverwhelmed and flood roads and buildings.",
+        "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "confidence": 1.0,
+      "statement": "Flood insurance is backed by the National Flood Insurance Program, administered by the Federal Emergency Management Agency.",
+      "id": "CLM-53318e6f742a",
+      "subject_entity_id": "ENT-11be0e593ab6",
+      "source_chunk_id": "DOC-47556119c8318226-P10-C0017"
+    },
+    {
+      "confidence": 1.0,
+      "statement": "Densely populated areas have a high risk for flash floods.",
+      "id": "CLM-96ddfe6903aa",
+      "subject_entity_id": "ENT-32c51d679a4a",
+      "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+    },
+    {
+      "confidence": 1.0,
+      "statement": "Each community prone to a flash flood or flood should develop a safety plan.",
+      "id": "CLM-b901073a57e4",
+      "subject_entity_id": "ENT-2b4b4bd4d21a",
+      "source_chunk_id": "DOC-47556119c8318226-P10-C0017"
+    },
+    {
+      "confidence": 1.0,
+      "statement": "Underpasses can fill rapidly with water while the adjacent roadway remains clear.",
+      "id": "CLM-d5ffadaee0c8",
+      "subject_entity_id": "ENT-6ecda698ecaf",
+      "source_chunk_id": "DOC-47556119c8318226-P03-C0004"
+    },
+    {
+      "confidence": 1.0,
+      "statement": "About 80 percent of the 76,000 dams in the United States are of earthfill construction.",
+      "id": "CLM-d68f7279f5bd",
+      "subject_entity_id": "ENT-91fcecef5531",
+      "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+    },
+    {
+      "confidence": 1.0,
+      "statement": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+      "id": "CLM-e6460ac9db1e",
+      "subject_entity_id": "ENT-cf4976816db5",
+      "source_chunk_id": "DOC-47556119c8318226-P03-C0004"
+    }
+  ],
+  "evidence": [
+    {
+      "claim_id": "CLM-e6460ac9db1e",
+      "supports": true,
+      "id": "EVD-4ea089ecf97a",
+      "text": "A flash flood is a rapid rise of water along a stream or low-lying urban area.",
+      "chunk_id": "DOC-47556119c8318226-P03-C0004"
+    },
+    {
+      "claim_id": "CLM-96ddfe6903aa",
+      "supports": true,
+      "id": "EVD-835b98692231",
+      "text": "Densely populated areas have a high risk for flash floods.",
+      "chunk_id": "DOC-47556119c8318226-P04-C0006"
+    },
+    {
+      "claim_id": "CLM-d5ffadaee0c8",
+      "supports": true,
+      "id": "EVD-96b67c1baf6c",
+      "text": "Underpasses can\nfill rapidly with water, while the adjacent roadway remains clear.",
+      "chunk_id": "DOC-47556119c8318226-P03-C0004"
+    },
+    {
+      "claim_id": "CLM-53318e6f742a",
+      "supports": true,
+      "id": "EVD-994214d4fe64",
+      "text": "Flood insurance\nis backed by the National Flood Insurance Program (NFIP), administered by the\nFederal Emergency Management Agency.",
+      "chunk_id": "DOC-47556119c8318226-P10-C0017"
+    },
+    {
+      "claim_id": "CLM-d68f7279f5bd",
+      "supports": true,
+      "id": "EVD-b386279af64d",
+      "text": "The\nUnited States has about 76,000 dams, and about 80 percent of those are of\nearthfill construction.",
+      "chunk_id": "DOC-47556119c8318226-P04-C0006"
+    },
+    {
+      "claim_id": "CLM-b901073a57e4",
+      "supports": true,
+      "id": "EVD-e7f856dbaec4",
+      "text": "Each community prone to a flash flood/flood should develop a safety\nplan.",
+      "chunk_id": "DOC-47556119c8318226-P10-C0017"
+    }
+  ],
+  "claim_evidence_associations": [
+    {
+      "claim_id": "CLM-53318e6f742a",
+      "evidence_id": "EVD-994214d4fe64",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P10-C0017"
+      }
+    },
+    {
+      "claim_id": "CLM-96ddfe6903aa",
+      "evidence_id": "EVD-835b98692231",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+      }
+    },
+    {
+      "claim_id": "CLM-b901073a57e4",
+      "evidence_id": "EVD-e7f856dbaec4",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P10-C0017"
+      }
+    },
+    {
+      "claim_id": "CLM-d5ffadaee0c8",
+      "evidence_id": "EVD-96b67c1baf6c",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P03-C0004"
+      }
+    },
+    {
+      "claim_id": "CLM-d68f7279f5bd",
+      "evidence_id": "EVD-b386279af64d",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P04-C0006"
+      }
+    },
+    {
+      "claim_id": "CLM-e6460ac9db1e",
+      "evidence_id": "EVD-4ea089ecf97a",
+      "rel_type": "SUPPORTED_BY",
+      "rel_props": {
+        "description": "Supports claim",
+        "source_chunk_id": "DOC-47556119c8318226-P03-C0004"
+      }
+    }
+  ],
+  "financial_and_policy_coverage": {
+    "budget_nodes": 0,
+    "project_nodes": 0,
+    "funds_relationships": 0,
+    "policy_nodes": 1,
+    "regulates_relationships": 0,
+    "applies_to_relationships": 0,
+    "policy_notes": "Only 1 general US NFIP Flood Insurance Policy entity/claim exists; zero Kochi municipal policy, clearance, or budget allocation records exist."
+  },
+  "dataset_vs_graph_distinction": {
+    "operational_graph_chunks": 3,
+    "floods_pdf_total_chunks_note": "Only 3 controlled pilot chunks from data/raw/Floods.pdf are ingested in operational AuraDB.",
+    "external_dataset_status": "D:\\Project_new\\ORACLE-Dataset (10 PDFs / 1,683 audited pages) remains external/uningested."
+  },
+  "known_corpus_limitations": [
+    "Only 1 controlled PDF fixture (Floods.pdf, US FEMA/NFIP general flash-flood guidance, pages 3, 4, 10) is persisted.",
+    "Zero Kochi/Ernakulam municipal records, zero Budget/Project/FUNDS records, zero REGULATES/APPLIES_TO edges.",
+    "Zero contradicting (polarity='contradicts') or uncertain claims/evidence in AuraDB; all 6 SUPPORTED_BY edges lack backfilled edge-level polarity property.",
+    "Deferred ontology entity types (Organization, NaturalFeature, WeatherEvent) remain inactive.",
+    "Live Qwen inference remains BLOCKED/PENDING."
+  ],
+  "indexes": [
+    {
+      "name": "budget_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Budget"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "chunk_document_id_index",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Chunk"
+      ],
+      "properties": [
+        "document_id"
+      ]
+    },
+    {
+      "name": "chunk_embedding",
+      "type": "VECTOR",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Chunk"
+      ],
+      "properties": [
+        "embedding"
+      ]
+    },
+    {
+      "name": "chunk_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Chunk"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "chunk_page_index",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Chunk"
+      ],
+      "properties": [
+        "page"
+      ]
+    },
+    {
+      "name": "chunk_text_index",
+      "type": "FULLTEXT",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Chunk"
+      ],
+      "properties": [
+        "text"
+      ]
+    },
+    {
+      "name": "claim_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Claim"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "document_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Document"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "evidence_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Evidence"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "index_1b9dcc97",
+      "type": "LOOKUP",
+      "state": "ONLINE",
+      "labelsOrTypes": null,
+      "properties": null
+    },
+    {
+      "name": "index_460996c0",
+      "type": "LOOKUP",
+      "state": "ONLINE",
+      "labelsOrTypes": null,
+      "properties": null
+    },
+    {
+      "name": "infrastructure_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Infrastructure"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "mitigation_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Mitigation"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "policy_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Policy"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "project_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Project"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "risk_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Risk"
+      ],
+      "properties": [
+        "id"
+      ]
+    },
+    {
+      "name": "zone_id_unique",
+      "type": "RANGE",
+      "state": "ONLINE",
+      "labelsOrTypes": [
+        "Zone"
+      ],
+      "properties": [
+        "id"
+      ]
+    }
+  ]
+}

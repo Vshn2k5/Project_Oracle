@@ -1,0 +1,180 @@
+{
+  "stage": "SUPPLEMENTARY_CLOSURE",
+  "generated_at_utc": "2026-12-10T19:43:39.407600+00:00",
+  "before": {
+    "CAV_F04_residual": {
+      "ReproA_unknown_exec": {
+        "conclusionReadiness": "ready_for_synthesis",
+        "isSafeForAffirmativeConclusion": true,
+        "badge": "Supporting"
+      },
+      "ReproB_inconsistent": {
+        "conclusionReadiness": "ready_for_synthesis",
+        "isSafeForAffirmativeConclusion": true,
+        "badge": "Partial / Scope-Limited"
+      },
+      "ReproC_incomplete": {
+        "conclusionReadiness": "ready_for_synthesis",
+        "isSafeForAffirmativeConclusion": true,
+        "badge": "Supporting"
+      },
+      "Qualified_valid": {
+        "conclusionReadiness": "qualified_for_synthesis",
+        "isSafeForAffirmativeConclusion": false,
+        "badge": "Partial / Scope-Limited"
+      }
+    },
+    "CAV_F07": {
+      "claims": [
+        {
+          "id": "CLM-MIX",
+          "evidence_ids": [
+            "EV-OK",
+            "EV-SHARED"
+          ],
+          "evidence_count": 3
+        },
+        {
+          "id": "CLM-DROP",
+          "evidence_ids": [
+            "EV-SHARED"
+          ],
+          "evidence_count": 2
+        }
+      ],
+      "evidence": [
+        {
+          "id": "EV-OK",
+          "claim_id": "CLM-MIX",
+          "claim_ids": [
+            "CLM-MIX"
+          ],
+          "chunk_id": "C-OK"
+        },
+        {
+          "id": "EV-SHARED",
+          "claim_id": "CLM-MIX",
+          "claim_ids": [
+            "CLM-MIX",
+            "CLM-DROP"
+          ],
+          "chunk_id": "C-OK"
+        }
+      ],
+      "source_ids": [
+        "D-OK",
+        "D-CONF"
+      ],
+      "ctx_meta_retained_evidence_count": 4,
+      "actual_retained_evidence_count": 2
+    },
+    "CAV_F08": {
+      "chunk_page_number": 0,
+      "evidence_page_number": 0,
+      "claim_page_number": 0
+    }
+  },
+  "after": {
+    "CAV_F04_residual": {
+      "ReproA_unknown_exec": {
+        "conclusionReadiness": "insufficient_do_not_conclude",
+        "isSafeForAffirmativeConclusion": false,
+        "isQualifiedForSynthesis": false,
+        "statusContractConsistent": false,
+        "badge": "Partial / Scope-Limited"
+      },
+      "ReproB_inconsistent": {
+        "conclusionReadiness": "insufficient_do_not_conclude",
+        "isSafeForAffirmativeConclusion": false,
+        "isQualifiedForSynthesis": false,
+        "statusContractConsistent": false,
+        "badge": "Partial / Scope-Limited"
+      },
+      "ReproC_incomplete": {
+        "conclusionReadiness": "insufficient_do_not_conclude",
+        "isSafeForAffirmativeConclusion": false,
+        "isQualifiedForSynthesis": false,
+        "statusContractConsistent": false,
+        "badge": "Partial / Scope-Limited"
+      },
+      "Qualified_valid": {
+        "conclusionReadiness": "qualified_for_synthesis",
+        "isSafeForAffirmativeConclusion": false,
+        "isQualifiedForSynthesis": true,
+        "statusContractConsistent": true,
+        "badge": "Partial / Scope-Limited"
+      },
+      "Valid_ready_control": {
+        "conclusionReadiness": "ready_for_synthesis",
+        "isSafeForAffirmativeConclusion": true,
+        "isQualifiedForSynthesis": false,
+        "statusContractConsistent": true,
+        "badge": "Supporting"
+      },
+      "PageSentinel_0": {
+        "label": "Page unknown",
+        "url": "/documents/D-NP"
+      },
+      "PageValid_4": {
+        "label": "Page 4",
+        "url": "/documents/D-OK?page=4"
+      }
+    },
+    "CAV_F07": {
+      "claims": [
+        {
+          "id": "CLM-MIX",
+          "source_chunk_id": "C-OK",
+          "evidence_ids": [
+            "EV-OK",
+            "EV-SHARED"
+          ],
+          "evidence_count": 2
+        },
+        {
+          "id": "CLM-DROP",
+          "source_chunk_id": "C-OK",
+          "evidence_ids": [
+            "EV-SHARED"
+          ],
+          "evidence_count": 1
+        }
+      ],
+      "evidence": [
+        {
+          "id": "EV-OK",
+          "claim_id": "CLM-MIX",
+          "claim_ids": [
+            "CLM-MIX"
+          ],
+          "chunk_id": "C-OK"
+        },
+        {
+          "id": "EV-SHARED",
+          "claim_id": "CLM-MIX",
+          "claim_ids": [
+            "CLM-MIX",
+            "CLM-DROP"
+          ],
+          "chunk_id": "C-OK"
+        }
+      ],
+      "source_ids": [
+        "D-OK"
+      ],
+      "ctx_meta_retained_evidence_count": 2,
+      "ctx_meta_quarantined_chunk_evidence_ids": [
+        "EV-Q",
+        "EV-Q2"
+      ],
+      "actual_retained_evidence_count": 2
+    },
+    "CAV_F08": {
+      "chunk_page_number": 0,
+      "evidence_page_number": null,
+      "claim_page_number": null,
+      "frontend_sentinel_label": "Page unknown",
+      "frontend_sentinel_url": "/documents/D-NP"
+    }
+  }
+}

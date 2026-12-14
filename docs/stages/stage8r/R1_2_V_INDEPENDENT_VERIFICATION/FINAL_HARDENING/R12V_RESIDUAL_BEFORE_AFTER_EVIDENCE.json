@@ -1,0 +1,246 @@
+{
+  "stage": "R1.2-V_FINAL_HARDENING",
+  "generated_at_utc": "2026-12-10T18:54:49.153513+00:00",
+  "scoring_contract_version": "r1.2_bounded_channel_fusion_v1",
+  "findings": {
+    "VFY_R01": {
+      "before": {
+        "func_ab_text": "Text Alpha",
+        "func_ab_title": "Doc Title",
+        "func_ab_conflicts": 0,
+        "func_ba_text": " Text Alpha ",
+        "func_ba_title": " Doc Title ",
+        "func_ba_conflicts": 0,
+        "pipe_ab_text": "Text Alpha",
+        "pipe_ab_title": "Doc Title",
+        "pipe_ba_text": " Text Alpha ",
+        "pipe_ba_title": " Doc Title "
+      },
+      "after": {
+        "func_ab_retained": 0,
+        "func_ab_conflicts": 1,
+        "func_ab_conflict_ids": [
+          "C1"
+        ],
+        "func_ba_retained": 0,
+        "func_ba_conflicts": 1,
+        "pipe_ab_retained": 0,
+        "pipe_ab_conflicts": [
+          "C1"
+        ],
+        "pipe_ba_retained": 0,
+        "pipe_ba_conflicts": [
+          "C1"
+        ],
+        "func_ba_conflict_ids": [
+          "C1"
+        ]
+      }
+    },
+    "VFY_R02": {
+      "before": {
+        "func_frac_retained": 1,
+        "func_frac_page": 1,
+        "func_frac_conflicts": 0,
+        "pipe_frac_retained": 1,
+        "pipe_frac_page": 1
+      },
+      "after": {
+        "func_frac_retained": 0,
+        "func_frac_page": null,
+        "func_frac_conflicts": 1,
+        "pipe_frac_retained": 0,
+        "pipe_frac_conflicts": [
+          "C1"
+        ],
+        "func_frac_conflict_ids": [
+          "C1"
+        ]
+      }
+    },
+    "VFY_R03": {
+      "before": {
+        "func_pos_inf": {
+          "raised": "OverflowError: cannot convert float infinity to integer",
+          "retained": null,
+          "page_number": null,
+          "conflicts": null
+        },
+        "func_neg_inf": {
+          "raised": "OverflowError: cannot convert float infinity to integer",
+          "retained": null,
+          "page_number": null,
+          "conflicts": null
+        },
+        "func_nan": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_bool_true": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_num_str_3": {
+          "raised": null,
+          "retained": 1,
+          "page_number": 3,
+          "conflicts": 0
+        },
+        "func_none": {
+          "raised": null,
+          "retained": 1,
+          "page_number": 0,
+          "conflicts": 0
+        },
+        "pipe_pos_inf": {
+          "raised": "OverflowError: cannot convert float infinity to integer"
+        }
+      },
+      "after": {
+        "func_pos_inf": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_neg_inf": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_nan": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_bool_true": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_num_str_3": {
+          "raised": null,
+          "retained": 0,
+          "page_number": null,
+          "conflicts": 1
+        },
+        "func_none": {
+          "raised": null,
+          "retained": 1,
+          "page_number": 0,
+          "conflicts": 0
+        },
+        "pipe_pos_inf": {
+          "raised": null,
+          "retained": 0,
+          "retrieval_status": "no_relevant_context",
+          "conflicting_chunk_ids": [
+            "C1"
+          ]
+        }
+      }
+    },
+    "Section7_cross_stage_isolation": {
+      "before": {
+        "conflicting_chunk_ids": [
+          "C-CONF"
+        ],
+        "ctx_meta_quarantined": null,
+        "leaked_evidence_ids": [
+          "EV-Q"
+        ],
+        "leaked_claim_ids": [
+          "CLM-Q"
+        ],
+        "coverage_applicable_evidence": [
+          "EV-Q"
+        ]
+      },
+      "after": {
+        "conflicting_chunk_ids": [
+          "C-CONF"
+        ],
+        "ctx_meta_quarantined": [
+          "C-CONF"
+        ],
+        "leaked_evidence_ids": [],
+        "leaked_claim_ids": [],
+        "coverage_applicable_evidence": []
+      }
+    }
+  },
+  "benchmarks": {
+    "W1_singleton": {
+      "before": {
+        "median_ms": 0.0226,
+        "mean_ms": 0.0254,
+        "p95_ms": 0.0434
+      },
+      "after": {
+        "median_ms": 0.0301,
+        "mean_ms": 0.0342,
+        "p95_ms": 0.0573
+      },
+      "delta_median_ms": 0.0075
+    },
+    "W2_sparse_merge": {
+      "before": {
+        "median_ms": 0.027,
+        "mean_ms": 0.0314,
+        "p95_ms": 0.0576
+      },
+      "after": {
+        "median_ms": 0.0381,
+        "mean_ms": 0.0524,
+        "p95_ms": 0.108
+      },
+      "delta_median_ms": 0.0111
+    },
+    "W3_canonical_meta": {
+      "before": {
+        "median_ms": 0.0294,
+        "mean_ms": 0.0368,
+        "p95_ms": 0.0679
+      },
+      "after": {
+        "median_ms": 0.0251,
+        "mean_ms": 0.0337,
+        "p95_ms": 0.0654
+      },
+      "delta_median_ms": -0.0043
+    },
+    "W4_quarantine_bad": {
+      "before": {
+        "median_ms": 0.1609,
+        "mean_ms": 0.167,
+        "p95_ms": 0.2153
+      },
+      "after": {
+        "median_ms": 0.1337,
+        "mean_ms": 0.1472,
+        "p95_ms": 0.2174
+      },
+      "delta_median_ms": -0.0272
+    },
+    "W5_100_pool": {
+      "before": {
+        "median_ms": 1.5059,
+        "mean_ms": 1.5646,
+        "p95_ms": 2.0496
+      },
+      "after": {
+        "median_ms": 2.1688,
+        "mean_ms": 2.144,
+        "p95_ms": 3.1065
+      },
+      "delta_median_ms": 0.6629
+    }
+  }
+}

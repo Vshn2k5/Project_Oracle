@@ -1,0 +1,2341 @@
+diff --git a/src/extraction/cache.py b/src/extraction/cache.py
+index db4ab4f..1336515 100644
+--- a/src/extraction/cache.py
++++ b/src/extraction/cache.py
+@@ -20,19 +20,15 @@ from typing import Any, Mapping
+ 
+ from pydantic import ValidationError
+ 
+-from src.extraction.ontology import (
+-    RELATIONSHIP_CONTRACT_VERSION,
+-    VOCABULARY_CONTRACT_VERSION,
+-)
++from src.extraction.ontology import VOCABULARY_CONTRACT_VERSION
+ from src.extraction.prompts import PROMPT_FINGERPRINT
+ from src.extraction.schemas import DocumentExtractionSchema
+ 
+ logger = logging.getLogger(__name__)
+ 
+ EXTRACTION_ONTOLOGY_VERSION = VOCABULARY_CONTRACT_VERSION
+-EXTRACTION_RELATIONSHIP_CONTRACT_VERSION = RELATIONSHIP_CONTRACT_VERSION
+ EXTRACTION_PROMPT_VERSION = PROMPT_FINGERPRINT
+-EXTRACTION_PIPELINE_VERSION = "stage5.1-pipeline-1.3"
++EXTRACTION_PIPELINE_VERSION = "stage5.1-pipeline-1.2"
+ EXTRACTION_SCHEMA_VERSION = hashlib.sha256(
+     json.dumps(DocumentExtractionSchema.model_json_schema(), sort_keys=True).encode("utf-8")
+ ).hexdigest()[:16]
+@@ -61,7 +57,6 @@ class ExtractionCacheIdentity:
+     chunk_text_sha256: str
+     schema_version: str = EXTRACTION_SCHEMA_VERSION
+     ontology_version: str = EXTRACTION_ONTOLOGY_VERSION
+-    relationship_contract_version: str = EXTRACTION_RELATIONSHIP_CONTRACT_VERSION
+     prompt_version: str = EXTRACTION_PROMPT_VERSION
+     provider_name: str = "unknown"
+     model_name: str = "unknown"
+@@ -80,7 +75,6 @@ class ExtractionCacheIdentity:
+         model_revision: str = "unspecified",
+         prompt_version: str = EXTRACTION_PROMPT_VERSION,
+         ontology_version: str = EXTRACTION_ONTOLOGY_VERSION,
+-        relationship_contract_version: str = EXTRACTION_RELATIONSHIP_CONTRACT_VERSION,
+         pipeline_version: str = EXTRACTION_PIPELINE_VERSION,
+         config_dict: Mapping[str, Any] | None = None,
+         is_fixture_provider: bool = False,
+@@ -92,7 +86,6 @@ class ExtractionCacheIdentity:
+             chunk_text_sha256=text_hash,
+             schema_version=EXTRACTION_SCHEMA_VERSION,
+             ontology_version=ontology_version,
+-            relationship_contract_version=relationship_contract_version,
+             prompt_version=prompt_version,
+             provider_name=str(provider_name or "unknown").strip(),
+             model_name=str(model_name or "unknown").strip(),
+diff --git a/src/extraction/ontology.py b/src/extraction/ontology.py
+index 905b110..f68aed6 100644
+--- a/src/extraction/ontology.py
++++ b/src/extraction/ontology.py
+@@ -22,12 +22,8 @@ import unicodedata
+ 
+ from src.models.knowledge_graph import (
+     CANONICAL_DOMAIN_ENTITY_TYPES,
+-    CANONICAL_DOMAIN_RELATIONSHIP_TYPES,
+     CANONICAL_NODE_LABELS,
+     CANONICAL_PROVENANCE_NODE_TYPES,
+-    CANONICAL_PROVENANCE_RELATIONSHIP_TYPES,
+-    CANONICAL_RELATIONSHIP_TYPES,
+-    SUPPORTED_BY_POLARITY_VALUES,
+ )
+ 
+ # ---------------------------------------------------------------------------
+@@ -35,7 +31,6 @@ from src.models.knowledge_graph import (
+ # ---------------------------------------------------------------------------
+ 
+ VOCABULARY_CONTRACT_VERSION: Final[str] = "r2.1_canonical_entity_vocabulary_v1"
+-RELATIONSHIP_CONTRACT_VERSION: Final[str] = "r2.2_canonical_relationship_contract_v1"
+ 
+ ENTITY_TYPES: Final[tuple[str, ...]] = CANONICAL_DOMAIN_ENTITY_TYPES
+ 
+@@ -43,20 +38,16 @@ PROVENANCE_ENTITY_TYPES: Final[tuple[str, ...]] = CANONICAL_PROVENANCE_NODE_TYPE
+ 
+ ALL_NODE_LABELS: Final[tuple[str, ...]] = CANONICAL_NODE_LABELS
+ 
+-RELATIONSHIP_TYPES: Final[tuple[str, ...]] = CANONICAL_DOMAIN_RELATIONSHIP_TYPES
+-
+-PROVENANCE_RELATIONSHIP_TYPES: Final[tuple[str, ...]] = CANONICAL_PROVENANCE_RELATIONSHIP_TYPES
+-
+-ALL_RELATIONSHIP_TYPES: Final[tuple[str, ...]] = CANONICAL_RELATIONSHIP_TYPES
+-
+-LEGACY_RELATIONSHIP_TYPES: Final[dict[str, dict[str, str]]] = {
+-    "ALLOCATES": {
+-        "canonical": "FUNDS",
+-        "status": "legacy_alias_retired_for_writes",
+-        "read_compatibility": "allowed_in_find_relationships",
+-        "reason": "Unified budget-to-project/mitigation funding semantics on canonical FUNDS.",
+-    }
+-}
++RELATIONSHIP_TYPES: Final[tuple[str, ...]] = (
++    "HAS_RISK",
++    "AFFECTS",
++    "REQUIRES",
++    "FUNDS",
++    "LOCATED_IN",
++    "ADDRESSES",
++    "REGULATES",
++    "APPLIES_TO",
++)
+ 
+ # Authoritative (source_entity_type, target_entity_type) matrix derived from
+ # src/knowledge_graph/repository.py and Project Oracle domain semantics.
+@@ -105,297 +96,13 @@ RELATIONSHIP_COMPATIBILITY_MATRIX: Final[dict[str, frozenset[tuple[str, str]]]]
+     ),
+ }
+ 
+-PROVENANCE_RELATIONSHIP_MATRIX: Final[dict[str, frozenset[tuple[str, str]]]] = {
+-    "CONTAINS": frozenset({("Document", "Chunk")}),
+-    "MENTIONS": frozenset(tuple(("Chunk", lbl) for lbl in CANONICAL_DOMAIN_ENTITY_TYPES)),
+-    "ABOUT": frozenset(tuple(("Claim", lbl) for lbl in CANONICAL_DOMAIN_ENTITY_TYPES)),
+-    "SUPPORTED_BY": frozenset({("Claim", "Evidence")}),
+-    "DERIVED_FROM": frozenset({("Evidence", "Chunk")}),
+-}
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class RelationshipTypeSpec:
+-    """Formal specification for each canonical domain or provenance relationship."""
+-
+-    name: str
+-    category: str  # "domain" | "provenance"
+-    source_types: tuple[str, ...]
+-    target_types: tuple[str, ...]
+-    allowed_pairs: frozenset[tuple[str, str]]
+-    directionality_note: str
+-    semantic_rule: str
+-    description: str
+-    edge_properties: tuple[str, ...] = ()
+-
+-
+-RELATIONSHIP_DEFINITIONS: Final[dict[str, RelationshipTypeSpec]] = {
+-    "HAS_RISK": RelationshipTypeSpec(
+-        name="HAS_RISK",
+-        category="domain",
+-        source_types=("Zone",),
+-        target_types=("Risk",),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["HAS_RISK"],
+-        directionality_note="Directed exclusively from spatial Zone to flood/hazard Risk.",
+-        semantic_rule="Requires explicit exposure or hazard association in the quoted chunk.",
+-        description="Associates an administrative or geographic Zone with a flood Risk.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "AFFECTS": RelationshipTypeSpec(
+-        name="AFFECTS",
+-        category="domain",
+-        source_types=("Risk",),
+-        target_types=("Infrastructure",),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["AFFECTS"],
+-        directionality_note="Directed exclusively from Risk to physical Infrastructure.",
+-        semantic_rule="Captures physical impact, vulnerability, inundation, or failure exposure.",
+-        description="Links a flood Risk to the Infrastructure asset it impacts or threatens.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "REQUIRES": RelationshipTypeSpec(
+-        name="REQUIRES",
+-        category="domain",
+-        source_types=("Infrastructure", "Policy"),
+-        target_types=("Mitigation",),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["REQUIRES"],
+-        directionality_note="Directed from Infrastructure or Policy to required Mitigation.",
+-        semantic_rule="Represents an explicit engineering need or statutory mitigation mandate.",
+-        description="Specifies a Mitigation measure required by an Infrastructure asset or Policy.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "FUNDS": RelationshipTypeSpec(
+-        name="FUNDS",
+-        category="domain",
+-        source_types=("Budget",),
+-        target_types=("Mitigation", "Project"),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["FUNDS"],
+-        directionality_note="Directed exclusively from Budget to funded Mitigation or Project (unifies legacy ALLOCATES).",
+-        semantic_rule="Emit ONLY for explicitly approved, sanctioned, released, or allocated funding — NEVER estimated/proposed.",
+-        description="Canonical financial-commitment edge linking a Budget allocation to a Project or Mitigation.",
+-        edge_properties=("description", "source_chunk_id", "financial_period"),
+-    ),
+-    "LOCATED_IN": RelationshipTypeSpec(
+-        name="LOCATED_IN",
+-        category="domain",
+-        source_types=("Project", "Infrastructure", "Mitigation", "Zone"),
+-        target_types=("Zone",),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["LOCATED_IN"],
+-        directionality_note="Directed from situated Project, Infrastructure, Mitigation, or child Zone to enclosing Zone (no self-loops).",
+-        semantic_rule="Requires explicit spatial containment or jurisdictional placement.",
+-        description="Places a Project, Infrastructure asset, Mitigation action, or sub-Zone inside a Zone.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "ADDRESSES": RelationshipTypeSpec(
+-        name="ADDRESSES",
+-        category="domain",
+-        source_types=("Project", "Mitigation"),
+-        target_types=("Risk",),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["ADDRESSES"],
+-        directionality_note="Directed from intervention (Project or Mitigation) to target Risk.",
+-        semantic_rule="Requires explicit statement that the intervention reduces, prevents, or mitigates the Risk.",
+-        description="Connects a Project or Mitigation measure to the flood Risk it reduces.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "REGULATES": RelationshipTypeSpec(
+-        name="REGULATES",
+-        category="domain",
+-        source_types=("Policy",),
+-        target_types=("Infrastructure", "Zone"),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["REGULATES"],
+-        directionality_note="Directed exclusively from Policy to regulated Infrastructure or Zone.",
+-        semantic_rule="Represents direct binding zoning, design, setback, or operational regulation.",
+-        description="Links a Policy instrument to the Infrastructure or Zone it governs.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "APPLIES_TO": RelationshipTypeSpec(
+-        name="APPLIES_TO",
+-        category="domain",
+-        source_types=("Policy",),
+-        target_types=("Project", "Zone", "Infrastructure", "Mitigation"),
+-        allowed_pairs=RELATIONSHIP_COMPATIBILITY_MATRIX["APPLIES_TO"],
+-        directionality_note="Directed exclusively from Policy to scoped Project, Zone, Infrastructure, or Mitigation.",
+-        semantic_rule="Captures applicability scope, compliance eligibility, or guideline coverage.",
+-        description="Identifies the domain entity governed by or subject to a Policy.",
+-        edge_properties=("description", "source_chunk_id"),
+-    ),
+-    "CONTAINS": RelationshipTypeSpec(
+-        name="CONTAINS",
+-        category="provenance",
+-        source_types=("Document",),
+-        target_types=("Chunk",),
+-        allowed_pairs=PROVENANCE_RELATIONSHIP_MATRIX["CONTAINS"],
+-        directionality_note="Directed exclusively from Document to Chunk.",
+-        semantic_rule="Structural document decomposition link.",
+-        description="Connects an ingested Document node to each constituent Chunk.",
+-    ),
+-    "MENTIONS": RelationshipTypeSpec(
+-        name="MENTIONS",
+-        category="provenance",
+-        source_types=("Chunk",),
+-        target_types=CANONICAL_DOMAIN_ENTITY_TYPES,
+-        allowed_pairs=PROVENANCE_RELATIONSHIP_MATRIX["MENTIONS"],
+-        directionality_note="Directed exclusively from Chunk to mentioned domain Entity.",
+-        semantic_rule="Every persisted domain Entity extracted from a Chunk should carry source provenance.",
+-        description="Records which domain Entity appears in a Chunk.",
+-    ),
+-    "ABOUT": RelationshipTypeSpec(
+-        name="ABOUT",
+-        category="provenance",
+-        source_types=("Claim",),
+-        target_types=CANONICAL_DOMAIN_ENTITY_TYPES,
+-        allowed_pairs=PROVENANCE_RELATIONSHIP_MATRIX["ABOUT"],
+-        directionality_note="Directed exclusively from Claim to its subject domain Entity.",
+-        semantic_rule="Links a proposition Claim node to its grounded subject entity.",
+-        description="Identifies the primary domain Entity that a Claim makes an assertion about.",
+-    ),
+-    "SUPPORTED_BY": RelationshipTypeSpec(
+-        name="SUPPORTED_BY",
+-        category="provenance",
+-        source_types=("Claim",),
+-        target_types=("Evidence",),
+-        allowed_pairs=PROVENANCE_RELATIONSHIP_MATRIX["SUPPORTED_BY"],
+-        directionality_note="Directed exclusively from Claim to Evidence with claim-specific polarity metadata.",
+-        semantic_rule="Carries per-claim supports/polarity ('supports'|'contradicts'|'uncertain'|'missing') so shared Evidence supports distinct stances across Claims.",
+-        description="Associates a Claim with a verbatim Evidence excerpt and its claim-specific stance.",
+-        edge_properties=("supports", "polarity"),
+-    ),
+-    "DERIVED_FROM": RelationshipTypeSpec(
+-        name="DERIVED_FROM",
+-        category="provenance",
+-        source_types=("Evidence",),
+-        target_types=("Chunk",),
+-        allowed_pairs=PROVENANCE_RELATIONSHIP_MATRIX["DERIVED_FROM"],
+-        directionality_note="Directed exclusively from Evidence to originating Chunk.",
+-        semantic_rule="Anchors verbatim Evidence text back to the persisted source Chunk.",
+-        description="Links an Evidence quote to the Chunk from which it was extracted.",
+-    ),
+-}
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class DeferredEntityRelationshipSpec:
+-    """Planned R2.2/R3 relationship specification for a deferred entity candidate (not yet active in Neo4j)."""
+-
+-    entity_type: str
+-    activation_status: str
+-    proposed_relationships: tuple[str, ...]
+-    migration_notes: str
+-
+-
+-DEFERRED_ENTITY_RELATIONSHIP_SPECS: Final[dict[str, DeferredEntityRelationshipSpec]] = {
+-    "Organization": DeferredEntityRelationshipSpec(
+-        entity_type="Organization",
+-        activation_status="deferred_pending_schema_migration",
+-        proposed_relationships=(
+-            "OWNS(Organization->Infrastructure)",
+-            "ISSUES(Organization->Policy)",
+-            "APPROVES(Organization->Project|Budget)",
+-            "FUNDS(Organization|Budget->Project|Mitigation)",
+-            "IMPLEMENTS(Organization->Mitigation|Project)",
+-            "COORDINATES(Organization->Zone|Mitigation)",
+-        ),
+-        migration_notes="Requires Organization uniqueness constraint and entity migration before activation.",
+-    ),
+-    "NaturalFeature": DeferredEntityRelationshipSpec(
+-        entity_type="NaturalFeature",
+-        activation_status="deferred_pending_schema_migration",
+-        proposed_relationships=(
+-            "LOCATED_IN(NaturalFeature->Zone)",
+-            "AFFECTS(Risk->NaturalFeature)",
+-            "DRAINS_INTO(Infrastructure|Zone->NaturalFeature)",
+-            "REGULATES(Policy->NaturalFeature)",
+-        ),
+-        migration_notes="Requires NaturalFeature uniqueness constraint and re-classification of natural rivers/wetlands.",
+-    ),
+-    "WeatherEvent": DeferredEntityRelationshipSpec(
+-        entity_type="WeatherEvent",
+-        activation_status="deferred_pending_schema_migration",
+-        proposed_relationships=(
+-            "OCCURRED_IN(WeatherEvent->Zone)",
+-            "CAUSES(WeatherEvent->Risk)",
+-            "TRIGGERED_IMPACT_ON(WeatherEvent->Infrastructure)",
+-        ),
+-        migration_notes="Requires WeatherEvent uniqueness constraint and separation from standing flood Risk nodes.",
+-    ),
+-}
+-
+-
+-@dataclass(frozen=True, slots=True)
+-class RelationshipResolution:
+-    """Explicit outcome when resolving a candidate relationship name."""
+-
+-    raw_type: str
+-    canonical_type: str | None
+-    status: str  # canonical_domain | canonical_provenance | legacy_alias | non_canonical_variant | unsupported | malformed
+-    reason: str
+-
+-
+-_ALLOWED_REL_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\s-]{0,63}$")
+-
+-
+-def resolve_relationship_type(relationship_type: str) -> RelationshipResolution:
+-    """Classify a candidate relationship label against canonical R2.2 domain/provenance/legacy contracts."""
+-    raw = "" if relationship_type is None else str(relationship_type)
+-    cleaned = raw.strip()
+-    if not cleaned or not _ALLOWED_REL_NAME_RE.match(cleaned):
+-        return RelationshipResolution(
+-            raw_type=raw,
+-            canonical_type=None,
+-            status="malformed",
+-            reason=f"Relationship type {raw!r} is empty or contains invalid characters.",
+-        )
+-
+-    if cleaned in RELATIONSHIP_TYPES:
+-        return RelationshipResolution(
+-            raw_type=raw,
+-            canonical_type=cleaned,
+-            status="canonical_domain",
+-            reason="Canonical active domain relationship type.",
+-        )
+-
+-    if cleaned in PROVENANCE_RELATIONSHIP_TYPES:
+-        return RelationshipResolution(
+-            raw_type=raw,
+-            canonical_type=cleaned,
+-            status="canonical_provenance",
+-            reason="Canonical provenance relationship type.",
+-        )
+-
+-    upper_norm = re.sub(r"[\s-]+", "_", cleaned).upper()
+-    if upper_norm in LEGACY_RELATIONSHIP_TYPES:
+-        meta = LEGACY_RELATIONSHIP_TYPES[upper_norm]
+-        return RelationshipResolution(
+-            raw_type=raw,
+-            canonical_type=meta["canonical"],
+-            status="legacy_alias",
+-            reason=(
+-                f"{cleaned!r} is a retired legacy write alias; canonical relationship is {meta['canonical']!r} "
+-                f"({meta['reason']})."
+-            ),
+-        )
+-
+-    if upper_norm in RELATIONSHIP_TYPES or upper_norm in PROVENANCE_RELATIONSHIP_TYPES:
+-        return RelationshipResolution(
+-            raw_type=raw,
+-            canonical_type=upper_norm,
+-            status="non_canonical_variant",
+-            reason=f"Non-canonical case/delimiter variant {cleaned!r}; canonical spelling is {upper_norm!r}.",
+-        )
+-
+-    return RelationshipResolution(
+-        raw_type=raw,
+-        canonical_type=None,
+-        status="unsupported",
+-        reason=f"Unsupported relationship type {cleaned!r}; active domain types: {RELATIONSHIP_TYPES}.",
+-    )
+-
+ # Documented ontology coverage gaps (for transparency; do not expand Neo4j schema here)
+ KNOWN_ONTOLOGY_COVERAGE_GAPS: Final[tuple[str, ...]] = (
+     "Organization / Agency (deferred operational activation; do not coerce into Policy/Infrastructure/Zone)",
+     "NaturalFeature / HydrologicFeature (deferred operational activation; do not coerce into Infrastructure)",
+     "WeatherEvent / HydrologicEpisode (deferred operational activation; do not conflate dated episodes with general Risk)",
+-    "Causal / Contributing relationships (e.g., CAUSES, CONTRIBUTES_TO, INCREASES_RISK_OF — deferred beyond R2.2)",
+-    "Estimated / Proposed Budget link distinct from approved FUNDS commitment (unified ALLOCATES -> FUNDS in R2.2)",
++    "Causal / Contributing relationships (e.g., CAUSES, CONTRIBUTES_TO, INCREASES_RISK_OF — R2.2)",
++    "Estimated / Proposed Budget link distinct from approved FUNDS / ALLOCATES commitment (R2.2)",
+ )
+ 
+ 
+@@ -885,11 +592,11 @@ _PROPOSED_OR_HYPOTHETICAL_CUE_RE = re.compile(
+ )
+ 
+ _NAMED_WATERCOURSE_MENTION_RE = re.compile(
+-    r"(?i:\b(?:canal|channel|thodu))\s+(?:[A-Z][A-Za-z0-9-]*|[A-Za-z0-9]*\d[A-Za-z0-9-]*)\b"
+-    r"|\b(?!(?:[Tt]he|[Aa]n?|[Tt]his|[Tt]hat|[Tt]hese|[Tt]hose|[Oo]ther|[Aa]nother|[Ee]ach|[Ee]very|"
+-    r"[Ss]ome|[Aa]ny|[Nn]o|[Nn]ot|[Nn]atural|[Cc]onstructed|[Ee]ngineered|[Ll]ined|[Uu]nlined|"
+-    r"[Ee]xcavated|[Ss]tormwater|[Dd]rainage|[Nn]avigation|[Ii]rrigation|[Cc]oncrete|[Mm]odified|[Hh]ybrid)\b)"
+-    r"[A-Za-z0-9][A-Za-z0-9-]*\s+(?i:canal|channel|thodu|river|stream|creek|lake|wetland|backwater|estuary)\b"
++    r"\b(?:canal|channel|thodu)\s+[a-z0-9][a-z0-9-]*\b"
++    r"|\b(?!(?:the|a|an|this|that|these|those|other|another|each|every|some|any|no|not|"
++    r"natural|constructed|engineered|lined|unlined|excavated|stormwater|drainage|navigation|"
++    r"irrigation|concrete|modified|hybrid)\b)[a-z0-9][a-z0-9-]*\s+(?:canal|channel|thodu|river|stream|creek|lake|wetland|backwater|estuary)\b",
++    re.IGNORECASE,
+ )
+ 
+ _ANAPHORIC_WATERCOURSE_START_RE = re.compile(
+@@ -1193,58 +900,6 @@ class WatercourseClassification:
+     reason: str
+ 
+ 
+-_SPATIAL_PROXIMITY_PREP_BEFORE_CUE_RE = re.compile(
+-    r"\b(?:beside|near|next\s+to|adjacent\s+to|alongside|opposite|behind|beyond|"
+-    r"close\s+to|past|across\s+from|toward|towards|under|underneath|beneath)\s+"
+-    r"(?:(?:the|an?|this|that|other|another|nearby|existing|local)\s+)*$",
+-    re.IGNORECASE,
+-)
+-
+-_ADJACENT_STRUCTURAL_OBJECT_CUE_RE = re.compile(
+-    r"^(?:retaining\s+wall|bund|sluice|culvert|outfall|embankment\w*|pumping)$",
+-    re.IGNORECASE,
+-)
+-
+-_COORDINATED_CLAUSE_SPLIT_RE = re.compile(
+-    r"\s*(?:;|,\s*(?:while|whereas|but|although|however|and)\b|\b(?:while|whereas|but|although|however)\b|,)\s*"
+-    r"|\s+\band\s+(?=[^,.;]*\b(?:is|are|was|were|has|have|had|runs|flows|requires|will|would|may|can|could|should|crosses|connects|drains)\b)",
+-    re.IGNORECASE,
+-)
+-
+-
+-def _isolate_target_span_around_other_watercourses(
+-    clause: str,
+-    target_re: re.Pattern[str],
+-    target_norm: str,
+-) -> str:
+-    """
+-    When a single clause mentions both ``target_name`` and another named watercourse
+-    (e.g., 'Canal A runs beside Canal B which was excavated and lined'), retain only
+-    the syntactic span governed by ``target_name`` so sibling-asset modifiers do not bleed.
+-    """
+-    t_match = target_re.search(clause)
+-    if t_match is None:
+-        return clause
+-
+-    other_matches = [
+-        m
+-        for m in _NAMED_WATERCOURSE_MENTION_RE.finditer(clause)
+-        if re.sub(r"\s+", " ", m.group(0).strip().lower()) != target_norm
+-    ]
+-    if not other_matches:
+-        return clause
+-
+-    start_cut = 0
+-    end_cut = len(clause)
+-    for m in other_matches:
+-        if m.start() >= t_match.end():
+-            end_cut = min(end_cut, m.start())
+-        elif m.end() <= t_match.start():
+-            # Keep text from after sibling relative/verb clause, starting at target mention
+-            start_cut = max(start_cut, t_match.start())
+-    return clause[start_cut:end_cut].strip()
+-
+-
+ def _extract_target_watercourse_clauses(target_name: str, source_text: str | None) -> list[str]:
+     """
+     Extract only clauses/sentences associated with ``target_name`` (plus bounded
+@@ -1266,22 +921,18 @@ def _extract_target_watercourse_clauses(target_name: str, source_text: str | Non
+             if re.sub(r"\s+", " ", m.group(0).strip().lower()) != target_norm
+         ]
+         if mentions_target:
+-            # Split into clauses across contrast/coordination boundaries and isolate around sibling watercourses
++            # Split into clauses if other named assets or semicolons/contrast connectives appear
+             clauses = [
+                 c.strip()
+-                for c in _COORDINATED_CLAUSE_SPLIT_RE.split(sent)
+-                if c and c.strip()
++                for c in re.split(r"\s*(?:;|,\s*(?:while|whereas|but|although|however|and)\b|\b(?:while|whereas|but|although|however)\b|,)\s*", sent)
++                if c.strip()
+             ]
+             if len(clauses) > 1:
+                 for cl in clauses:
+                     if target_re.search(cl):
+-                        isolated = _isolate_target_span_around_other_watercourses(cl, target_re, target_norm)
+-                        if isolated:
+-                            selected.append(isolated)
++                        selected.append(cl)
+             else:
+-                isolated = _isolate_target_span_around_other_watercourses(sent, target_re, target_norm)
+-                if isolated:
+-                    selected.append(isolated)
++                selected.append(sent)
+             prev_sole_target = not bool(other_named)
+         elif prev_sole_target and not other_named and _ANAPHORIC_WATERCOURSE_START_RE.search(sent):
+             selected.append(sent)
+@@ -1296,9 +947,6 @@ def _has_affirmative_observed_cue(clauses: Sequence[str], cue_pattern: re.Patter
+     """
+     Inspect extracted clauses for affirmative existing cues vs negated/proposed/conditional cues.
+ 
+-    Ignores adjacent structural objects introduced solely by spatial proximity prepositions
+-    (e.g., ``Canal A runs beside a culvert``).
+-
+     Returns ``(has_affirmative_observed, has_negated_or_proposed_cue)``.
+     """
+     has_affirmative = False
+@@ -1307,8 +955,6 @@ def _has_affirmative_observed_cue(clauses: Sequence[str], cue_pattern: re.Patter
+         is_proposed = bool(_PROPOSED_OR_HYPOTHETICAL_CUE_RE.search(clause))
+         for m in cue_pattern.finditer(clause):
+             local_prefix = clause[: m.start()].split(",")[-1]
+-            if _ADJACENT_STRUCTURAL_OBJECT_CUE_RE.fullmatch(m.group(0).strip()) and _SPATIAL_PROXIMITY_PREP_BEFORE_CUE_RE.search(local_prefix):
+-                continue
+             window = local_prefix[-60:]
+             if _NEGATION_PREFIX_RE.search(window) or is_proposed:
+                 has_negated_or_proposed = True
+@@ -1689,65 +1335,44 @@ def check_relationship_ontology_compatibility(
+     commitment semantics against the authoritative Project Oracle ontology.
+     """
+     violations: list[str] = []
+-    cleaned_source = (source_name or "").strip()
+-    cleaned_target = (target_name or "").strip()
+-    cleaned_rel = (relationship_type or "").strip()
+-
+-    if not cleaned_source:
+-        violations.append("EMPTY_SOURCE_ENDPOINT: Source entity name is empty.")
+-    if not cleaned_target:
+-        violations.append("EMPTY_TARGET_ENDPOINT: Target entity name is empty.")
+ 
+-    rel_res = resolve_relationship_type(cleaned_rel)
+-    if rel_res.status == "legacy_alias":
+-        violations.append(
+-            f"LEGACY_RELATIONSHIP_TYPE: {cleaned_rel!r} is retired for new writes; "
+-            f"use canonical {rel_res.canonical_type!r}."
+-        )
+-        return violations
+-    if rel_res.status == "canonical_provenance":
+-        violations.append(
+-            f"PROVENANCE_RELATIONSHIP_NOT_DOMAIN: {cleaned_rel!r} is a provenance link, "
+-            f"not a domain relationship in {RELATIONSHIP_TYPES}."
+-        )
+-        return violations
+-    if rel_res.status != "canonical_domain":
++    if relationship_type not in RELATIONSHIP_TYPES:
+         violations.append(
+-            f"UNSUPPORTED_RELATIONSHIP_TYPE: {cleaned_rel!r} not in {RELATIONSHIP_TYPES}. ({rel_res.reason})"
++            f"UNSUPPORTED_RELATIONSHIP_TYPE: {relationship_type!r} not in {RELATIONSHIP_TYPES}."
+         )
+         return violations
+ 
+     if source_type is None:
+-        violations.append(f"MISSING_SOURCE_ENDPOINT: Source entity {cleaned_source!r} not found.")
++        violations.append(f"MISSING_SOURCE_ENDPOINT: Source entity {source_name!r} not found.")
+     if target_type is None:
+-        violations.append(f"MISSING_TARGET_ENDPOINT: Target entity {cleaned_target!r} not found.")
+-    if source_type is None or target_type is None or not cleaned_source or not cleaned_target:
++        violations.append(f"MISSING_TARGET_ENDPOINT: Target entity {target_name!r} not found.")
++    if source_type is None or target_type is None:
+         return violations
+ 
+-    norm_src = re.sub(r"\s+", " ", cleaned_source.lower())
+-    norm_tgt = re.sub(r"\s+", " ", cleaned_target.lower())
++    norm_src = re.sub(r"\s+", " ", source_name.strip().lower())
++    norm_tgt = re.sub(r"\s+", " ", target_name.strip().lower())
+     if norm_src == norm_tgt:
+         violations.append(
+-            f"UNSUPPORTED_SELF_RELATION: Self-relationship ({cleaned_source!r} -[{cleaned_rel}]-> {cleaned_target!r}) is not permitted."
++            f"UNSUPPORTED_SELF_RELATION: Self-relationship ({source_name!r} -[{relationship_type}]-> {target_name!r}) is not permitted."
+         )
+ 
+-    allowed_pairs = RELATIONSHIP_COMPATIBILITY_MATRIX[cleaned_rel]
++    allowed_pairs = RELATIONSHIP_COMPATIBILITY_MATRIX[relationship_type]
+     if (source_type, target_type) not in allowed_pairs:
+         allowed_str = ", ".join(f"({s}->{t})" for s, t in sorted(allowed_pairs))
+         # Detect reversed direction explicitly when swapping fixes compatibility
+         if (target_type, source_type) in allowed_pairs:
+             violations.append(
+-                f"REVERSED_RELATIONSHIP_DIRECTION: ({source_type} -[{cleaned_rel}]-> {target_type}) "
++                f"REVERSED_RELATIONSHIP_DIRECTION: ({source_type} -[{relationship_type}]-> {target_type}) "
+                 f"is reversed; allowed direction(s): {allowed_str}."
+             )
+         else:
+             violations.append(
+-                f"INCOMPATIBLE_RELATIONSHIP_TYPES: ({source_type} -[{cleaned_rel}]-> {target_type}) "
++                f"INCOMPATIBLE_RELATIONSHIP_TYPES: ({source_type} -[{relationship_type}]-> {target_type}) "
+                 f"is incompatible with ontology; allowed: {allowed_str}."
+             )
+ 
+     # Funding commitment guard: estimated/proposed budgets do not establish approved FUNDS edges
+-    if cleaned_rel == "FUNDS":
++    if relationship_type == "FUNDS":
+         quote_text = evidence_quote or ""
+         if _SPECULATIVE_FUNDING_PATTERN.search(quote_text) and not _COMMITTED_FUNDING_PATTERN.search(quote_text):
+             violations.append(
+diff --git a/src/extraction/prompts.py b/src/extraction/prompts.py
+index 20b0d45..b1ff80c 100644
+--- a/src/extraction/prompts.py
++++ b/src/extraction/prompts.py
+@@ -19,12 +19,7 @@ import hashlib
+ import json
+ from typing import Any, Final, Sequence
+ 
+-from src.extraction.ontology import (
+-    ENTITY_TYPES,
+-    RELATIONSHIP_COMPATIBILITY_MATRIX,
+-    RELATIONSHIP_CONTRACT_VERSION,
+-    RELATIONSHIP_TYPES,
+-)
++from src.extraction.ontology import ENTITY_TYPES, RELATIONSHIP_TYPES
+ 
+ PROMPT_VERSION = "oracle-flood-extraction-v3.1"
+ 
+@@ -44,30 +39,22 @@ _COMPACT_ENTITIES_LINE = "|".join(
+     else ("Budget(currency+amount)" if t == "Budget" else t)
+     for t in ENTITY_TYPES
+ )
+-
+-_RELATIONSHIP_RULE_NOTES: dict[str, tuple[str, str]] = {
+-    "FUNDS": (
+-        " ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source",
+-        "; approved only; NEVER estimated/proposed",
+-    ),
++_RELATIONSHIP_SIGNATURE_MAP: dict[str, str] = {
++    "HAS_RISK": "HAS_RISK(Zone->Risk)",
++    "AFFECTS": "AFFECTS(Risk->Infrastructure)",
++    "REQUIRES": "REQUIRES(Infrastructure|Policy->Mitigation)",
++    "FUNDS": "FUNDS(Budget->Mitigation|Project ONLY if explicitly approved/allocated/sanctioned, NEVER estimated/proposed or non-Budget source)",
++    "LOCATED_IN": "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone)",
++    "ADDRESSES": "ADDRESSES(Project|Mitigation->Risk)",
++    "REGULATES": "REGULATES(Policy->Infrastructure|Zone)",
++    "APPLIES_TO": "APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation)",
+ }
+-
+-
+-def _format_relationship_signature(rel_type: str, *, compact: bool = False) -> str:
+-    """Derive deterministic relationship directionality signatures from the ontology matrix."""
+-    pairs = RELATIONSHIP_COMPATIBILITY_MATRIX[rel_type]
+-    sources = "|".join(sorted({src for src, _ in pairs}))
+-    targets = "|".join(sorted({tgt for _, tgt in pairs}))
+-    normal_note, compact_note = _RELATIONSHIP_RULE_NOTES.get(rel_type, ("", ""))
+-    note = compact_note if compact else normal_note
+-    return f"{rel_type}({sources}->{targets}{note})"
+-
+-
+-_NORMAL_RELS_LINE = "; ".join(
+-    _format_relationship_signature(r, compact=False) for r in RELATIONSHIP_TYPES
+-)
+-_COMPACT_RELS_LINE = ", ".join(
+-    _format_relationship_signature(r, compact=True) for r in RELATIONSHIP_TYPES
++_NORMAL_RELS_LINE = "; ".join(_RELATIONSHIP_SIGNATURE_MAP[r] for r in RELATIONSHIP_TYPES)
++_COMPACT_RELS_LINE = (
++    "HAS_RISK(Zone->Risk), AFFECTS(Risk->Infrastructure), "
++    "REQUIRES(Infrastructure|Policy->Mitigation), FUNDS(approved Budget->Mitigation|Project; NEVER estimated/proposed), "
++    "LOCATED_IN(Project|Infrastructure|Mitigation|Zone->Zone), ADDRESSES(Project|Mitigation->Risk), "
++    "REGULATES(Policy->Infrastructure|Zone), APPLIES_TO(Policy->Project|Zone|Infrastructure|Mitigation)"
+ )
+ 
+ _FLOOD_SYSTEM_PROMPT_NORMAL = (
+@@ -101,11 +88,8 @@ PROMPT_CONTENT_SHA256: Final[str] = hashlib.sha256(
+     json.dumps(
+         {
+             "version": PROMPT_VERSION,
+-            "relationship_contract": RELATIONSHIP_CONTRACT_VERSION,
+-            "relationship_types": list(RELATIONSHIP_TYPES),
+             "normal": _FLOOD_SYSTEM_PROMPT_NORMAL,
+             "compact": _FLOOD_SYSTEM_PROMPT_COMPACT,
+-            "recovery_entities_and_claims_rels": _COMPACT_RELS_LINE,
+         },
+         sort_keys=True,
+         ensure_ascii=False,
+@@ -170,7 +154,7 @@ def build_targeted_recovery_messages(
+         system_msg = (
+             "The text below discusses urban flood preparedness, risks, or infrastructure. "
+             f"Extract ALL concrete ontology-valid entities (both named and general: {', '.join(ENTITY_TYPES)}), "
+-            f"any directly supported canonical relationships ({', '.join(RELATIONSHIP_TYPES)}; quote must mention both endpoints), "
++            "any directly supported relationships (quote must mention both endpoints), "
+             "and standalone factual claims (with exact numbers/qualifiers and verbatim evidence_quote) as compact single-line JSON.\n"
+             "Omit ONLY out-of-ontology/deferred items (agencies/organizations, natural lakes/rivers/wetlands, dated weather episodes/rain/runoff, countries); "
+             "do NOT skip valid built assets, flood risks, or flood-prone areas. Return empty lists only if none truly appear."
+diff --git a/src/ingestion/controlled.py b/src/ingestion/controlled.py
+index 11d2226..47eb7ad 100644
+--- a/src/ingestion/controlled.py
++++ b/src/ingestion/controlled.py
+@@ -545,18 +545,8 @@ class ControlledIngestionService:
+                 {
+                     "source_id": ev.claim_id,
+                     "target_id": ev.evidence_id,
+-                    "description": (
+-                        "Supports claim"
+-                        if ev.supports is True
+-                        else ("Contradicts claim" if ev.supports is False else "Uncertain relation to claim")
+-                    ),
++                    "description": "Supports claim",
+                     "source_chunk_id": ev.chunk_id,
+-                    "supports": ev.supports,
+-                    "polarity": (
+-                        "supports"
+-                        if ev.supports is True
+-                        else ("contradicts" if ev.supports is False else "uncertain")
+-                    ),
+                 }
+                 for ev in bundle["evidence"]
+             ],
+diff --git a/src/ingestion/orchestrator.py b/src/ingestion/orchestrator.py
+index 0b6f792..fd5f55d 100644
+--- a/src/ingestion/orchestrator.py
++++ b/src/ingestion/orchestrator.py
+@@ -382,18 +382,8 @@ class IngestionOrchestrator:
+             {
+                 "source_id": e.claim_id,
+                 "target_id": e.evidence_id,
+-                "description": (
+-                    "Supports claim"
+-                    if e.supports is True
+-                    else ("Contradicts claim" if e.supports is False else "Uncertain relation to claim")
+-                ),
++                "description": "Supports claim",
+                 "source_chunk_id": e.chunk_id,
+-                "supports": e.supports,
+-                "polarity": (
+-                    "supports"
+-                    if e.supports is True
+-                    else ("contradicts" if e.supports is False else "uncertain")
+-                ),
+             }
+             for e in evidence
+         ]
+diff --git a/src/knowledge_graph/repository.py b/src/knowledge_graph/repository.py
+index 70215a8..d7e6523 100644
+--- a/src/knowledge_graph/repository.py
++++ b/src/knowledge_graph/repository.py
+@@ -14,18 +14,11 @@ from neo4j import Transaction
+ from neo4j.exceptions import Neo4jError
+ 
+ from src.config.settings import Settings
+-from src.extraction.ontology import (
+-    ALL_NODE_LABELS,
+-    ALL_RELATIONSHIP_TYPES,
+-    LEGACY_RELATIONSHIP_TYPES,
+-    RELATIONSHIP_TYPES,
+-    resolve_relationship_type,
+-)
++from src.extraction.ontology import ALL_NODE_LABELS
+ from src.knowledge_graph.connection import (
+     Neo4jConnection,
+     create_neo4j_connection,
+ )
+-from src.models.knowledge_graph import SUPPORTED_BY_POLARITY_VALUES
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -307,9 +300,6 @@ LINK_CLAIM_EVIDENCE: Final[str] = """
+ MATCH (claim:Claim {id: $source_id})
+ MATCH (evidence:Evidence {id: $target_id})
+ MERGE (claim)-[relationship:SUPPORTED_BY]->(evidence)
+-SET
+-    relationship.supports = $supports,
+-    relationship.polarity = $polarity
+ RETURN type(relationship) AS relationship_type
+ """
+ 
+@@ -344,7 +334,7 @@ RETURN type(relationship) AS relationship_type
+ LINK_BUDGET_PROJECT: Final[str] = """
+ MATCH (budget:Budget {id: $source_id})
+ MATCH (project:Project {id: $target_id})
+-MERGE (budget)-[relationship:FUNDS]->(project)
++MERGE (budget)-[relationship:ALLOCATES]->(project)
+ RETURN type(relationship) AS relationship_type
+ """
+ 
+@@ -661,50 +651,6 @@ class KnowledgeGraphRepository:
+         """
+         return transaction.run(cypher, parameters).single()
+ 
+-    @staticmethod
+-    def _normalize_chunk_page(page: Any) -> Any:
+-        """Normalize legacy unknown-page sentinel ``-1`` to ``None`` before Neo4j persistence."""
+-        if not isinstance(page, bool) and page == -1:
+-            return None
+-        return page
+-
+-    @staticmethod
+-    def _normalize_supported_by_stance(
+-        *,
+-        supports: bool | None = True,
+-        polarity: str | None = None,
+-    ) -> tuple[bool | None, str]:
+-        """Validate and synchronize per-claim ``SUPPORTED_BY`` ``supports`` and ``polarity`` metadata."""
+-        if supports is not None and not isinstance(supports, bool):
+-            raise ValueError(f"SUPPORTED_BY supports flag must be bool or None, got {supports!r}.")
+-
+-        if polarity is not None:
+-            norm_polarity = str(polarity).strip().lower()
+-            if norm_polarity not in SUPPORTED_BY_POLARITY_VALUES:
+-                raise ValueError(
+-                    f"SUPPORTED_BY polarity {polarity!r} must be in {SUPPORTED_BY_POLARITY_VALUES}."
+-                )
+-            if supports is True and norm_polarity != "supports":
+-                raise ValueError(
+-                    f"Conflicting SUPPORTED_BY stance: supports=True incompatible with polarity={norm_polarity!r}."
+-                )
+-            if supports is False and norm_polarity != "contradicts":
+-                raise ValueError(
+-                    f"Conflicting SUPPORTED_BY stance: supports=False incompatible with polarity={norm_polarity!r}."
+-                )
+-            if supports is None:
+-                if norm_polarity == "supports":
+-                    supports = True
+-                elif norm_polarity == "contradicts":
+-                    supports = False
+-            return supports, norm_polarity
+-
+-        if supports is True:
+-            return True, "supports"
+-        if supports is False:
+-            return False, "contradicts"
+-        return None, "uncertain"
+-
+     def _merge_relationship(
+         self,
+         *,
+@@ -712,24 +658,14 @@ class KnowledgeGraphRepository:
+         cypher: str,
+         source_id: str,
+         target_id: str,
+-        extra_parameters: dict[str, Any] | None = None,
+     ) -> RelationshipWriteResult:
+         """Create or confirm one relationship between existing nodes."""
+         self._ensure_open()
+ 
+-        clean_source = self._validate_id(source_id)
+-        clean_target = self._validate_id(target_id)
+-        if clean_source == clean_target:
+-            raise ValueError(
+-                f"Cannot create self-loop {relationship_type} relationship on '{clean_source}'."
+-            )
+-
+-        parameters: dict[str, Any] = {
+-            "source_id": clean_source,
+-            "target_id": clean_target,
++        parameters = {
++            "source_id": self._validate_id(source_id),
++            "target_id": self._validate_id(target_id),
+         }
+-        if extra_parameters:
+-            parameters.update(extra_parameters)
+ 
+         try:
+             with self._connection.session() as session:
+@@ -836,7 +772,7 @@ class KnowledgeGraphRepository:
+         *,
+         node_id: str,
+         text: str,
+-        page: int | None,
++        page: int,
+         chunk_index: int,
+         source_path: str = "",
+         document_id: str = "",
+@@ -848,7 +784,7 @@ class KnowledgeGraphRepository:
+             parameters={
+                 "id": self._validate_id(node_id),
+                 "text": text,
+-                "page": self._normalize_chunk_page(page),
++                "page": page,
+                 "chunk_index": chunk_index,
+                 "source_path": source_path,
+                 "document_id": document_id,
+@@ -1296,23 +1232,13 @@ class KnowledgeGraphRepository:
+         *,
+         claim_id: str,
+         evidence_id: str,
+-        supports: bool | None = True,
+-        polarity: str | None = None,
+     ) -> RelationshipWriteResult:
+-        """Link a claim to supporting, contradicting, or uncertain evidence."""
+-        norm_supports, norm_polarity = self._normalize_supported_by_stance(
+-            supports=supports,
+-            polarity=polarity,
+-        )
++        """Link a claim to supporting or contradicting evidence."""
+         return self._merge_relationship(
+             relationship_type="SUPPORTED_BY",
+             cypher=LINK_CLAIM_EVIDENCE,
+             source_id=claim_id,
+             target_id=evidence_id,
+-            extra_parameters={
+-                "supports": norm_supports,
+-                "polarity": norm_polarity,
+-            },
+         )
+ 
+     def link_evidence_to_chunk(
+@@ -1377,9 +1303,9 @@ class KnowledgeGraphRepository:
+         budget_id: str,
+         project_id: str,
+     ) -> RelationshipWriteResult:
+-        """Link a budget allocation to a project via canonical FUNDS."""
++        """Link a budget allocation to a project."""
+         return self._merge_relationship(
+-            relationship_type="FUNDS",
++            relationship_type="ALLOCATES",
+             cypher=LINK_BUDGET_PROJECT,
+             source_id=budget_id,
+             target_id=project_id,
+@@ -1575,8 +1501,12 @@ class KnowledgeGraphRepository:
+         self._ensure_open()
+ 
+         if relationship_type is not None:
+-            # Whitelist canonical + legacy read relationship types to prevent injection.
+-            allowed_types = set(ALL_RELATIONSHIP_TYPES) | set(LEGACY_RELATIONSHIP_TYPES.keys())
++            # Whitelist relationship types to prevent injection.
++            allowed_types = {
++                "CONTAINS", "MENTIONS", "HAS_RISK", "AFFECTS", "REQUIRES",
++                "FUNDS", "REGULATES", "SUPPORTED_BY", "DERIVED_FROM",
++                "ABOUT", "LOCATED_IN", "ADDRESSES", "ALLOCATES", "APPLIES_TO",
++            }
+             if relationship_type not in allowed_types:
+                 raise ValueError(
+                     f"Relationship type '{relationship_type}' is not "
+@@ -1711,27 +1641,19 @@ class KnowledgeGraphRepository:
+         if not chunks:
+             return 0
+ 
+-        normalized_chunks = [
+-            {
+-                **dict(chunk),
+-                "page": self._normalize_chunk_page(chunk.get("page")),
+-            }
+-            for chunk in chunks
+-        ]
+-
+-        logger.info("Batch upserting %d chunks.", len(normalized_chunks))
++        logger.info("Batch upserting %d chunks.", len(chunks))
+ 
+         try:
+             with self._connection.session() as session:
+                 records = session.execute_write(
+                     self._execute_read,
+                     BATCH_MERGE_CHUNKS,
+-                    {"items": normalized_chunks},
++                    {"items": chunks},
+                 )
+         except Neo4jError as exc:
+             logger.error("Batch chunk upsert failed: %s", exc)
+             raise DatabaseWriteError(
+-                f"Batch chunk upsert failed for {len(normalized_chunks)} chunks."
++                f"Batch chunk upsert failed for {len(chunks)} chunks."
+             ) from exc
+ 
+         count = len(records)
+@@ -1965,79 +1887,38 @@ class KnowledgeGraphRepository:
+     def batch_link_relationships(
+         self,
+         relationship_type: str,
+-        links: list[dict[str, Any]],
++        links: list[dict[str, str]],
+     ) -> int:
+         """
+-        Batch create canonical relationships of a specific type.
++        Batch create relationships of a specific type.
+ 
+         Each item in ``links`` must contain keys:
+         ``source_id``, ``target_id``, ``description``, ``source_chunk_id``.
+-        Optional keys: ``financial_period`` (on ``FUNDS``), ``supports`` and ``polarity`` (on ``SUPPORTED_BY``).
+         """
+         self._ensure_open()
+         if not links:
+             return 0
+ 
+-        rel_res = resolve_relationship_type(relationship_type)
+-        if rel_res.status == "legacy_alias":
+-            raise ValueError(
+-                f"Relationship type '{relationship_type}' is retired for writes; "
+-                f"use canonical '{rel_res.canonical_type}'."
+-            )
+-        if relationship_type not in ALL_RELATIONSHIP_TYPES:
++        allowed_types = {
++            "CONTAINS", "MENTIONS", "HAS_RISK", "AFFECTS", "REQUIRES",
++            "FUNDS", "REGULATES", "SUPPORTED_BY", "DERIVED_FROM",
++            "ABOUT", "LOCATED_IN", "ADDRESSES", "ALLOCATES", "APPLIES_TO"
++        }
++        if relationship_type not in allowed_types:
+             raise ValueError(f"Relationship type '{relationship_type}' is not recognized.")
+ 
+-        # Validate endpoints and prevent duplicate round-trip links for identical (source, target, chunk, period, polarity)
+-        unique_links: list[dict[str, Any]] = []
+-        seen_link_keys: set[tuple[str, str, str, str, str]] = set()
++        # Prevent duplicate round-trip links for identical (source, target, chunk)
++        unique_links: list[dict[str, str]] = []
++        seen_link_keys: set[tuple[str, str, str]] = set()
+         for ln in links:
+-            src = self._validate_id(str(ln.get("source_id") or ""))
+-            tgt = self._validate_id(str(ln.get("target_id") or ""))
+-            if src == tgt:
+-                raise ValueError(
+-                    f"Self-loop {relationship_type} relationship on '{src}' is not permitted."
+-                )
+-            src_chunk_id = str(ln.get("source_chunk_id") or "").strip()
+-            if relationship_type in RELATIONSHIP_TYPES and not src_chunk_id:
+-                raise ValueError(
+-                    f"Domain relationship '{relationship_type}' requires non-empty source_chunk_id."
+-                )
+-
+-            item: dict[str, Any] = dict(ln)
+-            item["source_id"] = src
+-            item["target_id"] = tgt
+-            item["source_chunk_id"] = src_chunk_id
+-            raw_period = ln.get("financial_period")
+-            norm_period = str(raw_period).strip() if raw_period is not None and str(raw_period).strip() else None
+-            if norm_period is not None:
+-                item["financial_period"] = norm_period
+-            else:
+-                item["financial_period"] = None
+-
+-            norm_polarity_key = ""
+-            if relationship_type == "SUPPORTED_BY" and ("supports" in ln or "polarity" in ln):
+-                norm_supp, norm_pol = self._normalize_supported_by_stance(
+-                    supports=ln.get("supports"),
+-                    polarity=ln.get("polarity"),
+-                )
+-                item["supports"] = norm_supp
+-                item["polarity"] = norm_pol
+-                norm_polarity_key = norm_pol
+-            elif "supports" not in item:
+-                item["supports"] = None
+-            if "polarity" not in item:
+-                item["polarity"] = None
+-
+             lk = (
+-                src,
+-                tgt,
+-                src_chunk_id,
+-                norm_period or "",
+-                norm_polarity_key,
++                str(ln.get("source_id") or ""),
++                str(ln.get("target_id") or ""),
++                str(ln.get("source_chunk_id") or ""),
+             )
+             if lk not in seen_link_keys:
+                 seen_link_keys.add(lk)
+-                unique_links.append(item)
++                unique_links.append(ln)
+ 
+         cypher = f"""
+         UNWIND $items AS item
+@@ -2048,20 +1929,9 @@ class KnowledgeGraphRepository:
+             r.description = COALESCE(r.description, item.description),
+             r.source_chunk_id = COALESCE(r.source_chunk_id, item.source_chunk_id)
+         WITH r, item
+-        FOREACH (_ IN CASE WHEN item.source_chunk_id IS NOT NULL AND item.source_chunk_id <> '' AND NOT item.source_chunk_id IN COALESCE(r.source_chunk_ids, CASE WHEN r.source_chunk_id IS NOT NULL THEN [r.source_chunk_id] ELSE [] END) THEN [1] ELSE [] END |
++        FOREACH (_ IN CASE WHEN item.source_chunk_id IS NOT NULL AND NOT item.source_chunk_id IN COALESCE(r.source_chunk_ids, CASE WHEN r.source_chunk_id IS NOT NULL THEN [r.source_chunk_id] ELSE [] END) THEN [1] ELSE [] END |
+             SET r.source_chunk_ids = COALESCE(r.source_chunk_ids, CASE WHEN r.source_chunk_id IS NOT NULL THEN [r.source_chunk_id] ELSE [] END) + [item.source_chunk_id]
+         )
+-        FOREACH (_ IN CASE WHEN item.financial_period IS NOT NULL THEN [1] ELSE [] END |
+-            SET r.financial_period = COALESCE(r.financial_period, item.financial_period),
+-                r.financial_periods = CASE
+-                    WHEN item.financial_period IN COALESCE(r.financial_periods, []) THEN r.financial_periods
+-                    ELSE COALESCE(r.financial_periods, []) + [item.financial_period]
+-                END
+-        )
+-        FOREACH (_ IN CASE WHEN item.supports IS NOT NULL OR item.polarity IS NOT NULL THEN [1] ELSE [] END |
+-            SET r.supports = item.supports,
+-                r.polarity = COALESCE(item.polarity, CASE WHEN item.supports = true THEN 'supports' WHEN item.supports = false THEN 'contradicts' ELSE 'uncertain' END)
+-        )
+         RETURN type(r) AS relationship_type
+         """
+         try:
+diff --git a/src/models/knowledge_graph.py b/src/models/knowledge_graph.py
+index da9f6d6..636c819 100644
+--- a/src/models/knowledge_graph.py
++++ b/src/models/knowledge_graph.py
+@@ -37,37 +37,6 @@ CANONICAL_NODE_LABELS: Final[tuple[str, ...]] = (
+     CANONICAL_DOMAIN_ENTITY_TYPES + CANONICAL_PROVENANCE_NODE_TYPES
+ )
+ 
+-# Authoritative R2.2 canonical relationship contract.
+-CANONICAL_DOMAIN_RELATIONSHIP_TYPES: Final[tuple[str, ...]] = (
+-    "HAS_RISK",
+-    "AFFECTS",
+-    "REQUIRES",
+-    "FUNDS",
+-    "LOCATED_IN",
+-    "ADDRESSES",
+-    "REGULATES",
+-    "APPLIES_TO",
+-)
+-
+-CANONICAL_PROVENANCE_RELATIONSHIP_TYPES: Final[tuple[str, ...]] = (
+-    "CONTAINS",
+-    "MENTIONS",
+-    "ABOUT",
+-    "SUPPORTED_BY",
+-    "DERIVED_FROM",
+-)
+-
+-CANONICAL_RELATIONSHIP_TYPES: Final[tuple[str, ...]] = (
+-    CANONICAL_DOMAIN_RELATIONSHIP_TYPES + CANONICAL_PROVENANCE_RELATIONSHIP_TYPES
+-)
+-
+-SUPPORTED_BY_POLARITY_VALUES: Final[tuple[str, ...]] = (
+-    "supports",
+-    "contradicts",
+-    "uncertain",
+-    "missing",
+-)
+-
+ _ALLOWED_LABEL_CHARS_RE = re.compile(r"^[A-Za-z][A-Za-z_\s-]{0,63}$")
+ 
+ 
+@@ -120,7 +89,7 @@ class ExtractedRelationship:
+     Attributes:
+         source_entity_id: ID of the source entity.
+         target_entity_id: ID of the target entity.
+-        relationship_type: Canonical domain relationship type (e.g. ``HAS_RISK``, ``FUNDS``).
++        relationship_type: Neo4j relationship type (e.g. ``HAS_RISK``).
+         description: Optional description of the relationship.
+         source_chunk_id: ID of the chunk the relationship was extracted from.
+     """
+@@ -131,29 +100,6 @@ class ExtractedRelationship:
+     description: str
+     source_chunk_id: str
+ 
+-    def __post_init__(self) -> None:
+-        src = (self.source_entity_id or "").strip()
+-        tgt = (self.target_entity_id or "").strip()
+-        rel = (self.relationship_type or "").strip()
+-        chk = (self.source_chunk_id or "").strip()
+-        if not src:
+-            raise ValueError("ExtractedRelationship.source_entity_id must be a non-empty string.")
+-        if not tgt:
+-            raise ValueError("ExtractedRelationship.target_entity_id must be a non-empty string.")
+-        if src == tgt:
+-            raise ValueError("ExtractedRelationship cannot form a self-loop on the same entity_id.")
+-        if rel not in CANONICAL_DOMAIN_RELATIONSHIP_TYPES:
+-            raise ValueError(
+-                f"ExtractedRelationship.relationship_type {self.relationship_type!r} must be in "
+-                f"{CANONICAL_DOMAIN_RELATIONSHIP_TYPES}."
+-            )
+-        if not chk:
+-            raise ValueError("ExtractedRelationship.source_chunk_id must be a non-empty string.")
+-        object.__setattr__(self, "source_entity_id", src)
+-        object.__setattr__(self, "target_entity_id", tgt)
+-        object.__setattr__(self, "relationship_type", rel)
+-        object.__setattr__(self, "source_chunk_id", chk)
+-
+ 
+ @dataclass(frozen=True, slots=True)
+ class Claim:
+@@ -195,8 +141,4 @@ class Evidence:
+     claim_id: str
+     chunk_id: str
+     text: str
+-    supports: bool | None = True
+-
+-    def __post_init__(self) -> None:
+-        if self.supports is not None and not isinstance(self.supports, bool):
+-            raise ValueError(f"Evidence.supports must be bool or None, got {self.supports!r}.")
++    supports: bool
+diff --git a/src/retrieval/applicability.py b/src/retrieval/applicability.py
+index c0e1b3d..84c32af 100644
+--- a/src/retrieval/applicability.py
++++ b/src/retrieval/applicability.py
+@@ -991,28 +991,9 @@ def assess_evidence_coverage(
+             "All Evidence records associated with retained claims were quarantined due to identity conflicts."
+         )
+ 
+-    # Check structured contradiction across node-level AND claim-specific SUPPORTED_BY polarities
++    # Check structured contradiction OR conflicting financial amounts
+     potential_conflict = False
+-    supports_flags: set[bool] = {
+-        ev.get("supports") for ev in clean_evidence if ev.get("supports") in (True, False)
+-    }
+-    for ev in clean_evidence:
+-        cp = ev.get("claim_polarities")
+-        if isinstance(cp, Mapping):
+-            for pol in cp.values():
+-                pol_s = str(pol).strip().lower()
+-                if pol_s == "supports":
+-                    supports_flags.add(True)
+-                elif pol_s == "contradicts":
+-                    supports_flags.add(False)
+-    for cl in claims:
+-        for lnk in (cl.get("evidence_links") or ()):
+-            if isinstance(lnk, Mapping):
+-                pol_s = str(lnk.get("polarity") or "").strip().lower()
+-                if lnk.get("supports") is True or pol_s == "supports":
+-                    supports_flags.add(True)
+-                elif lnk.get("supports") is False or pol_s == "contradicts":
+-                    supports_flags.add(False)
++    supports_flags = {ev.get("supports") for ev in clean_evidence if ev.get("supports") in (True, False)}
+     if True in supports_flags and False in supports_flags:
+         potential_conflict = True
+         reasons.append("conflicting_evidence_polarity")
+diff --git a/src/retrieval/context_builder.py b/src/retrieval/context_builder.py
+index 29db944..23511e8 100644
+--- a/src/retrieval/context_builder.py
++++ b/src/retrieval/context_builder.py
+@@ -13,7 +13,6 @@ import logging
+ from typing import Any
+ 
+ from src.knowledge_graph.connection import Neo4jConnection
+-from src.models.knowledge_graph import SUPPORTED_BY_POLARITY_VALUES
+ from src.models.retrieval import QueryAnalysis, RetrievedChunk
+ 
+ from ._thread_state import ThreadLocalField
+@@ -30,24 +29,8 @@ def _resolve_quote_span(chunk_text: str, quote: str) -> list[int] | None:
+     return None
+ 
+ 
+-def _normalize_stance(supports: Any, polarity: Any = None) -> tuple[bool | None, str] | None:
+-    """Normalize explicit edge/record stance metadata without guessing missing multi-claim polarities."""
+-    if polarity is not None:
+-        pol = str(polarity).strip().lower()
+-        if pol in SUPPORTED_BY_POLARITY_VALUES:
+-            if pol == "supports":
+-                return (False, "uncertain") if supports is False else (True, "supports")
+-            if pol == "contradicts":
+-                return (None, "uncertain") if supports is True else (False, "contradicts")
+-            if pol in ("uncertain", "missing"):
+-                return (None, pol) if supports not in (True, False) else (None, "uncertain")
+-    if isinstance(supports, bool):
+-        return (True, "supports") if supports else (False, "contradicts")
+-    return None
+-
+-
+ def _evidence_content_signature(ev: Mapping[str, Any]) -> tuple[Any, ...]:
+-    """Build a canonical content/provenance signature (excluding claim associations & link polarity)."""
++    """Build a canonical content/provenance signature (excluding claim associations)."""
+     orig_pages = ev.get("original_pdf_pages")
+     orig_pages_key = (
+         tuple(orig_pages)
+@@ -57,6 +40,7 @@ def _evidence_content_signature(ev: Mapping[str, Any]) -> tuple[Any, ...]:
+     return (
+         str(ev.get("chunk_id") or ""),
+         str(ev.get("text") or ""),
++        ev.get("supports"),
+         str(ev.get("document_id") or ""),
+         ev.get("page_number"),
+         str(ev.get("source_path") or ""),
+@@ -168,18 +152,13 @@ class ContextBuilder:
+ 
+         OPTIONAL MATCH (c)-[:MENTIONS]->(entity)
+         OPTIONAL MATCH (doc:Document)-[:CONTAINS]->(c)
+-        OPTIONAL MATCH (c)<-[:DERIVED_FROM]-(evidence:Evidence)<-[sb:SUPPORTED_BY]-(claim:Claim)
++        OPTIONAL MATCH (c)<-[:DERIVED_FROM]-(evidence:Evidence)<-[:SUPPORTED_BY]-(claim:Claim)
+ 
+         WITH collect(DISTINCT entity) AS entities,
+              collect(DISTINCT claim) AS claims,
+              collect(DISTINCT evidence) AS evidences,
+              collect(DISTINCT CASE WHEN claim IS NOT NULL AND evidence IS NOT NULL
+-                              THEN {
+-                                  claim_id: claim.id,
+-                                  evidence_id: evidence.id,
+-                                  supports: sb.supports,
+-                                  polarity: sb.polarity
+-                              } END) AS raw_ce_links,
++                              THEN {claim_id: claim.id, evidence_id: evidence.id} END) AS raw_ce_links,
+              collect(DISTINCT doc) AS sources
+ 
+         OPTIONAL MATCH (e1)-[r]->(e2)
+@@ -253,9 +232,6 @@ class ContextBuilder:
+         conflicting_evidence_ids: set[str] = set()
+         deduplicated_evidence_count = 0
+         malformed_evidence_count = 0
+-        raw_record_stances: dict[tuple[str, str], list[tuple[bool | None, str]]] = {}
+-        node_fallback_stances: dict[str, list[tuple[bool | None, str]]] = {}
+-        raw_edge_stances: dict[tuple[str, str], list[tuple[bool | None, str]]] = {}
+ 
+         for ev in raw_evidence:
+             ev_id = str(ev.get("id") or "").strip()
+@@ -269,14 +245,6 @@ class ContextBuilder:
+ 
+             sig = _evidence_content_signature(ev)
+             claim_refs = _extract_claim_refs(ev)
+-            rec_stance = _normalize_stance(ev.get("supports"), ev.get("polarity"))
+-            if rec_stance is not None:
+-                node_fallback_stances.setdefault(ev_id, []).append(rec_stance)
+-                if len(claim_refs) == 1:
+-                    raw_record_stances.setdefault((claim_refs[0], ev_id), []).append(rec_stance)
+-                elif len(claim_refs) > 1:
+-                    # Legacy evidence node shared claim_ids list with one scalar boolean; cannot prove uniform polarity
+-                    raw_record_stances.setdefault((claim_refs[0], ev_id), []).append((None, "uncertain"))
+ 
+             if ev_id not in canonical_evidence:
+                 ev_copy = dict(ev)
+@@ -294,7 +262,6 @@ class ContextBuilder:
+                 canonical_evidence.pop(ev_id, None)
+                 ev_signatures.pop(ev_id, None)
+                 ev_to_claim_ids.pop(ev_id, None)
+-                node_fallback_stances.pop(ev_id, None)
+                 msg = (
+                     f"Evidence identity conflict detected for id {ev_id!r}: "
+                     "conflicting quotation or source metadata across records; excluded pending review."
+@@ -307,60 +274,13 @@ class ContextBuilder:
+                 f"Ignored {malformed_evidence_count} malformed Evidence record(s) missing an evidence identifier."
+             )
+ 
+-        # Incorporate explicit SUPPORTED_BY links from Cypher projection (supports shared M:N evidence & per-claim polarity)
++        # Incorporate explicit SUPPORTED_BY links from Cypher projection (supports shared M:N evidence)
+         for lnk in raw_ce_links:
+             cid_ref = str(lnk.get("claim_id") or "").strip()
+             eid_ref = str(lnk.get("evidence_id") or "").strip()
+             if cid_ref and eid_ref and eid_ref in canonical_evidence:
+                 if cid_ref not in ev_to_claim_ids[eid_ref]:
+                     ev_to_claim_ids[eid_ref].append(cid_ref)
+-                edge_stance = _normalize_stance(lnk.get("supports"), lnk.get("polarity"))
+-                if edge_stance is not None:
+-                    raw_edge_stances.setdefault((cid_ref, eid_ref), []).append(edge_stance)
+-
+-        # Resolve per-(claim_id, evidence_id) stances cleanly without cross-claim leakage
+-        resolved_link_stances: dict[tuple[str, str], tuple[bool | None, str]] = {}
+-        shared_ambiguous_polarity_ids: set[str] = set()
+-        for ev_id, cid_refs in ev_to_claim_ids.items():
+-            unique_cids = list(dict.fromkeys(cid_refs))
+-            multi_claim = len(unique_cids) > 1
+-            for cid_ref in unique_cids:
+-                edge_list = raw_edge_stances.get((cid_ref, ev_id), [])
+-                rec_list = raw_record_stances.get((cid_ref, ev_id), [])
+-                if edge_list:
+-                    uniq_edges = set(edge_list)
+-                    if len(uniq_edges) == 1:
+-                        resolved_link_stances[(cid_ref, ev_id)] = edge_list[0]
+-                    else:
+-                        resolved_link_stances[(cid_ref, ev_id)] = (None, "uncertain")
+-                        shared_ambiguous_polarity_ids.add(ev_id)
+-                        warnings.append(
+-                            f"Conflicting SUPPORTED_BY edge polarities for claim {cid_ref!r} and evidence {ev_id!r}; marked 'uncertain'."
+-                        )
+-                elif rec_list and (not multi_claim or all((c, ev_id) in raw_record_stances for c in unique_cids)):
+-                    uniq_recs = set(rec_list)
+-                    if len(uniq_recs) == 1:
+-                        resolved_link_stances[(cid_ref, ev_id)] = rec_list[0]
+-                    else:
+-                        resolved_link_stances[(cid_ref, ev_id)] = (None, "uncertain")
+-                        shared_ambiguous_polarity_ids.add(ev_id)
+-                        warnings.append(
+-                            f"Conflicting stance flags for claim {cid_ref!r} and evidence {ev_id!r}; marked 'uncertain'."
+-                        )
+-                elif not multi_claim:
+-                    fallback_list = node_fallback_stances.get(ev_id, [])
+-                    resolved_link_stances[(cid_ref, ev_id)] = (
+-                        fallback_list[0] if len(set(fallback_list)) == 1 else (None, "uncertain")
+-                    )
+-                else:
+-                    # Un-disambiguated shared multi-claim node without per-claim SUPPORTED_BY polarity -> conservative uncertain
+-                    resolved_link_stances[(cid_ref, ev_id)] = (None, "uncertain")
+-                    shared_ambiguous_polarity_ids.add(ev_id)
+-            if ev_id in shared_ambiguous_polarity_ids:
+-                warnings.append(
+-                    f"Shared multi-claim Evidence {ev_id!r} lacks disambiguated per-claim SUPPORTED_BY polarity; "
+-                    "preserved node provenance and marked un-disambiguated link stance as 'uncertain'."
+-                )
+ 
+         # Enrich clean canonical evidence without fabricating missing metadata or overwriting original_* fields
+         for ev_id, ev_dict in canonical_evidence.items():
+@@ -521,18 +441,6 @@ class ContextBuilder:
+             cl_dict["evidence_ids"] = list(admitted_eids)
+             cl_dict["evidence_count"] = len(admitted_eids)
+             cl_dict["omitted_evidence_count"] = omitted_for_claim
+-            cl_dict["evidence_links"] = [
+-                {
+-                    "evidence_id": eid,
+-                    "supports": resolved_link_stances.get((cl_id, eid), (None, "missing"))[0],
+-                    "polarity": resolved_link_stances.get((cl_id, eid), (None, "missing"))[1],
+-                }
+-                for eid in admitted_eids
+-            ]
+-            cl_dict["evidence_polarities"] = {
+-                eid: resolved_link_stances.get((cl_id, eid), (None, "missing"))[1]
+-                for eid in admitted_eids
+-            }
+             claims.append(cl_dict)
+ 
+         evidence: list[dict[str, Any]] = []
+@@ -542,27 +450,6 @@ class ContextBuilder:
+             ev_out["claim_ids"] = retained_cids
+             if not ev_out.get("claim_id") and retained_cids:
+                 ev_out["claim_id"] = retained_cids[0]
+-            claim_links = [
+-                {
+-                    "claim_id": cid,
+-                    "supports": resolved_link_stances.get((cid, eid), (None, "missing"))[0],
+-                    "polarity": resolved_link_stances.get((cid, eid), (None, "missing"))[1],
+-                }
+-                for cid in retained_cids
+-            ]
+-            ev_out["claim_links"] = claim_links
+-            ev_out["claim_polarities"] = {lnk["claim_id"]: lnk["polarity"] for lnk in claim_links}
+-            stance_pairs = {(lnk["supports"], lnk["polarity"]) for lnk in claim_links}
+-            if len(stance_pairs) == 1:
+-                only_supp, only_pol = next(iter(stance_pairs))
+-                ev_out["supports"] = only_supp
+-                ev_out["polarity"] = only_pol
+-            elif stance_pairs:
+-                ev_out["supports"] = None
+-                ev_out["polarity"] = "uncertain"
+-            else:
+-                ev_out["supports"] = None
+-                ev_out["polarity"] = "missing"
+             evidence.append(ev_out)
+ 
+         final_omitted = sorted(
+@@ -582,7 +469,6 @@ class ContextBuilder:
+             "omitted_evidence_count": len(final_omitted),
+             "omitted_evidence_ids": final_omitted,
+             "conflicting_evidence_ids": sorted(conflicting_evidence_ids),
+-            "shared_evidence_ambiguous_polarity_ids": sorted(shared_ambiguous_polarity_ids),
+             "malformed_evidence_count": malformed_evidence_count,
+             "claims_omitted_count": claims_omitted_count,
+             "evidence_truncated": bool(final_omitted or claims_omitted_count > 0),
+diff --git a/tests/test_r2_2_relationship_contract.py b/a/tests/test_r2_2_relationship_contract.py
+deleted file mode 100644
+index 3cca56d..0000000
+--- a/tests/test_r2_2_relationship_contract.py
++++ /dev/null
+@@ -1,912 +0,0 @@
+-"""
+-Targeted Regression Suite for R2.2: Relationship Contract Synchronization,
+-Directionality, Persistence Integrity, Claim-Specific Evidence Semantics,
+-and Bounded R2.1 Integration Prerequisites (P1-P4, REL22-T01..REL22-T44).
+-"""
+-
+-from __future__ import annotations
+-
+-from contextlib import contextmanager
+-import hashlib
+-from pathlib import Path
+-import re
+-from typing import Any, get_args
+-
+-import pytest
+-
+-from src.extraction.cache import (
+-    EXTRACTION_ONTOLOGY_VERSION,
+-    EXTRACTION_PIPELINE_VERSION,
+-    EXTRACTION_PROMPT_VERSION,
+-    EXTRACTION_RELATIONSHIP_CONTRACT_VERSION,
+-    ExtractionCacheIdentity,
+-    PersistentExtractionCache,
+-)
+-from src.extraction.ontology import (
+-    ALL_RELATIONSHIP_TYPES,
+-    DEFERRED_ENTITY_RELATIONSHIP_SPECS,
+-    ENTITY_TYPES,
+-    LEGACY_RELATIONSHIP_TYPES,
+-    PROVENANCE_RELATIONSHIP_TYPES,
+-    RELATIONSHIP_COMPATIBILITY_MATRIX,
+-    RELATIONSHIP_CONTRACT_VERSION,
+-    RELATIONSHIP_DEFINITIONS,
+-    RELATIONSHIP_TYPES,
+-    VOCABULARY_CONTRACT_VERSION,
+-    assess_watercourse_classification,
+-    check_relationship_ontology_compatibility,
+-    resolve_relationship_type,
+-)
+-from src.extraction.pipeline import ExtractionPipeline
+-from src.extraction.prompts import (
+-    PROMPT_CONTENT_SHA256,
+-    PROMPT_FINGERPRINT,
+-    PROMPT_VERSION,
+-    build_flood_extraction_messages,
+-    build_targeted_recovery_messages,
+-    inspect_prompt_construction,
+-)
+-from src.extraction.schemas import (
+-    DocumentExtractionSchema,
+-    ExtractedClaimSchema,
+-    ExtractedEntitySchema,
+-    ExtractedRelationshipSchema,
+-)
+-from src.extraction.fixture_provider import FixtureReplayEntry, FixtureReplayLLMProvider
+-from src.ingestion.controlled import ControlledIngestionService
+-from src.ingestion.orchestrator import IngestionOrchestrator
+-from src.knowledge_graph.repository import KnowledgeGraphRepository
+-from src.models.document import CleanedDocument, DocumentChunk, EmbeddedChunk
+-from src.models.knowledge_graph import (
+-    CANONICAL_DOMAIN_RELATIONSHIP_TYPES,
+-    CANONICAL_PROVENANCE_RELATIONSHIP_TYPES,
+-    CANONICAL_RELATIONSHIP_TYPES,
+-    SUPPORTED_BY_POLARITY_VALUES,
+-    Claim,
+-    Entity,
+-    Evidence,
+-    ExtractedRelationship,
+-)
+-from src.models.retrieval import QueryAnalysis, RetrievedChunk
+-from src.retrieval.applicability import assess_evidence_coverage
+-from src.retrieval.context_builder import ContextBuilder
+-from src.retrieval.fusion import ResultFusionEngine
+-
+-
+-class _RecordingNeo4jConn:
+-    """In-memory Neo4jConnection test double recording parameterized Cypher writes/reads."""
+-
+-    def __init__(self, *, read_rows: list[dict[str, Any]] | None = None) -> None:
+-        self.write_calls: list[dict[str, Any]] = []
+-        self.read_calls: list[dict[str, Any]] = []
+-        self._read_rows = read_rows or []
+-
+-    @contextmanager
+-    def session(self):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, params: dict[str, Any] | None = None, **kwargs: Any):
+-                payload = dict(params or kwargs)
+-                conn.write_calls.append({"cypher": cypher, "params": payload})
+-
+-                m = re.search(r"MERGE\s+\([^)]+\)-\[(?:relationship|r):([A-Z_]+)\]->", cypher)
+-                rel_name = m.group(1) if m else "FUNDS"
+-
+-                class _Res:
+-                    def single(self):
+-                        return {"relationship_type": rel_name, "node_id": payload.get("id", "CHK-1")}
+-
+-                    def __iter__(self):
+-                        items = payload.get("items")
+-                        if isinstance(items, list):
+-                            return iter([{"relationship_type": rel_name, "node_id": i.get("id")} for i in items])
+-                        return iter([{"relationship_type": rel_name}])
+-
+-                return _Res()
+-
+-        class _Session:
+-            def execute_write(self, fn, cypher: str, parameters: dict[str, Any]):
+-                return fn(_Tx(), cypher, parameters)
+-
+-        yield _Session()
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, params: dict[str, Any] | None = None, **kwargs: Any):
+-                conn.read_calls.append({"cypher": cypher, "params": dict(params or kwargs)})
+-
+-                class _Res:
+-                    def single(self):
+-                        return conn._read_rows[0] if conn._read_rows else None
+-
+-                    def data(self):
+-                        return conn._read_rows
+-
+-                    def __iter__(self):
+-                        return iter(conn._read_rows)
+-
+-                return _Res()
+-
+-        class _Session:
+-            def execute_read(self, fn, *args: Any, **kwargs: Any):
+-                return fn(_Tx(), *args, **kwargs)
+-
+-        yield _Session()
+-
+-
+-class _StubLLM:
+-    def __init__(self, payload: DocumentExtractionSchema) -> None:
+-        self.payload = payload
+-        self.model_name = "stub-r22-llm"
+-
+-    def extract_structured_data(self, text: str, schema: type[DocumentExtractionSchema], **kwargs: Any):
+-        return self.payload
+-
+-
+-def _chunk(cid: str, text: str, page: int = 1, doc_id: str = "DOC-1") -> RetrievedChunk:
+-    return RetrievedChunk(
+-        chunk_id=cid,
+-        text=text,
+-        page_number=page,
+-        document_id=doc_id,
+-        source_path="real/kochi_report.pdf",
+-        vector_score_raw=0.9,
+-        keyword_score_raw=0.0,
+-        graph_score_raw=0.0,
+-        vector_score_normalized=0.9,
+-        keyword_score_normalized=0.0,
+-        graph_score_normalized=0.0,
+-        final_score=0.9,
+-        retrieval_sources=("vector",),
+-        source_title="Kochi Report",
+-    )
+-
+-
+-def _qa(query: str = "Was funding approved for Canal A?", intent: str = "budget_funding") -> QueryAnalysis:
+-    return QueryAnalysis(
+-        original_query=query,
+-        normalized_query=query.lower(),
+-        query_type="budget",
+-        entities=("Canal A",),
+-        keywords=("canal", "funding"),
+-        retrieval_intent=intent,
+-    )
+-
+-
+-# ---------------------------------------------------------------------------
+-# Bounded R2.1 Integration Prerequisites (P1-P4)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestBoundedR21Prerequisites:
+-    def test_rel22_p1_watercourse_clause_isolation_and_proximity_guards(self) -> None:
+-        # Three reproduced P1 leakage cases must stay ambiguous + review_required
+-        p1_cases = [
+-            "Canal A runs beside Canal B which was excavated and lined.",
+-            "Canal A is beside a village and Canal B was excavated and lined.",
+-            "Canal A runs beside a culvert.",
+-        ]
+-        for txt in p1_cases:
+-            res = assess_watercourse_classification("Canal A", source_text=txt)
+-            assert res.classification == "ambiguous_watercourse", txt
+-            assert res.requires_review is True, txt
+-
+-        # Positive controls must remain engineered_infrastructure
+-        positives = [
+-            ("Canal A", "Canal A was excavated and lined."),
+-            ("Perandoor Canal", "Perandoor Canal requires regular desilting before monsoon."),
+-            ("Edappally Canal", "Edappally Canal crosses Ward 12. It was excavated and lined with concrete."),
+-        ]
+-        for name, txt in positives:
+-            res = assess_watercourse_classification(name, source_text=txt)
+-            assert res.classification == "engineered_infrastructure", txt
+-            assert res.compatible_with_infrastructure is True, txt
+-            assert res.requires_review is False, txt
+-
+-    def test_rel22_p2_partial_persistence_isolation(self) -> None:
+-        src = "KSDMA regulates Ward 12 drainage works."
+-        bad_payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="KSDMA", entity_type="Policy", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-            ],
+-            relationships=[
+-                ExtractedRelationshipSchema(
+-                    source_entity="KSDMA",
+-                    relationship_type="APPLIES_TO",
+-                    target_entity="Ward 12",
+-                    evidence_quote="KSDMA regulates Ward 12",
+-                    confidence=0.9,
+-                )
+-            ],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="KSDMA regulates Ward 12 drainage works.",
+-                    subject_entity="KSDMA",
+-                    evidence_quote="KSDMA regulates Ward 12 drainage works.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        pipe = ExtractionPipeline(_StubLLM(bad_payload))
+-        bundle = pipe.extract_from_chunk(DocumentChunk("CHK-P2", "DOC-1", "k.pdf", 1, 0, src))
+-        assert [e.name for e in bundle["entities"]] == ["ward 12"]
+-        assert bundle["relationships"] == []
+-        assert bundle["claims"] == []
+-        dec = pipe.last_quality_gate_decision
+-        assert dec is not None
+-        assert dec.safe_for_persistence is False
+-
+-        # ControlledIngestionService gates un-safe partial chunks out of the write bundle
+-        class _DummyEmbedder:
+-            dimension = 384
+-
+-            def embed_chunks(self, chunks):
+-                return [EmbeddedChunk(chunk=c, embedding=(0.05,) * 384) for c in chunks]
+-
+-        class _StubProvider:
+-            is_deterministic_fixture_provider = True
+-            mode = "fixture_replay"
+-            model_name = "fixture-replay"
+-            fixture_path = Path("synthetic_p2.json")
+-            entries = [
+-                FixtureReplayEntry(
+-                    example_id="EX-P2",
+-                    source_origin="real_document",
+-                    is_synthetic=False,
+-                    review_status="approved",
+-                    document_id="DOC-P2",
+-                    chunk_id="CHK-P2",
+-                    page_number=1,
+-                    source_path="synthetic/p2.pdf",
+-                    source_text=src,
+-                    text_sha256=hashlib.sha256(src.encode("utf-8")).hexdigest(),
+-                    extraction_payload=bad_payload.model_dump(),
+-                )
+-            ]
+-
+-            def extract_structured_data(self, text, schema, **kwargs):
+-                return bad_payload
+-
+-        svc = ControlledIngestionService(
+-            embedder=_DummyEmbedder(),  # type: ignore[arg-type]
+-            fixture_provider=_StubProvider(),  # type: ignore[arg-type]
+-            enforce_quality_gate=True,
+-        )
+-        dry_report, write_bundle = svc.prepare_dry_run()
+-        assert dry_report.rejected_or_gated_chunks == ("CHK-P2",)
+-        assert write_bundle["entities"] == []
+-        assert write_bundle["relationships"] == []
+-        assert write_bundle["claims"] == []
+-
+-    def test_rel22_p3_unknown_page_sentinel_normalization_and_fusion(self) -> None:
+-        conn = _RecordingNeo4jConn()
+-        repo = KnowledgeGraphRepository(conn)
+-
+-        repo.upsert_chunk(
+-            node_id="CHK-S1",
+-            text="Drainage maintenance passage.",
+-            page=-1,
+-            chunk_index=0,
+-            source_path="real/doc.pdf",
+-            document_id="DOC-1",
+-        )
+-        assert conn.write_calls[-1]["params"]["page"] is None
+-
+-        repo.batch_upsert_chunks(
+-            [
+-                {
+-                    "id": "CHK-S2",
+-                    "text": "Missing page batch passage.",
+-                    "page": -1,
+-                    "chunk_index": 1,
+-                    "source_path": "real/doc.pdf",
+-                    "document_id": "DOC-1",
+-                },
+-                {
+-                    "id": "CHK-S3",
+-                    "text": "Valid page batch passage.",
+-                    "page": 5,
+-                    "chunk_index": 2,
+-                    "source_path": "real/doc.pdf",
+-                    "document_id": "DOC-1",
+-                },
+-            ]
+-        )
+-        batch_items = conn.write_calls[-1]["params"]["items"]
+-        assert batch_items[0]["page"] is None
+-        assert batch_items[1]["page"] == 5
+-
+-        # ResultFusionEngine keeps page=None -> 0 while still rejecting raw page=-1 if unnormalized
+-        fused_ok = ResultFusionEngine(0.5, 0.2, 0.3).fuse(
+-            vector_results=[
+-                {
+-                    "chunk_id": "CHK-S2",
+-                    "text": "Missing page batch passage.",
+-                    "document_id": "DOC-1",
+-                    "page_number": None,
+-                    "source_path": "real/doc.pdf",
+-                    "raw_score": 0.9,
+-                }
+-            ],
+-            keyword_results=[],
+-            graph_results=[],
+-        )
+-        assert len(fused_ok) == 1
+-        assert fused_ok[0].page_number == 0
+-
+-    def test_rel22_p4_extracted_relationship_model_validation(self) -> None:
+-        with pytest.raises(ValueError, match="FUNDS"):
+-            ExtractedRelationship("B1", "P1", "ALLOCATES", "legacy", "CHK-1")
+-        with pytest.raises(ValueError, match="self-loop"):
+-            ExtractedRelationship("Z1", "Z1", "LOCATED_IN", "self", "CHK-1")
+-        with pytest.raises(ValueError, match="non-empty"):
+-            ExtractedRelationship("", "Z1", "LOCATED_IN", "empty", "CHK-1")
+-        with pytest.raises(ValueError, match="source_chunk_id"):
+-            ExtractedRelationship("Z1", "Z2", "LOCATED_IN", "no chunk", "")
+-
+-
+-# ---------------------------------------------------------------------------
+-# Relationship Contract Synchronization & Matrix Validation (REL22-T01..T22)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestRelationshipVocabularyAndMatrix:
+-    def test_rel22_t01_cross_layer_relationship_vocabulary_synchronization(self) -> None:
+-        assert RELATIONSHIP_TYPES == CANONICAL_DOMAIN_RELATIONSHIP_TYPES
+-        assert PROVENANCE_RELATIONSHIP_TYPES == CANONICAL_PROVENANCE_RELATIONSHIP_TYPES
+-        assert ALL_RELATIONSHIP_TYPES == CANONICAL_RELATIONSHIP_TYPES
+-        assert set(RELATIONSHIP_DEFINITIONS.keys()) == set(ALL_RELATIONSHIP_TYPES)
+-
+-        schema_rel_args = get_args(ExtractedRelationshipSchema.model_fields["relationship_type"].annotation)
+-        assert tuple(schema_rel_args) == RELATIONSHIP_TYPES
+-        assert "ALLOCATES" not in RELATIONSHIP_TYPES
+-
+-        graph_ts = Path("frontend/src/types/graph.ts").read_text(encoding="utf-8")
+-        for rtype in ALL_RELATIONSHIP_TYPES:
+-            assert f"'{rtype}'" in graph_ts or f'"{rtype}"' in graph_ts
+-        assert "ALLOCATES" not in graph_ts
+-
+-    def test_rel22_t02_deferred_entity_relationship_specs_remain_inactive(self) -> None:
+-        assert set(DEFERRED_ENTITY_RELATIONSHIP_SPECS.keys()) == {
+-            "Organization",
+-            "NaturalFeature",
+-            "WeatherEvent",
+-        }
+-        for deferred_name in DEFERRED_ENTITY_RELATIONSHIP_SPECS:
+-            assert deferred_name not in ENTITY_TYPES
+-        for rel_spec in DEFERRED_ENTITY_RELATIONSHIP_SPECS.values():
+-            assert rel_spec.activation_status == "deferred_pending_schema_migration"
+-            assert rel_spec.proposed_relationships
+-
+-    @pytest.mark.parametrize(
+-        ("raw_rel", "expected_status", "expected_canon"),
+-        [
+-            ("FUNDS", "canonical_domain", "FUNDS"),
+-            ("SUPPORTED_BY", "canonical_provenance", "SUPPORTED_BY"),
+-            ("ALLOCATES", "legacy_alias", "FUNDS"),
+-            ("funds", "non_canonical_variant", "FUNDS"),
+-            ("has risk", "non_canonical_variant", "HAS_RISK"),
+-            ("", "malformed", None),
+-            ("CAUSES", "unsupported", None),
+-        ],
+-    )
+-    def test_rel22_t03_resolve_relationship_type_classifications(
+-        self, raw_rel: str, expected_status: str, expected_canon: str | None
+-    ) -> None:
+-        res = resolve_relationship_type(raw_rel)
+-        assert res.status == expected_status
+-        assert res.canonical_type == expected_canon
+-
+-    def test_rel22_t04_every_valid_matrix_pair_passes_and_reversed_direction_fails(self) -> None:
+-        for rel_type, pairs in RELATIONSHIP_COMPATIBILITY_MATRIX.items():
+-            for src_type, tgt_type in pairs:
+-                quote = f"Approved {src_type} {rel_type} {tgt_type}"
+-                v_ok = check_relationship_ontology_compatibility(
+-                    source_name="SrcEntity",
+-                    source_type=src_type,
+-                    relationship_type=rel_type,
+-                    target_name="TgtEntity",
+-                    target_type=tgt_type,
+-                    evidence_quote=quote,
+-                )
+-                assert v_ok == [], (rel_type, src_type, tgt_type, v_ok)
+-
+-                if (tgt_type, src_type) not in pairs:
+-                    v_rev = check_relationship_ontology_compatibility(
+-                        source_name="SrcEntity",
+-                        source_type=tgt_type,
+-                        relationship_type=rel_type,
+-                        target_name="TgtEntity",
+-                        target_type=src_type,
+-                        evidence_quote=quote,
+-                    )
+-                    assert any("REVERSED_RELATIONSHIP_DIRECTION" in msg for msg in v_rev), (rel_type, v_rev)
+-
+-    def test_rel22_t05_allocates_provenance_self_loop_and_speculative_funding_guards(self) -> None:
+-        v_alloc = check_relationship_ontology_compatibility(
+-            source_name="Municipal Budget",
+-            source_type="Budget",
+-            relationship_type="ALLOCATES",
+-            target_name="Canal Upgrade",
+-            target_type="Project",
+-            evidence_quote="Municipal Budget funds Canal Upgrade",
+-        )
+-        assert any("LEGACY_RELATIONSHIP_TYPE" in v for v in v_alloc)
+-
+-        v_prov = check_relationship_ontology_compatibility(
+-            source_name="Claim 1",
+-            source_type="Zone",
+-            relationship_type="SUPPORTED_BY",
+-            target_name="Ev 1",
+-            target_type="Risk",
+-            evidence_quote="quote",
+-        )
+-        assert any("PROVENANCE_RELATIONSHIP_NOT_DOMAIN" in v for v in v_prov)
+-
+-        v_self = check_relationship_ontology_compatibility(
+-            source_name="Ward 12",
+-            source_type="Zone",
+-            relationship_type="LOCATED_IN",
+-            target_name="Ward 12",
+-            target_type="Zone",
+-            evidence_quote="Ward 12 in Ward 12",
+-        )
+-        assert any("UNSUPPORTED_SELF_RELATION" in v for v in v_self)
+-
+-        # Legitimate child-zone hierarchy is allowed when endpoints differ
+-        v_hier = check_relationship_ontology_compatibility(
+-            source_name="Ward 12",
+-            source_type="Zone",
+-            relationship_type="LOCATED_IN",
+-            target_name="Kochi",
+-            target_type="Zone",
+-            evidence_quote="Ward 12 is located in Kochi",
+-        )
+-        assert v_hier == []
+-
+-        # Speculative / proposed funding rejected on FUNDS
+-        v_spec = check_relationship_ontology_compatibility(
+-            source_name="INR 50 crore",
+-            source_type="Budget",
+-            relationship_type="FUNDS",
+-            target_name="Canal Project",
+-            target_type="Project",
+-            evidence_quote="INR 50 crore is proposed and estimated for Canal Project.",
+-        )
+-        assert any("UNCONFIRMED_FUNDING_COMMITMENT" in v for v in v_spec)
+-
+-    def test_rel22_t06_prompts_and_cache_versions_derive_from_relationship_contract(self) -> None:
+-        assert PROMPT_VERSION == "oracle-flood-extraction-v3.1"
+-        assert PROMPT_FINGERPRINT == f"{PROMPT_VERSION}@{PROMPT_CONTENT_SHA256}"
+-        assert EXTRACTION_ONTOLOGY_VERSION == VOCABULARY_CONTRACT_VERSION
+-        assert EXTRACTION_RELATIONSHIP_CONTRACT_VERSION == RELATIONSHIP_CONTRACT_VERSION
+-        assert EXTRACTION_PIPELINE_VERSION == "stage5.1-pipeline-1.3"
+-        assert EXTRACTION_PROMPT_VERSION == PROMPT_FINGERPRINT
+-
+-        norm = inspect_prompt_construction("Canal A requires drainage repair.", compact_mode=False)
+-        comp = inspect_prompt_construction("Canal A requires drainage repair.", compact_mode=True)
+-        assert comp["system_chars"] < norm["system_chars"] * 0.65
+-        for rel_type in RELATIONSHIP_TYPES:
+-            assert f"{rel_type}(" in norm["messages"][0]["content"]
+-            assert f"{rel_type}(" in comp["messages"][0]["content"]
+-        assert "ALLOCATES" not in norm["messages"][0]["content"]
+-        assert "ALLOCATES" not in comp["messages"][0]["content"]
+-
+-        rec_msg = build_targeted_recovery_messages("Canal text", recovery_kind="entities_and_claims")[0]["content"]
+-        for rel_type in RELATIONSHIP_TYPES:
+-            assert rel_type in rec_msg
+-
+-        id_a = ExtractionCacheIdentity.from_components(chunk_text="text", provider_name="p", model_name="m")
+-        id_b = ExtractionCacheIdentity.from_components(
+-            chunk_text="text",
+-            provider_name="p",
+-            model_name="m",
+-            relationship_contract_version="r2.1_pre_relationship",
+-        )
+-        assert id_a.cache_key() != id_b.cache_key()
+-
+-
+-# ---------------------------------------------------------------------------
+-# Repository Persistence, FUNDS Unification & SUPPORTED_BY Stance (REL22-T23..T32)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestRepositoryAndIngestionContract:
+-    def test_rel22_t07_budget_project_writes_canonical_funds_not_allocates(self) -> None:
+-        conn = _RecordingNeo4jConn()
+-        repo = KnowledgeGraphRepository(conn)
+-
+-        res = repo.link_budget_to_project(budget_id="BUD-1", project_id="PRJ-1")
+-        assert res.relationship_type == "FUNDS"
+-        assert "FUNDS" in conn.write_calls[-1]["cypher"]
+-        assert "ALLOCATES" not in conn.write_calls[-1]["cypher"]
+-
+-        # batch_link_relationships rejects retired ALLOCATES alias on writes
+-        with pytest.raises(ValueError, match="FUNDS"):
+-            repo.batch_link_relationships(
+-                "ALLOCATES",
+-                [{"source_id": "BUD-1", "target_id": "PRJ-1", "description": "d", "source_chunk_id": "CHK-1"}],
+-            )
+-
+-        # Read compatibility keeps ALLOCATES readable on historical graphs without mutations
+-        conn_r = _RecordingNeo4jConn(read_rows=[])
+-        repo_r = KnowledgeGraphRepository(conn_r)
+-        assert repo_r.find_relationships("BUD-1", relationship_type="ALLOCATES") == []
+-        assert "ALLOCATES" in conn_r.read_calls[-1]["cypher"]
+-
+-        with pytest.raises(ValueError, match="not recognized"):
+-            repo_r.find_relationships("BUD-1", relationship_type="DROP_ALL")
+-
+-    def test_rel22_t08_batch_link_validates_endpoints_self_loops_and_financial_periods(self) -> None:
+-        conn = _RecordingNeo4jConn()
+-        repo = KnowledgeGraphRepository(conn)
+-
+-        with pytest.raises(ValueError, match="Self-loop"):
+-            repo.batch_link_relationships(
+-                "LOCATED_IN",
+-                [{"source_id": "Z1", "target_id": "Z1", "description": "loop", "source_chunk_id": "CHK-1"}],
+-            )
+-
+-        with pytest.raises(ValueError, match="source_chunk_id"):
+-            repo.batch_link_relationships(
+-                "HAS_RISK",
+-                [{"source_id": "Z1", "target_id": "R1", "description": "no chunk", "source_chunk_id": ""}],
+-            )
+-
+-        count = repo.batch_link_relationships(
+-            "FUNDS",
+-            [
+-                {
+-                    "source_id": "BUD-1",
+-                    "target_id": "PRJ-1",
+-                    "description": "Approved INR 5 Cr in FY 2023-24",
+-                    "source_chunk_id": "CHK-1",
+-                    "financial_period": "FY 2023-24",
+-                },
+-                {
+-                    "source_id": "BUD-1",
+-                    "target_id": "PRJ-1",
+-                    "description": "Approved INR 8 Cr in FY 2024-25",
+-                    "source_chunk_id": "CHK-1",
+-                    "financial_period": "FY 2024-25",
+-                },
+-            ],
+-        )
+-        assert count == 2
+-        items = conn.write_calls[-1]["params"]["items"]
+-        assert [i["financial_period"] for i in items] == ["FY 2023-24", "FY 2024-25"]
+-
+-    def test_rel22_t09_claim_evidence_stance_persistence_and_ingestion_forwarding(self) -> None:
+-        assert SUPPORTED_BY_POLARITY_VALUES == ("supports", "contradicts", "uncertain", "missing")
+-        conn = _RecordingNeo4jConn()
+-        repo = KnowledgeGraphRepository(conn)
+-
+-        repo.link_claim_to_evidence(claim_id="CL1", evidence_id="EV1", supports=True)
+-        assert conn.write_calls[-1]["params"]["supports"] is True
+-        assert conn.write_calls[-1]["params"]["polarity"] == "supports"
+-
+-        repo.link_claim_to_evidence(claim_id="CL2", evidence_id="EV1", supports=False)
+-        assert conn.write_calls[-1]["params"]["supports"] is False
+-        assert conn.write_calls[-1]["params"]["polarity"] == "contradicts"
+-
+-        repo.link_claim_to_evidence(claim_id="CL3", evidence_id="EV1", supports=None, polarity="missing")
+-        assert conn.write_calls[-1]["params"]["supports"] is None
+-        assert conn.write_calls[-1]["params"]["polarity"] == "missing"
+-
+-        with pytest.raises(ValueError, match="Conflicting SUPPORTED_BY stance"):
+-            repo.link_claim_to_evidence(claim_id="CL1", evidence_id="EV1", supports=True, polarity="contradicts")
+-
+-        with pytest.raises(ValueError, match="SUPPORTED_BY polarity"):
+-            repo.link_claim_to_evidence(claim_id="CL1", evidence_id="EV1", supports=None, polarity="invented")
+-
+-        # Verify IngestionOrchestrator forwards per-claim supports/polarity into SUPPORTED_BY batch links
+-        class _DummyPipeline:
+-            def __init__(self, bundle):
+-                self._bundle = bundle
+-
+-            def extract_from_chunk(self, chunk):
+-                return self._bundle
+-
+-        bundle = {
+-            "entities": [Entity("E1", "Project", "Canal A", "project", "Canal upgrade", "CHK-1")],
+-            "relationships": [],
+-            "claims": [
+-                Claim("CL1", "Canal A funded", "E1", "CHK-1", 0.9),
+-                Claim("CL2", "Canal A not funded", "E1", "CHK-1", 0.9),
+-            ],
+-            "evidence": [
+-                Evidence("EV1", "CL1", "CHK-1", "Passage states Canal A received funds.", True),
+-                Evidence("EV2", "CL2", "CHK-1", "Passage states Canal A funding revoked.", False),
+-            ],
+-        }
+-        class _StubEmbedderOrch:
+-            dimension = 384
+-
+-            def embed_chunks(self, chunks):
+-                return [EmbeddedChunk(chunk=c, embedding=(0.05,) * 384) for c in chunks]
+-
+-        conn_orch = _RecordingNeo4jConn()
+-        orch = IngestionOrchestrator(
+-            repository=KnowledgeGraphRepository(conn_orch),
+-            embedder=_StubEmbedderOrch(),  # type: ignore[arg-type]
+-            llm_provider=_StubLLM(DocumentExtractionSchema(entities=[], relationships=[], claims=[])),  # type: ignore[arg-type]
+-        )
+-        chk = DocumentChunk("CHK-1", "DOC-1", "real/doc.pdf", 1, 0, "Passage states Canal A received funds.")
+-        orch._write_to_neo4j(
+-            document=CleanedDocument(source_path=Path("real/doc.pdf"), pages=()),
+-            embedded_chunks=[EmbeddedChunk(chunk=chk, embedding=(0.05,) * 384)],
+-            entities=bundle["entities"],
+-            relationships=bundle["relationships"],
+-            claims=bundle["claims"],
+-            evidence=bundle["evidence"],
+-        )
+-        supp_batch = [
+-            c["params"]["items"]
+-            for c in conn_orch.write_calls
+-            if "SUPPORTED_BY" in c["cypher"]
+-        ][0]
+-        assert {(x["source_id"], x["target_id"], x["supports"], x["polarity"]) for x in supp_batch} == {
+-            ("CL1", "EV1", True, "supports"),
+-            ("CL2", "EV2", False, "contradicts"),
+-        }
+-
+-
+-# ---------------------------------------------------------------------------
+-# Claim-Specific SUPPORTED_BY Semantics in ContextBuilder & Applicability (REL22-T33..T44)
+-# ---------------------------------------------------------------------------
+-
+-
+-class TestClaimSpecificEvidenceSemantics:
+-    def test_rel22_t10_shared_evidence_supports_one_claim_and_contradicts_another_via_edges(self) -> None:
+-        chunk = _chunk("CHK-1", "Canal A Phase 1 is proposed; Phase 2 funding was approved INR 10 crore.", 4)
+-        row = {
+-            "entities": [{"id": "E1", "name": "Canal A", "labels": ["Project"], "description": ""}],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "CL-PROPOSED", "statement": "Canal A Phase 1 is proposed.", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-                {"id": "CL-FUNDED", "statement": "Canal A Phase 1 received approved funding.", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-            ],
+-            "evidence": [
+-                {"id": "EV-SHARED", "claim_id": "CL-PROPOSED", "chunk_id": "CHK-1", "text": "Canal A Phase 1 is proposed; Phase 2 funding was approved INR 10 crore."},
+-            ],
+-            "claim_evidence_links": [
+-                {"claim_id": "CL-PROPOSED", "evidence_id": "EV-SHARED", "supports": True, "polarity": "supports"},
+-                {"claim_id": "CL-FUNDED", "evidence_id": "EV-SHARED", "supports": False, "polarity": "contradicts"},
+-            ],
+-            "sources": [{"id": "DOC-1", "title": "Kochi Budget Report"}],
+-        }
+-        out = ContextBuilder(_RecordingNeo4jConn(read_rows=[row])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-
+-        assert out["context_metadata"]["conflicting_evidence_ids"] == []
+-        assert len(out["claims"]) == 2
+-        assert len(out["evidence"]) == 1
+-
+-        claims_by_id = {c["id"]: c for c in out["claims"]}
+-        assert claims_by_id["CL-PROPOSED"]["evidence_links"] == [
+-            {"evidence_id": "EV-SHARED", "supports": True, "polarity": "supports"}
+-        ]
+-        assert claims_by_id["CL-FUNDED"]["evidence_links"] == [
+-            {"evidence_id": "EV-SHARED", "supports": False, "polarity": "contradicts"}
+-        ]
+-
+-        ev_out = out["evidence"][0]
+-        assert ev_out["claim_polarities"] == {"CL-PROPOSED": "supports", "CL-FUNDED": "contradicts"}
+-        assert ev_out["polarity"] == "uncertain"
+-        assert ev_out["supports"] is None
+-
+-        app = assess_evidence_coverage(
+-            _qa(),
+-            chunks=[chunk],
+-            entities=out["entities"],
+-            claims=out["claims"],
+-            evidence=out["evidence"],
+-            sources=out["sources"],
+-            context_metadata=out["context_metadata"],
+-            component_statuses={"vector": "ok", "keyword": "ok", "graph": "ok"},
+-        )
+-        assert app.potential_conflict_detected is True
+-        assert "conflicting_evidence_polarity" in app.diagnostic_reasons
+-
+-    def test_rel22_t11_shared_evidence_with_two_claim_records_no_longer_quarantines(self) -> None:
+-        chunk = _chunk("CHK-1", "Verbatim passage text.", 2)
+-        row = {
+-            "entities": [{"id": "E1", "name": "Canal A", "labels": ["Infrastructure"], "description": ""}],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "CL1", "statement": "Claim 1", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-                {"id": "CL2", "statement": "Claim 2", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-            ],
+-            "evidence": [
+-                {"id": "EV1", "claim_id": "CL1", "chunk_id": "CHK-1", "text": "Verbatim passage text.", "supports": True},
+-                {"id": "EV1", "claim_id": "CL2", "chunk_id": "CHK-1", "text": "Verbatim passage text.", "supports": False},
+-            ],
+-            "sources": [{"id": "DOC-1", "title": "Doc 1"}],
+-        }
+-        out = ContextBuilder(_RecordingNeo4jConn(read_rows=[row])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        assert out["context_metadata"]["conflicting_evidence_ids"] == []
+-        assert len(out["claims"]) == 2
+-        assert len(out["evidence"]) == 1
+-        assert out["evidence"][0]["claim_polarities"] == {"CL1": "supports", "CL2": "contradicts"}
+-
+-    def test_rel22_t12_un_disambiguated_legacy_shared_boolean_downgrades_conservatively(self) -> None:
+-        chunk = _chunk("CHK-1", "Joint flood directive covers drainage and embankment works.", 3)
+-        row = {
+-            "entities": [],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "CL-1", "statement": "Directive covers drainage.", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"},
+-                {"id": "CL-2", "statement": "Directive covers embankment.", "subject_entity_id": "E2", "source_chunk_id": "CHK-1"},
+-            ],
+-            "evidence": [
+-                {"id": "EV-LEG", "claim_id": "CL-1", "chunk_id": "CHK-1", "text": "Joint flood directive covers drainage and embankment works.", "supports": True},
+-            ],
+-            "claim_evidence_links": [
+-                {"claim_id": "CL-1", "evidence_id": "EV-LEG"},
+-                {"claim_id": "CL-2", "evidence_id": "EV-LEG"},
+-            ],
+-            "sources": [],
+-        }
+-        out = ContextBuilder(_RecordingNeo4jConn(read_rows=[row])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        assert "EV-LEG" in out["context_metadata"]["shared_evidence_ambiguous_polarity_ids"]
+-        assert any("EV-LEG" in w and "uncertain" in w for w in out["warnings"])
+-        ev = out["evidence"][0]
+-        assert ev["supports"] is None
+-        assert ev["polarity"] == "uncertain"
+-        assert ev["claim_polarities"] == {"CL-1": "uncertain", "CL-2": "uncertain"}
+-
+-    def test_rel22_t13_text_conflict_still_quarantines_and_single_claim_fallback_preserved(self) -> None:
+-        chunk = _chunk("CHK-1", "Passage A. Passage B.", 1)
+-        row_conflict = {
+-            "entities": [],
+-            "relationships": [],
+-            "claims": [{"id": "C1", "statement": "Claim", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"}],
+-            "evidence": [
+-                {"id": "EV-BAD", "claim_id": "C1", "chunk_id": "CHK-1", "text": "Passage A.", "supports": True},
+-                {"id": "EV-BAD", "claim_id": "C1", "chunk_id": "CHK-1", "text": "Passage B altered!", "supports": False},
+-            ],
+-            "sources": [],
+-        }
+-        out_bad = ContextBuilder(_RecordingNeo4jConn(read_rows=[row_conflict])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        assert out_bad["evidence"] == []
+-        assert out_bad["context_metadata"]["conflicting_evidence_ids"] == ["EV-BAD"]
+-
+-        row_single = {
+-            "entities": [],
+-            "relationships": [],
+-            "claims": [{"id": "C1", "statement": "Claim", "subject_entity_id": "E1", "source_chunk_id": "CHK-1"}],
+-            "evidence": [{"id": "EV-ONE", "claim_id": "C1", "chunk_id": "CHK-1", "text": "Passage A.", "supports": True}],
+-            "claim_evidence_links": [{"claim_id": "C1", "evidence_id": "EV-ONE"}],
+-            "sources": [],
+-        }
+-        out_single = ContextBuilder(_RecordingNeo4jConn(read_rows=[row_single])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        assert out_single["evidence"][0]["supports"] is True
+-        assert out_single["evidence"][0]["polarity"] == "supports"
+-
+-    def test_rel22_t14_estimated_cost_and_single_contradictory_multi_duplicate_and_missing(self) -> None:
+-        # REL22-T14: Estimated cost is rejected as approved FUNDS
+-        est_src = "Estimated cost for Canal A upgrade is INR 20 crore."
+-        est_payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="INR 20 crore", entity_type="Budget", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="Canal A upgrade", entity_type="Project", properties={}, confidence=0.9),
+-            ],
+-            relationships=[
+-                ExtractedRelationshipSchema(
+-                    source_entity="INR 20 crore",
+-                    relationship_type="FUNDS",
+-                    target_entity="Canal A upgrade",
+-                    evidence_quote="Estimated cost for Canal A upgrade is INR 20 crore.",
+-                    confidence=0.9,
+-                )
+-            ],
+-            claims=[],
+-        )
+-        pipe = ExtractionPipeline(_StubLLM(est_payload))
+-        bundle = pipe.extract_from_chunk(DocumentChunk("CHK-EST", "DOC-1", "k.pdf", 1, 0, est_src))
+-        assert bundle["relationships"] == []
+-        dec = pipe.last_quality_gate_decision
+-        assert dec is not None
+-        assert any("UNCONFIRMED_FUNDING_COMMITMENT" in r for q in dec.quarantined_records for r in q.reasons)
+-
+-        # REL22-T17 / T18 / T20 / T22: Contradictory, multi-evidence, duplicate, missing polarity
+-        chunk = _chunk("CHK-MULTI", "Sec 1 siltation. Sec 2 dredging cancelled.", 5)
+-        row = {
+-            "entities": [{"id": "E1", "name": "Canal A", "labels": ["Infrastructure"], "description": ""}],
+-            "relationships": [],
+-            "claims": [
+-                {"id": "C-SUP", "statement": "Canal A has multiple supporting records.", "subject_entity_id": "E1", "source_chunk_id": "CHK-MULTI"},
+-                {"id": "C-CON", "statement": "Dredging completed.", "subject_entity_id": "E1", "source_chunk_id": "CHK-MULTI"},
+-                {"id": "C-MIS", "statement": "Canal A cost figure.", "subject_entity_id": "E1", "source_chunk_id": "CHK-MULTI"},
+-            ],
+-            "evidence": [
+-                {"id": "EV-M1", "claim_id": "C-SUP", "chunk_id": "CHK-MULTI", "text": "Sec 1 siltation.", "supports": True},
+-                {"id": "EV-M1", "claim_id": "C-SUP", "chunk_id": "CHK-MULTI", "text": "Sec 1 siltation.", "supports": True},  # Duplicate
+-                {"id": "EV-M2", "claim_id": "C-SUP", "chunk_id": "CHK-MULTI", "text": "Sec 2 dredging cancelled.", "supports": True},
+-                {"id": "EV-CON", "claim_id": "C-CON", "chunk_id": "CHK-MULTI", "text": "Sec 2 dredging cancelled.", "supports": False},
+-                {"id": "EV-MIS", "claim_id": "C-MIS", "chunk_id": "CHK-MULTI", "text": "Sec 1 siltation.", "supports": None, "polarity": "missing"},
+-            ],
+-            "sources": [{"id": "DOC-1", "title": "Report"}],
+-        }
+-        out = ContextBuilder(_RecordingNeo4jConn(read_rows=[row])).build_context([chunk], query=_qa())  # type: ignore[arg-type]
+-        assert out["context_metadata"]["deduplicated_evidence_count"] == 1
+-        by_cid = {c["id"]: c for c in out["claims"]}
+-        assert sorted(by_cid["C-SUP"]["evidence_ids"]) == ["EV-M1", "EV-M2"]
+-        assert by_cid["C-CON"]["evidence_links"][0]["polarity"] == "contradicts"
+-        assert by_cid["C-MIS"]["evidence_links"][0]["polarity"] == "missing"
+-
+-    def test_rel22_t15_cache_revalidation_and_api_schema_compatibility(self, tmp_path: Path) -> None:
+-        # REL22-T29 / T35: Cache invalidation on contract change & valid cache hit/revalidation
+-        cache = PersistentExtractionCache(tmp_path / "r22_cache")
+-        chunk = DocumentChunk("CHK-C", "DOC-1", "k.pdf", 1, 0, "Ward 12 has monsoon flooding.")
+-        payload = DocumentExtractionSchema(
+-            entities=[
+-                ExtractedEntitySchema(name="Ward 12", entity_type="Zone", properties={}, confidence=0.9),
+-                ExtractedEntitySchema(name="monsoon flooding", entity_type="Risk", properties={}, confidence=0.9),
+-            ],
+-            relationships=[
+-                ExtractedRelationshipSchema(
+-                    source_entity="Ward 12",
+-                    relationship_type="HAS_RISK",
+-                    target_entity="monsoon flooding",
+-                    evidence_quote="Ward 12 has monsoon flooding",
+-                    confidence=0.9,
+-                )
+-            ],
+-            claims=[
+-                ExtractedClaimSchema(
+-                    claim_text="Ward 12 has monsoon flooding.",
+-                    subject_entity="Ward 12",
+-                    evidence_quote="Ward 12 has monsoon flooding.",
+-                    confidence=0.9,
+-                )
+-            ],
+-        )
+-        pipe = ExtractionPipeline(_StubLLM(payload), extraction_cache=cache)
+-        out1 = pipe.extract_from_chunk(chunk)
+-        out2 = pipe.extract_from_chunk(chunk)
+-        assert len(out1["relationships"]) == 1
+-        assert len(out2["relationships"]) == 1
+-        assert cache.cache_hits == 1
+-
+-        stale = ExtractionCacheIdentity.from_components(
+-            chunk_text=chunk.text,
+-            provider_name="_StubLLM",
+-            model_name="stub-r22-llm",
+-            relationship_contract_version="legacy_r2_1",
+-        )
+-        assert cache.get(stale) is None
+-
+-        # REL22-T38: API schema serialization preserves unknown-page 0 and EvidenceDetailResponse supports=None
+-        from src.api.schemas import EvidenceDetailResponse, RetrievedChunkDTO
+-
+-        dto = RetrievedChunkDTO(
+-            chunk_id="CHK-0",
+-            text="Text",
+-            document_id="DOC-1",
+-            page_number=0,
+-            source_path="real/a.pdf",
+-            vector_score_raw=0.9,
+-            keyword_score_raw=0.0,
+-            graph_score_raw=0.0,
+-            vector_score_normalized=0.9,
+-            keyword_score_normalized=0.0,
+-            graph_score_normalized=0.0,
+-            final_score=0.9,
+-            retrieval_sources=["vector"],
+-        )
+-        assert dto.page_number == 0
+-        ev_dto = EvidenceDetailResponse(
+-            evidence_id="EV-1",
+-            evidence_quote="Text",
+-            supports=None,
+-            claim_id="CL-1",
+-            claim_statement="Stmt",
+-            chunk_id="CHK-0",
+-            chunk_text="Text",
+-        )
+-        assert ev_dto.supports is None

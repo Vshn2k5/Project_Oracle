@@ -1,0 +1,1474 @@
+diff --git a/frontend/src/pages/AskOraclePage.tsx b/frontend/src/pages/AskOraclePage.tsx
+index 7b34add..dd07d19 100644
+--- a/frontend/src/pages/AskOraclePage.tsx
++++ b/frontend/src/pages/AskOraclePage.tsx
+@@ -33,7 +33,6 @@ import { authService } from '../services/auth';
+ import { queryApi } from '../services/api/queryApi';
+ import { useSettings } from '../context/SettingsContext';
+ import type { BackendSearchResponse } from '../types/oracleApi';
+-import { normalizeEvidenceCoverage, resolveItemBadge } from '../utils/evidenceCoverage';
+ import type { QuerySummary, SpecialistAgentId } from '../types/query';
+ 
+ type AskWorkspaceMode = 'evidence_search' | 'multi_agent';
+@@ -450,79 +449,42 @@ export default function AskOraclePage() {
+                 </div>
+               )}
+ 
+-              {/* Evidence Coverage & Applicability (Reconciled R1.3 / R1.3-V / CAV Contract) */}
+-              {(() => {
+-                const normCov = normalizeEvidenceCoverage(searchResult.evidence_coverage);
+-                if (!normCov.available) {
+-                  return (
+-                    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
+-                      <div className="flex flex-wrap items-center justify-between gap-2">
+-                        <span className="font-bold text-slate-800">
+-                          Evidence Coverage: <span className="font-mono text-slate-700">unavailable</span>
+-                        </span>
+-                        <span className="rounded bg-slate-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-800">
+-                          readiness={normCov.conclusionReadiness}
+-                        </span>
+-                      </div>
+-                      <p className="mt-1.5">
+-                        {normCov.emptyObject
+-                          ? normCov.applicabilitySummary
+-                          : 'Applicability metadata unavailable; inspect source provenance and warnings before drawing conclusions.'}
+-                      </p>
+-                    </div>
+-                  );
+-                }
+-                return (
+-                  <div className="rounded-2xl border border-blue-200 bg-white p-4 text-xs shadow-sm">
+-                    <div className="flex flex-wrap items-center justify-between gap-2">
+-                      <span className="font-bold text-slate-900">
+-                        Evidence Coverage:{' '}
+-                        <span className="font-mono text-blue-800">{normCov.coverageStatus}</span>
++              {/* Evidence Coverage & Applicability (R1.3 / R1.3-V Contract Display) */}
++              {searchResult.evidence_coverage ? (
++                <div className="rounded-2xl border border-blue-200 bg-white p-4 text-xs shadow-sm">
++                  <div className="flex flex-wrap items-center justify-between gap-2">
++                    <span className="font-bold text-slate-900">
++                      Evidence Coverage: <span className="font-mono text-blue-800">{searchResult.evidence_coverage.coverage_status}</span>
++                    </span>
++                    <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
++                      <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
++                        basis={searchResult.evidence_coverage.evidence_basis}
+                       </span>
+-                      <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+-                        <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+-                          basis={normCov.evidenceBasis}
+-                        </span>
+-                        <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
+-                          exec={normCov.retrievalExecutionStatus}
+-                        </span>
+-                        <span
+-                          className={`rounded px-2 py-0.5 font-semibold ${
+-                            normCov.isSafeForAffirmativeConclusion
+-                              ? 'bg-emerald-50 text-emerald-800'
+-                              : 'bg-amber-50 text-amber-900'
+-                          }`}
+-                        >
+-                          readiness={normCov.conclusionReadiness}
++                      {searchResult.evidence_coverage.conclusion_readiness && (
++                        <span className="rounded bg-blue-50 px-2 py-0.5 font-semibold text-blue-800">
++                          readiness={searchResult.evidence_coverage.conclusion_readiness}
+                         </span>
+-                      </div>
+-                    </div>
+-                    <p className="mt-1.5 text-slate-700">{normCov.applicabilitySummary}</p>
+-                    {normCov.hasServiceDegradation && (
+-                      <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-medium text-amber-950">
+-                        Retrieval service degraded or database unavailable — evidence absence cannot be inferred as negative proof.
+-                      </p>
+-                    )}
+-                    {normCov.hasConflict && (
+-                      <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-900">
+-                        Conflicting evidence detected across retrieved records — competing records are preserved without forced resolution; do not treat as a resolved conclusion.
+-                      </p>
+-                    )}
+-                    {normCov.missingRequirements.length > 0 && (
+-                      <p className="mt-2 text-[11px] text-amber-900">
+-                        <span className="font-semibold">Missing / unestablished requirements:</span>{' '}
+-                        <span className="font-mono">{normCov.missingRequirements.join(', ')}</span>
+-                      </p>
+-                    )}
+-                    {(normCov.applicableEvidenceIds.length > 0 || normCov.applicableChunkIds.length > 0) &&
+-                      normCov.conclusionReadiness !== 'ready_for_synthesis' && (
+-                        <p className="mt-1.5 text-[11px] text-slate-600">
+-                          Supporting records below satisfy only subset dimensions (not the complete query). Check missing requirements and per-record roles.
+-                        </p>
+                       )}
++                    </div>
+                   </div>
+-                );
+-              })()}
++                  <p className="mt-1.5 text-slate-700">{searchResult.evidence_coverage.applicability_summary}</p>
++                  {searchResult.evidence_coverage.potential_conflict_detected && (
++                    <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 font-medium text-rose-900">
++                      Conflicting evidence detected across retrieved records — competing records are preserved without forced resolution; do not treat as a resolved conclusion.
++                    </p>
++                  )}
++                  {searchResult.evidence_coverage.missing_requirements.length > 0 && (
++                    <p className="mt-2 text-[11px] text-amber-900">
++                      <span className="font-semibold">Missing / unestablished requirements:</span>{' '}
++                      <span className="font-mono">{searchResult.evidence_coverage.missing_requirements.join(', ')}</span>
++                    </p>
++                  )}
++                </div>
++              ) : (
++                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700">
++                  Applicability metadata unavailable; inspect source provenance and warnings before drawing conclusions.
++                </div>
++              )}
+ 
+               {/* Matched Entities & Ambiguity */}
+               <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
+@@ -584,8 +546,14 @@ export default function AskOraclePage() {
+                         const pageNum = ev.page_number as number | undefined;
+                         const docTitle = String(ev.source_title ?? ev.document_id ?? 'Source');
+                         const span = Array.isArray(ev.evidence_span) ? ev.evidence_span : null;
+-                        const normCov = normalizeEvidenceCoverage(searchResult.evidence_coverage);
+-                        const evBadge = resolveItemBadge(evId, 'evidence', normCov);
++                        const cov = searchResult.evidence_coverage;
++                        const evRole = cov
++                          ? cov.applicable_evidence_ids.includes(evId)
++                            ? 'Supporting'
++                            : cov.background_evidence_ids.includes(evId)
++                              ? 'Background Only'
++                              : null
++                          : null;
+                         return (
+                           <div key={evId} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs">
+                             <div className="flex flex-wrap items-center justify-between gap-2">
+@@ -594,24 +562,15 @@ export default function AskOraclePage() {
+                                   Claim: {String(claimObj.statement ?? '')}
+                                 </p>
+                               ) : <span />}
+-                              {evBadge && (
++                              {evRole && (
+                                 <span
+-                                  aria-label={
+-                                    evBadge.tone === 'emerald'
+-                                      ? 'Supporting evidence'
+-                                      : evBadge.tone === 'amber'
+-                                        ? 'Partial or scope-limited evidence'
+-                                        : 'Background Only evidence'
+-                                  }
+                                   className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+-                                    evBadge.tone === 'emerald'
++                                    evRole === 'Supporting'
+                                       ? 'bg-emerald-100 text-emerald-800'
+-                                      : evBadge.tone === 'amber'
+-                                        ? 'bg-amber-100 text-amber-900'
+-                                        : 'bg-slate-200 text-slate-700'
++                                      : 'bg-slate-200 text-slate-700'
+                                   }`}
+                                 >
+-                                  {evBadge.label}
++                                  {evRole}
+                                 </span>
+                               )}
+                             </div>
+@@ -661,24 +620,17 @@ export default function AskOraclePage() {
+                               {chunk.chunk_id} (Page {chunk.page_number})
+                             </Link>
+                             <div className="flex flex-wrap gap-1">
+-                              {(() => {
+-                                const normCov = normalizeEvidenceCoverage(searchResult.evidence_coverage);
+-                                const chkBadge = resolveItemBadge(chunk.chunk_id, 'chunk', normCov);
+-                                if (!chkBadge) return null;
+-                                return (
+-                                  <span
+-                                    className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+-                                      chkBadge.tone === 'emerald'
+-                                        ? 'bg-emerald-100 text-emerald-800'
+-                                        : chkBadge.tone === 'amber'
+-                                          ? 'bg-amber-100 text-amber-900'
+-                                          : 'bg-slate-200 text-slate-700'
+-                                    }`}
+-                                  >
+-                                    {chkBadge.label}
++                              {searchResult.evidence_coverage && (
++                                searchResult.evidence_coverage.applicable_chunk_ids.includes(chunk.chunk_id) ? (
++                                  <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
++                                    Supporting
+                                   </span>
+-                                );
+-                              })()}
++                                ) : searchResult.evidence_coverage.background_chunk_ids.includes(chunk.chunk_id) ? (
++                                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
++                                    Background Only
++                                  </span>
++                                ) : null
++                              )}
+                               {chunk.retrieval_sources.map((src) => (
+                                 <span key={src} className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-blue-800">
+                                   {src}
+diff --git a/frontend/src/types/oracleApi.ts b/frontend/src/types/oracleApi.ts
+index 79709e4..d801863 100644
+--- a/frontend/src/types/oracleApi.ts
++++ b/frontend/src/types/oracleApi.ts
+@@ -217,43 +217,6 @@ export interface BackendSearchRequest {
+   refresh_entity_catalog?: boolean;
+ }
+ 
+-export type BackendCoverageStatus =
+-  | 'empty_query'
+-  | 'unavailable_database'
+-  | 'degraded_no_candidates'
+-  | 'no_relevant_candidates'
+-  | 'conflicting_evidence'
+-  | 'uncertain_applicability'
+-  | 'adequate_with_qualifications'
+-  | 'adequate'
+-  | 'partial'
+-  | 'scope_mismatch'
+-  | 'insufficient'
+-  | string;
+-
+-export type BackendRetrievalExecutionStatus =
+-  | 'completed'
+-  | 'degraded'
+-  | 'failed'
+-  | 'rejected_empty'
+-  | string;
+-
+-export type BackendConclusionReadiness =
+-  | 'ready_for_synthesis'
+-  | 'qualified_for_synthesis'
+-  | 'conflict_unresolved_do_not_conclude'
+-  | 'service_degraded_do_not_conclude'
+-  | 'insufficient_do_not_conclude'
+-  | string;
+-
+-export interface BackendEvidenceRoleEntry {
+-  record_type: 'evidence' | 'chunk';
+-  role: 'supporting' | 'background_only';
+-  covered_dimensions: string[];
+-  partial_dimensions: string[];
+-  mismatched_or_unestablished_dimensions: string[];
+-}
+-
+ export interface BackendRequirementAssessment {
+   dimension: string;
+   requirement: string;
+@@ -267,26 +230,25 @@ export interface BackendRequirementAssessment {
+ }
+ 
+ export interface BackendEvidenceCoverage {
+-  contract_version?: string;
+-  coverage_status?: BackendCoverageStatus;
+-  recommended_retrieval_status?: string;
+-  retrieval_execution_status?: BackendRetrievalExecutionStatus;
+-  conclusion_readiness?: BackendConclusionReadiness;
++  contract_version: string;
++  coverage_status: string;
++  recommended_retrieval_status: string;
++  retrieval_execution_status?: string;
++  conclusion_readiness?: string;
+   global_applicability_semantics?: string;
+-  evidence_basis?: string;
+-  applicability_summary?: string;
++  evidence_basis: string;
++  applicability_summary: string;
+   requirement_assessments?: BackendRequirementAssessment[];
+-  applicable_evidence_ids?: string[];
+-  applicable_chunk_ids?: string[];
+-  background_evidence_ids?: string[];
+-  background_chunk_ids?: string[];
+-  evidence_role_map?: Record<string, BackendEvidenceRoleEntry>;
+-  missing_requirements?: string[];
+-  potential_conflict_detected?: boolean;
+-  ambiguity_preserved?: boolean;
+-  component_degraded?: boolean;
+-  diagnostic_reasons?: string[];
+-  epistemic_limitations?: string[];
++  applicable_evidence_ids: string[];
++  applicable_chunk_ids: string[];
++  background_evidence_ids: string[];
++  background_chunk_ids: string[];
++  missing_requirements: string[];
++  potential_conflict_detected: boolean;
++  ambiguity_preserved: boolean;
++  component_degraded: boolean;
++  diagnostic_reasons: string[];
++  epistemic_limitations: string[];
+ }
+ 
+ export interface BackendSearchResponse {
+diff --git a/frontend/src/utils/evidenceCoverage.test.mjs b/frontend/src/utils/evidenceCoverage.test.mjs
+deleted file mode 100644
+index f2e9a32..0000000
+--- a/frontend/src/utils/evidenceCoverage.test.mjs
++++ /dev/null
+@@ -1,164 +0,0 @@
+-import test from 'node:test';
+-import assert from 'node:assert/strict';
+-import { normalizeEvidenceCoverage, resolveItemBadge } from './evidenceCoverage.ts';
+-
+-test('1. missing / undefined evidence_coverage degrades conservatively without crashing', () => {
+-  const norm = normalizeEvidenceCoverage(undefined);
+-  assert.equal(norm.available, false);
+-  assert.equal(norm.conclusionReadiness, 'insufficient_do_not_conclude');
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-  const badge = resolveItemBadge('C1', 'chunk', norm);
+-  assert.equal(badge?.label, 'Background Only');
+-});
+-
+-test('2. null evidence_coverage degrades conservatively without crashing', () => {
+-  const norm = normalizeEvidenceCoverage(null);
+-  assert.equal(norm.available, false);
+-  assert.equal(norm.conclusionReadiness, 'insufficient_do_not_conclude');
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-});
+-
+-test('3. empty object {} evidence_coverage is treated as unavailable and unsafe', () => {
+-  const norm = normalizeEvidenceCoverage({});
+-  assert.equal(norm.available, false);
+-  assert.equal(norm.emptyObject, true);
+-  assert.equal(norm.conclusionReadiness, 'insufficient_do_not_conclude');
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-});
+-
+-test('4. missing arrays do not throw runtime errors', () => {
+-  const norm = normalizeEvidenceCoverage({
+-    coverage_status: 'partial',
+-    applicability_summary: 'Partial summary',
+-  });
+-  assert.equal(norm.available, true);
+-  assert.deepEqual(norm.applicableEvidenceIds, []);
+-  assert.deepEqual(norm.applicableChunkIds, []);
+-  assert.deepEqual(norm.backgroundEvidenceIds, []);
+-  assert.deepEqual(norm.backgroundChunkIds, []);
+-  assert.deepEqual(norm.missingRequirements, []);
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-});
+-
+-test('5. unsupported status values never get treated as ready_for_synthesis', () => {
+-  const norm = normalizeEvidenceCoverage({
+-    coverage_status: 'invented_status',
+-    conclusion_readiness: 'invented_readiness',
+-    applicable_chunk_ids: ['C1'],
+-  });
+-  assert.equal(norm.knownCoverageStatus, false);
+-  assert.equal(norm.coverageStatus, 'unsupported:invented_status');
+-  assert.equal(norm.conclusionReadiness, 'insufficient_do_not_conclude');
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-  assert.equal(resolveItemBadge('C1', 'chunk', norm)?.label, 'Partial / Scope-Limited');
+-});
+-
+-test('6. partial coverage never renders global Supporting as full factual proof', () => {
+-  const norm = normalizeEvidenceCoverage({
+-    coverage_status: 'partial',
+-    retrieval_execution_status: 'completed',
+-    conclusion_readiness: 'insufficient_do_not_conclude',
+-    applicable_evidence_ids: ['EV-1'],
+-    applicable_chunk_ids: ['C-1'],
+-    background_chunk_ids: ['C-BG'],
+-    missing_requirements: ['financial_scope:approved_allocation'],
+-    evidence_role_map: {
+-      'EV-1': {
+-        record_type: 'evidence',
+-        role: 'supporting',
+-        covered_dimensions: ['geographic_scope', 'target_entity'],
+-        partial_dimensions: ['financial_scope'],
+-        mismatched_or_unestablished_dimensions: [],
+-      },
+-      'C-BG': {
+-        record_type: 'chunk',
+-        role: 'background_only',
+-        covered_dimensions: [],
+-        partial_dimensions: [],
+-        mismatched_or_unestablished_dimensions: ['temporal_scope'],
+-      },
+-    },
+-  });
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-  assert.equal(resolveItemBadge('EV-1', 'evidence', norm)?.label, 'Partial / Scope-Limited');
+-  assert.equal(resolveItemBadge('C-BG', 'chunk', norm)?.label, 'Background Only');
+-});
+-
+-test('7. conflicting evidence forces conflict_unresolved_do_not_conclude and conflict flag', () => {
+-  const norm = normalizeEvidenceCoverage({
+-    coverage_status: 'conflicting_evidence',
+-    recommended_retrieval_status: 'success',
+-    retrieval_execution_status: 'completed',
+-    conclusion_readiness: 'conflict_unresolved_do_not_conclude',
+-    potential_conflict_detected: true,
+-    applicable_evidence_ids: ['EV-POS', 'EV-NEG'],
+-  });
+-  assert.equal(norm.hasConflict, true);
+-  assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-  assert.equal(resolveItemBadge('EV-POS', 'evidence', norm)?.label, 'Partial / Scope-Limited');
+-});
+-
+-test('8. service-degraded outcomes propagate service_degraded_do_not_conclude', () => {
+-  for (const cov of ['unavailable_database', 'degraded_no_candidates']) {
+-    const norm = normalizeEvidenceCoverage({
+-      coverage_status: cov,
+-      retrieval_execution_status: cov === 'unavailable_database' ? 'failed' : 'degraded',
+-      conclusion_readiness: 'service_degraded_do_not_conclude',
+-      component_degraded: true,
+-    });
+-    assert.equal(norm.hasServiceDegradation, true);
+-    assert.equal(norm.conclusionReadiness, 'service_degraded_do_not_conclude');
+-    assert.equal(norm.isSafeForAffirmativeConclusion, false);
+-  }
+-});
+-
+-test('9. historical evidence supporting only some requirements marks Partial / Scope-Limited', () => {
+-  const norm = normalizeEvidenceCoverage({
+-    coverage_status: 'partial',
+-    conclusion_readiness: 'insufficient_do_not_conclude',
+-    applicable_evidence_ids: ['E-2020'],
+-    missing_requirements: ['temporal_scope:2025-26'],
+-    evidence_role_map: {
+-      'E-2020': {
+-        record_type: 'evidence',
+-        role: 'supporting',
+-        covered_dimensions: ['geographic_scope', 'target_entity', 'financial_scope'],
+-        partial_dimensions: [],
+-        mismatched_or_unestablished_dimensions: ['temporal_scope'],
+-      },
+-    },
+-  });
+-  const badge = resolveItemBadge('E-2020', 'evidence', norm);
+-  assert.equal(badge?.label, 'Partial / Scope-Limited');
+-  assert.deepEqual(badge?.mismatchedDimensions, ['temporal_scope']);
+-});
+-
+-test('10. proposed funding without approved allocation and full adequate case distinguish cleanly', () => {
+-  const proposed = normalizeEvidenceCoverage({
+-    coverage_status: 'partial',
+-    conclusion_readiness: 'insufficient_do_not_conclude',
+-    applicable_evidence_ids: ['E-P1'],
+-    missing_requirements: ['financial_scope:approved_allocation'],
+-  });
+-  assert.equal(proposed.isSafeForAffirmativeConclusion, false);
+-  assert.equal(resolveItemBadge('E-P1', 'evidence', proposed)?.label, 'Partial / Scope-Limited');
+-
+-  const ready = normalizeEvidenceCoverage({
+-    coverage_status: 'adequate',
+-    retrieval_execution_status: 'completed',
+-    conclusion_readiness: 'ready_for_synthesis',
+-    applicable_evidence_ids: ['EVD-K1'],
+-    applicable_chunk_ids: ['DOC-KMC-1'],
+-    evidence_role_map: {
+-      'EVD-K1': {
+-        record_type: 'evidence',
+-        role: 'supporting',
+-        covered_dimensions: ['topic', 'geographic_scope', 'target_entity', 'financial_scope', 'temporal_scope'],
+-        partial_dimensions: [],
+-        mismatched_or_unestablished_dimensions: [],
+-      },
+-    },
+-  });
+-  assert.equal(ready.isSafeForAffirmativeConclusion, true);
+-  assert.equal(resolveItemBadge('EVD-K1', 'evidence', ready)?.label, 'Supporting');
+-});
+diff --git a/frontend/src/utils/evidenceCoverage.ts b/frontend/src/utils/evidenceCoverage.ts
+deleted file mode 100644
+index 846fc64..0000000
+--- a/frontend/src/utils/evidenceCoverage.ts
++++ /dev/null
+@@ -1,312 +0,0 @@
+-import type { BackendEvidenceCoverage, BackendEvidenceRoleEntry, BackendRequirementAssessment } from '../types/oracleApi';
+-
+-export const KNOWN_COVERAGE_STATUSES = new Set<string>([
+-  'empty_query',
+-  'unavailable_database',
+-  'degraded_no_candidates',
+-  'no_relevant_candidates',
+-  'conflicting_evidence',
+-  'uncertain_applicability',
+-  'adequate_with_qualifications',
+-  'adequate',
+-  'partial',
+-  'scope_mismatch',
+-  'insufficient',
+-]);
+-
+-export const KNOWN_EXECUTION_STATUSES = new Set<string>([
+-  'completed',
+-  'degraded',
+-  'failed',
+-  'rejected_empty',
+-]);
+-
+-export const KNOWN_CONCLUSION_READINESS = new Set<string>([
+-  'ready_for_synthesis',
+-  'qualified_for_synthesis',
+-  'conflict_unresolved_do_not_conclude',
+-  'service_degraded_do_not_conclude',
+-  'insufficient_do_not_conclude',
+-]);
+-
+-export const KNOWN_RETRIEVAL_STATUSES = new Set<string>([
+-  'success',
+-  'insufficient_evidence',
+-  'no_relevant_context',
+-  'retrieval_component_unavailable',
+-  'database_unavailable',
+-]);
+-
+-export interface NormalizedEvidenceCoverage {
+-  available: boolean;
+-  emptyObject: boolean;
+-  contractVersion: string;
+-  coverageStatus: string;
+-  knownCoverageStatus: boolean;
+-  recommendedRetrievalStatus: string;
+-  retrievalExecutionStatus: string;
+-  conclusionReadiness: string;
+-  knownConclusionReadiness: boolean;
+-  globalApplicabilitySemantics: string;
+-  evidenceBasis: string;
+-  applicabilitySummary: string;
+-  requirementAssessments: BackendRequirementAssessment[];
+-  applicableEvidenceIds: string[];
+-  applicableChunkIds: string[];
+-  backgroundEvidenceIds: string[];
+-  backgroundChunkIds: string[];
+-  evidenceRoleMap: Record<string, BackendEvidenceRoleEntry>;
+-  missingRequirements: string[];
+-  diagnosticReasons: string[];
+-  epistemicLimitations: string[];
+-  potentialConflictDetected: boolean;
+-  ambiguityPreserved: boolean;
+-  componentDegraded: boolean;
+-  hasConflict: boolean;
+-  hasServiceDegradation: boolean;
+-  isSafeForAffirmativeConclusion: boolean;
+-}
+-
+-export interface ItemBadgeDecision {
+-  label: 'Supporting' | 'Partial / Scope-Limited' | 'Background Only';
+-  tone: 'emerald' | 'amber' | 'slate';
+-  coveredDimensions: string[];
+-  partialDimensions: string[];
+-  mismatchedDimensions: string[];
+-}
+-
+-function asStringArray(value: unknown): string[] {
+-  if (!Array.isArray(value)) return [];
+-  return value.filter((item): item is string => typeof item === 'string' && item.length > 0);
+-}
+-
+-function asRoleEntry(value: unknown): BackendEvidenceRoleEntry | null {
+-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+-  const obj = value as Record<string, unknown>;
+-  const role = obj.role === 'supporting' || obj.role === 'background_only' ? obj.role : null;
+-  if (!role) return null;
+-  const recordType = obj.record_type === 'chunk' ? 'chunk' : 'evidence';
+-  return {
+-    record_type: recordType,
+-    role,
+-    covered_dimensions: asStringArray(obj.covered_dimensions),
+-    partial_dimensions: asStringArray(obj.partial_dimensions),
+-    mismatched_or_unestablished_dimensions: asStringArray(obj.mismatched_or_unestablished_dimensions),
+-  };
+-}
+-
+-export function normalizeEvidenceCoverage(raw: unknown): NormalizedEvidenceCoverage {
+-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+-    return {
+-      available: false,
+-      emptyObject: false,
+-      contractVersion: 'unavailable',
+-      coverageStatus: 'unavailable',
+-      knownCoverageStatus: false,
+-      recommendedRetrievalStatus: 'insufficient_evidence',
+-      retrievalExecutionStatus: 'unknown',
+-      conclusionReadiness: 'insufficient_do_not_conclude',
+-      knownConclusionReadiness: false,
+-      globalApplicabilitySemantics:
+-        'union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments',
+-      evidenceBasis: 'none',
+-      applicabilitySummary:
+-        'Applicability metadata unavailable; inspect source provenance and warnings before drawing conclusions.',
+-      requirementAssessments: [],
+-      applicableEvidenceIds: [],
+-      applicableChunkIds: [],
+-      backgroundEvidenceIds: [],
+-      backgroundChunkIds: [],
+-      evidenceRoleMap: {},
+-      missingRequirements: [],
+-      diagnosticReasons: [],
+-      epistemicLimitations: [],
+-      potentialConflictDetected: false,
+-      ambiguityPreserved: false,
+-      componentDegraded: false,
+-      hasConflict: false,
+-      hasServiceDegradation: false,
+-      isSafeForAffirmativeConclusion: false,
+-    };
+-  }
+-
+-  const rec = raw as Record<string, unknown> & Partial<BackendEvidenceCoverage>;
+-  const keys = Object.keys(rec);
+-  const emptyObject = keys.length === 0;
+-
+-  const rawCovStatus = typeof rec.coverage_status === 'string' ? rec.coverage_status.trim() : '';
+-  const knownCov = KNOWN_COVERAGE_STATUSES.has(rawCovStatus);
+-  const coverageStatus = rawCovStatus || 'unavailable';
+-
+-  const rawExecStatus =
+-    typeof rec.retrieval_execution_status === 'string' ? rec.retrieval_execution_status.trim() : '';
+-  const retrievalExecutionStatus = KNOWN_EXECUTION_STATUSES.has(rawExecStatus)
+-    ? rawExecStatus
+-    : rawExecStatus || 'unknown';
+-
+-  const rawRecStatus =
+-    typeof rec.recommended_retrieval_status === 'string' ? rec.recommended_retrieval_status.trim() : '';
+-  const recommendedRetrievalStatus = rawRecStatus || 'insufficient_evidence';
+-
+-  const rawReadiness =
+-    typeof rec.conclusion_readiness === 'string' ? rec.conclusion_readiness.trim() : '';
+-  const knownReadiness = KNOWN_CONCLUSION_READINESS.has(rawReadiness);
+-
+-  const potentialConflictDetected = rec.potential_conflict_detected === true;
+-  const ambiguityPreserved = rec.ambiguity_preserved === true;
+-  const componentDegraded = rec.component_degraded === true;
+-
+-  const hasConflict =
+-    potentialConflictDetected ||
+-    coverageStatus === 'conflicting_evidence' ||
+-    rawReadiness === 'conflict_unresolved_do_not_conclude';
+-
+-  const hasServiceDegradation =
+-    componentDegraded ||
+-    coverageStatus === 'unavailable_database' ||
+-    coverageStatus === 'degraded_no_candidates' ||
+-    retrievalExecutionStatus === 'failed' ||
+-    retrievalExecutionStatus === 'degraded' ||
+-    rawReadiness === 'service_degraded_do_not_conclude';
+-
+-  let conclusionReadiness = 'insufficient_do_not_conclude';
+-  if (hasConflict) {
+-    conclusionReadiness = 'conflict_unresolved_do_not_conclude';
+-  } else if (hasServiceDegradation && rawReadiness !== 'qualified_for_synthesis') {
+-    conclusionReadiness = 'service_degraded_do_not_conclude';
+-  } else if (knownReadiness && knownCov) {
+-    conclusionReadiness = rawReadiness;
+-  }
+-
+-  const roleMap: Record<string, BackendEvidenceRoleEntry> = {};
+-  if (rec.evidence_role_map && typeof rec.evidence_role_map === 'object' && !Array.isArray(rec.evidence_role_map)) {
+-    for (const [k, v] of Object.entries(rec.evidence_role_map)) {
+-      const parsed = asRoleEntry(v);
+-      if (parsed) roleMap[k] = parsed;
+-    }
+-  }
+-
+-  const assessments = Array.isArray(rec.requirement_assessments)
+-    ? rec.requirement_assessments.filter(
+-        (a): a is BackendRequirementAssessment => Boolean(a && typeof a === 'object')
+-      )
+-    : [];
+-
+-  const available = !emptyObject && (knownCov || Boolean(rawCovStatus) || Boolean(rec.applicability_summary));
+-  const summary =
+-    typeof rec.applicability_summary === 'string' && rec.applicability_summary.trim()
+-      ? rec.applicability_summary
+-      : !knownCov
+-        ? 'Unrecognized or incomplete applicability metadata; treat retrieved records with caution.'
+-        : 'Coverage details incomplete; inspect missing requirements and provenance carefully.';
+-
+-  const isSafeForAffirmativeConclusion =
+-    available &&
+-    knownCov &&
+-    !hasConflict &&
+-    !hasServiceDegradation &&
+-    !ambiguityPreserved &&
+-    (conclusionReadiness === 'ready_for_synthesis' || conclusionReadiness === 'qualified_for_synthesis');
+-
+-  return {
+-    available,
+-    emptyObject,
+-    contractVersion: typeof rec.contract_version === 'string' && rec.contract_version ? rec.contract_version : 'unknown',
+-    coverageStatus: knownCov ? coverageStatus : rawCovStatus ? `unsupported:${rawCovStatus}` : 'unavailable',
+-    knownCoverageStatus: knownCov,
+-    recommendedRetrievalStatus,
+-    retrievalExecutionStatus,
+-    conclusionReadiness,
+-    knownConclusionReadiness: knownReadiness,
+-    globalApplicabilitySemantics:
+-      typeof rec.global_applicability_semantics === 'string' && rec.global_applicability_semantics
+-        ? rec.global_applicability_semantics
+-        : 'union_of_records_supporting_at_least_one_requirement_verify_requirement_assessments',
+-    evidenceBasis: typeof rec.evidence_basis === 'string' && rec.evidence_basis ? rec.evidence_basis : 'none',
+-    applicabilitySummary: summary,
+-    requirementAssessments: assessments,
+-    applicableEvidenceIds: asStringArray(rec.applicable_evidence_ids),
+-    applicableChunkIds: asStringArray(rec.applicable_chunk_ids),
+-    backgroundEvidenceIds: asStringArray(rec.background_evidence_ids),
+-    backgroundChunkIds: asStringArray(rec.background_chunk_ids),
+-    evidenceRoleMap: roleMap,
+-    missingRequirements: asStringArray(rec.missing_requirements),
+-    diagnosticReasons: asStringArray(rec.diagnostic_reasons),
+-    epistemicLimitations: asStringArray(rec.epistemic_limitations),
+-    potentialConflictDetected,
+-    ambiguityPreserved,
+-    componentDegraded,
+-    hasConflict,
+-    hasServiceDegradation,
+-    isSafeForAffirmativeConclusion,
+-  };
+-}
+-
+-export function resolveItemBadge(
+-  itemId: string,
+-  itemType: 'evidence' | 'chunk',
+-  normalized: NormalizedEvidenceCoverage
+-): ItemBadgeDecision | null {
+-  if (!normalized.available) {
+-    return {
+-      label: 'Background Only',
+-      tone: 'slate',
+-      coveredDimensions: [],
+-      partialDimensions: [],
+-      mismatchedDimensions: [],
+-    };
+-  }
+-
+-  const roleEntry = normalized.evidenceRoleMap[itemId];
+-  const inApp =
+-    itemType === 'evidence'
+-      ? normalized.applicableEvidenceIds.includes(itemId)
+-      : normalized.applicableChunkIds.includes(itemId);
+-  const inBg =
+-    itemType === 'evidence'
+-      ? normalized.backgroundEvidenceIds.includes(itemId)
+-      : normalized.backgroundChunkIds.includes(itemId);
+-
+-  if (roleEntry?.role === 'background_only' || (!inApp && inBg)) {
+-    return {
+-      label: 'Background Only',
+-      tone: 'slate',
+-      coveredDimensions: roleEntry?.covered_dimensions ?? [],
+-      partialDimensions: roleEntry?.partial_dimensions ?? [],
+-      mismatchedDimensions: roleEntry?.mismatched_or_unestablished_dimensions ?? [],
+-    };
+-  }
+-
+-  if (roleEntry?.role === 'supporting' || inApp) {
+-    const coveredDims = roleEntry?.covered_dimensions ?? [];
+-    const partialDims = roleEntry?.partial_dimensions ?? [];
+-    const mismatchedDims = roleEntry?.mismatched_or_unestablished_dimensions ?? [];
+-    const fullReady =
+-      normalized.conclusionReadiness === 'ready_for_synthesis' &&
+-      !normalized.hasConflict &&
+-      !normalized.hasServiceDegradation &&
+-      normalized.missingRequirements.length === 0 &&
+-      partialDims.length === 0 &&
+-      mismatchedDims.length === 0;
+-
+-    if (fullReady) {
+-      return {
+-        label: 'Supporting',
+-        tone: 'emerald',
+-        coveredDimensions: coveredDims,
+-        partialDimensions: partialDims,
+-        mismatchedDimensions: mismatchedDims,
+-      };
+-    }
+-
+-    return {
+-      label: 'Partial / Scope-Limited',
+-      tone: 'amber',
+-      coveredDimensions: coveredDims,
+-      partialDimensions: partialDims,
+-      mismatchedDimensions: mismatchedDims,
+-    };
+-  }
+-
+-  return null;
+-}
+diff --git a/src/retrieval/applicability.py b/src/retrieval/applicability.py
+index 84c32af..9fd5098 100644
+--- a/src/retrieval/applicability.py
++++ b/src/retrieval/applicability.py
+@@ -56,11 +56,7 @@ _FIN_ESTIMATE_WORDS = frozenset({"estimate", "estimated", "estimates", "projecte
+ _FIN_EXPENDITURE_WORDS = frozenset({"spent", "expenditure", "utilized", "disbursed", "incurred"})
+ 
+ _APPROVAL_TEXT_PATTERN = re.compile(
+-    r"\b(?:approved|approves|approving|sanctioned|sanctions|sanctioning|allotted|released|cleared|granted|confirmed|allocated)\b",
+-    re.IGNORECASE,
+-)
+-_REVISION_SUPERSEDE_PATTERN = re.compile(
+-    r"\b(?:revis(?:ed|es|ing|ion)|supersed(?:ed|es|ing)|amend(?:ed|s|ing)|extend(?:ed|s|ing)|replac(?:ed|es|ing))\b",
++    r"\b(?:approved|approves|sanctioned|sanctions|allotted|released|cleared|granted|confirmed|allocated)\b",
+     re.IGNORECASE,
+ )
+ _APPROVAL_NEGATION_PATTERN = re.compile(
+@@ -792,16 +788,11 @@ def assess_evidence_coverage(
+ 
+     omitted_ids = {str(x) for x in (context_metadata.get("omitted_evidence_ids") or ()) if x}
+     quarantined_ids = {str(x) for x in (context_metadata.get("conflicting_evidence_ids") or ()) if x}
+-    quarantined_chunk_ids = {str(x) for x in (context_metadata.get("quarantined_chunk_ids") or ()) if x}
+-    if quarantined_chunk_ids:
+-        chunks = [c for c in chunks if c.chunk_id not in quarantined_chunk_ids]
+-        evidence = [ev for ev in evidence if str(ev.get("chunk_id") or "") not in quarantined_chunk_ids]
+     evidence_truncated = bool(context_metadata.get("evidence_truncated"))
+     omitted_impact = {
+         "omitted_evidence_count": int(context_metadata.get("omitted_evidence_count") or len(omitted_ids)),
+         "omitted_evidence_ids": sorted(omitted_ids),
+         "conflicting_evidence_ids": sorted(quarantined_ids),
+-        "quarantined_chunk_ids": sorted(quarantined_chunk_ids),
+         "evidence_truncated": evidence_truncated,
+         "truncation_reasons": list(context_metadata.get("truncation_reasons") or []),
+     }
+@@ -901,12 +892,7 @@ def assess_evidence_coverage(
+             potential_conflict_detected=False,
+             ambiguity_preserved=bool(query.ambiguous_entities),
+             component_degraded=False,
+-            diagnostic_reasons=tuple(
+-                d for d in (
+-                    "no_candidates_above_threshold",
+-                    "evidence_identity_conflict_quarantined" if (quarantined_ids or quarantined_chunk_ids) else "",
+-                ) if d
+-            ),
++            diagnostic_reasons=("no_candidates_above_threshold",),
+             warnings=(),
+             epistemic_limitations=epistemic_limits,
+         )
+@@ -929,7 +915,7 @@ def assess_evidence_coverage(
+     else:
+         evidence_basis = "none"
+ 
+-    if quarantined_ids or quarantined_chunk_ids:
++    if quarantined_ids:
+         reasons.append("evidence_identity_conflict_quarantined")
+     if evidence_truncated and (omitted_ids or int(context_metadata.get("claims_omitted_count") or 0) > 0):
+         reasons.append("evidence_omitted_under_context_limits")
+@@ -1005,19 +991,6 @@ def assess_evidence_coverage(
+         normalized_money: dict[tuple[str, float], set[str]] = {}
+         target_non_geo_check = [e for e in qreq.target_entities if e not in qreq.geographic_scope]
+         req_all_targets_check = {t.lower() for t in target_non_geo_check}
+-        q_fy_chk, q_yrs_chk = (
+-            _extract_temporal_tokens(query.original_query)
+-            if qreq.temporal_requirement == "explicit_period"
+-            else (set(), set())
+-        )
+-        has_matching_period_unit = bool(
+-            qreq.temporal_requirement == "explicit_period"
+-            and any(
+-                (q_fy_chk and (q_fy_chk & _extract_temporal_tokens(u2["text"])[0]))
+-                or (not q_fy_chk and (q_yrs_chk & _extract_temporal_tokens(u2["text"])[1]))
+-                for u2 in analysis_units
+-            )
+-        )
+         for u in analysis_units:
+             for clause in _split_clauses(u["text"]):
+                 if target_non_geo_check:
+@@ -1026,12 +999,6 @@ def assess_evidence_coverage(
+                         any(rt in oa or oa in rt for rt in req_all_targets_check) for oa in other_assets
+                     ):
+                         continue
+-                if qreq.temporal_requirement == "explicit_period" and has_matching_period_unit:
+-                    cl_fy, cl_yrs = _extract_temporal_tokens(clause)
+-                    if (cl_fy or cl_yrs) and not (
+-                        (q_fy_chk and (q_fy_chk & cl_fy)) or (not q_fy_chk and (q_yrs_chk & cl_yrs))
+-                    ):
+-                        continue
+                 cl_low = clause.lower()
+                 amt_matches = list(_CURRENCY_AMOUNT_PATTERN.finditer(clause))
+                 amt_cats: list[tuple[tuple[str, float], str | None]] = []
+@@ -1355,17 +1322,11 @@ def assess_evidence_coverage(
+         fin_conditional_units: list[dict[str, Any]] = []
+         fin_negated_units: list[dict[str, Any]] = []
+         fin_unrelated_units: list[dict[str, Any]] = []
+-        fin_period_conflict_keys: set[str] = set()
+ 
+         scope_terms: list[str] = list(qreq.geographic_scope) + [
+             e for e in qreq.target_entities if e not in qreq.geographic_scope
+         ]
+ 
+-        q_fy_fin, q_yrs_fin = (
+-            _extract_temporal_tokens(query.original_query)
+-            if qreq.temporal_requirement == "explicit_period"
+-            else (set(), set())
+-        )
+         for u in analysis_units:
+             clauses = _split_clauses(u["text"])
+             for clause in clauses:
+@@ -1373,16 +1334,6 @@ def assess_evidence_coverage(
+                 if not any(fw in cl_low for fw in _FIN_TRIGGER_WORDS) and not _CURRENCY_AMOUNT_PATTERN.search(clause):
+                     continue
+ 
+-                if qreq.temporal_requirement == "explicit_period":
+-                    cl_fy, cl_yrs = _extract_temporal_tokens(clause)
+-                    if (cl_fy or cl_yrs) and not (
+-                        (q_fy_fin and (q_fy_fin & cl_fy)) or (not q_fy_fin and (q_yrs_fin & cl_yrs))
+-                    ):
+-                        # Clause explicitly binds financial statement to a non-requested period (CAV-F01)
+-                        fin_period_conflict_keys.add(_unit_id_key(u))
+-                        fin_unrelated_units.append(u)
+-                        continue
+-
+                 # Verify clause/unit co-occurs with requested entity/geography if specified
+                 unit_or_clause_matches_scope = True
+                 if scope_terms:
+@@ -1403,13 +1354,8 @@ def assess_evidence_coverage(
+                             matches_target = False
+                     matches_geo = True
+                     if qreq.geographic_scope:
+-                        u_juris = str((u.get("source_meta") or {}).get("jurisdiction") or "").strip().lower()
+                         matches_geo = any(
+-                            any(
+-                                _token_matches_phrase(al, u["text_lower"])
+-                                or (u_juris and _token_matches_phrase(al, u_juris))
+-                                for al in qreq.entity_aliases.get(g, (g,))
+-                            )
++                            any(_token_matches_phrase(al, u["text_lower"]) for al in qreq.entity_aliases.get(g, (g,)))
+                             for g in qreq.geographic_scope
+                         )
+                     unit_or_clause_matches_scope = matches_target and matches_geo
+@@ -1762,53 +1708,35 @@ def assess_evidence_coverage(
+             missing_reqs.append("infrastructure_condition")
+             reasons.append("partial_query_coverage")
+ 
+-    # 8. Cross-requirement joint consistency check (R13-F05, RV-T24, RV-T25, RV-T26, CAV-F01)
+-    generic_ent_ids: set[str] = set()
+-    generic_labels = {"Zone", "Risk", "Mitigation", "Policy"}
+-    generic_names = set(qreq.geographic_scope) | _RISK_WORDS | _MITIGATION_WORDS
+-    for ent_obj in (*entities, *query.resolved_entities):
+-        eid_val = str(ent_obj.get("id") or ent_obj.get("entity_id") or "").strip()
+-        lbl_val = str(ent_obj.get("label") or "").strip()
+-        nm_val = str(ent_obj.get("name") or ent_obj.get("title") or "").strip().lower()
+-        if eid_val and (lbl_val in generic_labels or nm_val in generic_names):
+-            generic_ent_ids.add(eid_val)
+-
+-    def _unit_tech_ids(u: Mapping[str, Any]) -> set[str]:
+-        return {m.group(0).lower() for m in _TECH_ID_PATTERN.finditer(u["text"])}
++    # 8. Cross-requirement joint consistency check (R13-F05, RV-T24, RV-T25, RV-T26)
++    def _doc_id_of(u: Mapping[str, Any]) -> str:
++        chk = u.get("chunk")
++        if chk and getattr(chk, "document_id", ""):
++            return str(chk.document_id)
++        return str((u.get("source_meta") or {}).get("id") or "")
+ 
+     def _units_are_linked(u1: Mapping[str, Any], u2: Mapping[str, Any]) -> bool:
+         if _unit_id_key(u1) == _unit_id_key(u2):
+             return True
+-        if set(u1.get("claim_ids") or ()) & set(u2.get("claim_ids") or ()):
++        d1, d2 = _doc_id_of(u1), _doc_id_of(u2)
++        if d1 and d2 and d1 == d2:
+             return True
+-        if _unit_tech_ids(u1) & _unit_tech_ids(u2):
++        if set(u1.get("claim_ids") or ()) & set(u2.get("claim_ids") or ()):
+             return True
+         for tid in qreq.technical_identifiers:
+             tl = tid.lower()
+             if _token_matches_phrase(tl, u1["text_lower"]) and _token_matches_phrase(tl, u2["text_lower"]):
+                 return True
+         c1, c2 = u1.get("chunk"), u2.get("chunk")
+-        eids1 = {str(x) for x in (getattr(c1, "entity_ids", ()) or ()) if str(x) not in generic_ent_ids}
+-        eids2 = {str(x) for x in (getattr(c2, "entity_ids", ()) or ()) if str(x) not in generic_ent_ids}
++        eids1 = set(getattr(c1, "entity_ids", ()) or ())
++        eids2 = set(getattr(c2, "entity_ids", ()) or ())
+         if eids1 & eids2:
+-            target_non_geo_l = {e.lower() for e in qreq.target_entities if e not in qreq.geographic_scope}
+-            if target_non_geo_l:
+-                for unit in (u1, u2):
+-                    assets_u = {m.group(1).strip().lower() for m in _NAMED_ASSET_PATTERN.finditer(unit["text"])}
+-                    if assets_u and not any(
+-                        any(rt in oa or oa in rt for rt in target_non_geo_l) for oa in assets_u
+-                    ):
+-                        return False
+             return True
+         return False
+ 
+     units_by_key = {_unit_id_key(u): u for u in analysis_units}
+-    if qreq.financial_requirement is not None:
+-        pass  # variable initialized safely below if needed
+-    fin_pconf_keys: set[str] = locals().get("fin_period_conflict_keys", set())
+-
+-    # Check joint binding whenever financial_scope has approved or period-conflicting statements and at least one other scope/period/entity was requested
+-    if (fin_approved_keys or fin_pconf_keys) and (
++    # Check joint binding whenever financial_scope is covered and at least one other scope/period/entity was requested
++    if fin_approved_keys and (
+         qreq.temporal_requirement == "explicit_period"
+         or bool(qreq.geographic_scope)
+         or any(e not in qreq.geographic_scope for e in qreq.target_entities)
+@@ -1833,13 +1761,8 @@ def assess_evidence_coverage(
+             temp_ok = True
+             if qreq.temporal_requirement == "explicit_period" and temp_matched_keys:
+                 if fk in temp_other_keys and fk not in temp_matched_keys:
+-                    # Financial record itself names a conflicting year/FY; only valid if linked to a superseding/revised approval
+-                    temp_ok = any(
+-                        _units_are_linked(uf, units_by_key[tk])
+-                        and bool(_REVISION_SUPERSEDE_PATTERN.search(units_by_key[tk]["text"]))
+-                        and tk in fin_approved_keys
+-                        for tk in temp_matched_keys
+-                    )
++                    # Financial record itself names a conflicting year/FY! Only valid if linked to matching period record
++                    temp_ok = any(_units_are_linked(uf, units_by_key[tk]) for tk in temp_matched_keys)
+                 elif fk not in temp_matched_keys:
+                     temp_ok = any(_units_are_linked(uf, units_by_key[tk]) for tk in temp_matched_keys)
+             if geo_ok and ent_ok and temp_ok:
+diff --git a/tests/test_final_retrieval_acceptance.py b/tests/test_final_retrieval_acceptance.py
+deleted file mode 100644
+index 28c7062..0000000
+--- a/tests/test_final_retrieval_acceptance.py
++++ /dev/null
+@@ -1,460 +0,0 @@
+-"""
+-Final Combined Retrieval Acceptance Suite (R1.2-V + R1.3-V Integration Closure).
+-
+-Verifies:
+-- CAV-F01: Strict joint consistency & financial-period binding across same/cross-doc chunks
+-- CAV-F02: Complete outcome-status vocabulary across execution, coverage, retrieval & readiness
+-- CAV-F03: Real serialized evidence_role_map schema (covered/partial/mismatched dimensions)
+-- Section 8: Cross-stage provenance quarantine, span integrity, text-only & API end-to-end checks
+-"""
+-
+-from __future__ import annotations
+-
+-from contextlib import contextmanager
+-from typing import Any
+-
+-from fastapi.testclient import TestClient
+-from neo4j.exceptions import ServiceUnavailable
+-import pytest
+-
+-from src.api.main import create_app
+-from src.config.settings import Settings
+-from src.embeddings.embedder import EmbeddingModel
+-from src.knowledge_graph.connection import DatabaseHealthStatus, DatabaseLifecycleManager
+-from src.models.retrieval import QueryAnalysis, RetrievedChunk
+-from src.retrieval.applicability import assess_evidence_coverage
+-from src.retrieval.context_builder import _resolve_quote_span
+-from src.retrieval.fusion import SCORING_CONTRACT_VERSION, ResultFusionEngine
+-from src.retrieval.pipeline import RetrievalPipeline
+-
+-
+-class _StubEmbedder(EmbeddingModel):
+-    @property
+-    def dimension(self) -> int:
+-        return 384
+-
+-    def embed_text(self, text: str) -> list[float]:
+-        return [0.05] * 384
+-
+-    def embed_batch(self, texts):
+-        return [self.embed_text(t) for t in texts]
+-
+-
+-class _IsoReadConn:
+-    database = "cav_db"
+-
+-    def __init__(
+-        self,
+-        *,
+-        vector_rows: list[dict[str, Any]] | None = None,
+-        keyword_rows: list[dict[str, Any]] | None = None,
+-        graph_rows: list[dict[str, Any]] | None = None,
+-        context_row: dict[str, Any] | None = None,
+-        fail_vector: bool = False,
+-        fail_all: bool = False,
+-    ) -> None:
+-        self.vector_rows = vector_rows or []
+-        self.keyword_rows = keyword_rows or []
+-        self.graph_rows = graph_rows or []
+-        self.context_row = context_row
+-        self.fail_vector = fail_vector
+-        self.fail_all = fail_all
+-
+-    def verify_connectivity(self) -> None:
+-        if self.fail_all:
+-            raise ServiceUnavailable("Simulated outage")
+-
+-    def check_health(self, *, database=None, verify_schema_indexes: bool = True) -> DatabaseHealthStatus:
+-        return DatabaseHealthStatus(
+-            not self.fail_all, not self.fail_all, "cav_db", "bolt", 1.0, True, "ONLINE", True, "ok"
+-        )
+-
+-    def close(self) -> None:
+-        pass
+-
+-    @contextmanager
+-    def read_session(self, *, database: str | None = None):
+-        conn = self
+-
+-        class _Tx:
+-            def run(self, cypher: str, **params: Any):
+-                if conn.fail_all:
+-                    raise ServiceUnavailable("Simulated DB outage")
+-
+-                class _R:
+-                    def __init__(self, rows: list[dict[str, Any]]) -> None:
+-                        self._rows = rows
+-
+-                    def data(self):
+-                        return list(self._rows)
+-
+-                    def single(self):
+-                        return self._rows[0] if self._rows else None
+-
+-                    def __iter__(self):
+-                        return iter(self._rows)
+-
+-                if "OPTIONAL MATCH (c:Chunk)-[:MENTIONS]->(e)" in cypher:
+-                    return _R([])
+-                if "db.index.vector.queryNodes" in cypher:
+-                    if conn.fail_vector:
+-                        raise ServiceUnavailable("Vector channel unavailable")
+-                    return _R(conn.vector_rows)
+-                if "db.index.fulltext.queryNodes" in cypher:
+-                    return _R(conn.keyword_rows)
+-                if "specificity_score" in cypher:
+-                    return _R(conn.graph_rows)
+-                if "collect(DISTINCT entity) AS entities" in cypher:
+-                    return _R([conn.context_row] if conn.context_row else [])
+-                return _R([])
+-
+-        class _S:
+-            def execute_read(self, fn, *a, **k):
+-                return fn(_Tx(), *a, **k)
+-
+-        yield _S()
+-
+-    @contextmanager
+-    def session(self, *, database: str | None = None):
+-        with self.read_session(database=database) as s:
+-            yield s
+-
+-
+-def _settings() -> Settings:
+-    return Settings(
+-        neo4j_uri="bolt://127.0.0.1:7687",
+-        neo4j_username="neo4j",
+-        neo4j_password="synthetic-cav-password",
+-        neo4j_database="cav_db",
+-        vector_weight=0.5,
+-        keyword_weight=0.2,
+-        graph_weight=0.3,
+-        vector_score_threshold=0.62,
+-        keyword_score_threshold=0.60,
+-    )
+-
+-
+-def _qa(
+-    q: str,
+-    ents: tuple[str, ...] = (),
+-    resolved: tuple[dict[str, Any], ...] | None = None,
+-    intent: str = "budget",
+-) -> QueryAnalysis:
+-    res = (
+-        resolved
+-        if resolved is not None
+-        else tuple(
+-            {
+-                "entity_id": f"E-{i}",
+-                "label": "Zone" if e.lower() in ("kochi", "chennai") else "Infrastructure",
+-                "name": e,
+-                "matched_phrase": e,
+-            }
+-            for i, e in enumerate(ents)
+-        )
+-    )
+-    return QueryAnalysis(
+-        original_query=q,
+-        normalized_query=q.lower(),
+-        query_type="natural_language",
+-        entities=ents,
+-        keywords=tuple(w for w in q.lower().split() if len(w) > 2),
+-        retrieval_intent=intent,
+-        resolved_entities=res,
+-    )
+-
+-
+-def _chk(cid: str, txt: str, doc: str = "DOC-1", ent_ids: tuple[str, ...] = (), page: int = 1) -> RetrievedChunk:
+-    return RetrievedChunk(
+-        cid, txt, page, doc, f"{doc}.pdf", 0.85, 1.5, 0.0, 0.85, 0.6, 0.0, 0.55,
+-        ("keyword", "vector"), entity_ids=ent_ids,
+-    )
+-
+-
+-class TestCavF01JointConsistencyAndTemporalBinding:
+-    """CAV-F01 Cases 1-6."""
+-
+-    def test_case1_same_document_different_project_allocations_not_linked(self) -> None:
+-        q = _qa(
+-            "What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C1", "Kochi Perandoor canal requires desilting.", "DOC-SAME"),
+-                _chk("C2", "Kochi approved Rs 35 crore for Edappally canal in FY 2025-26.", "DOC-SAME"),
+-            ),
+-            entities=(), claims=(), evidence=(),
+-            sources=({"id": "DOC-SAME", "jurisdiction": "Kochi"},),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res.recommended_retrieval_status == "insufficient_evidence"
+-        assert res.conclusion_readiness == "insufficient_do_not_conclude"
+-        assert "financial_scope:approved_allocation" in res.missing_requirements
+-
+-    def test_case2_generic_municipality_or_risk_entity_overlap_rejected(self) -> None:
+-        q = _qa(
+-            "What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C1", "Kochi Perandoor canal flood drainage survey.", "DOC-1", ent_ids=("ENT-FLOOD", "ENT-KOCHI")),
+-                _chk("C2", "Kochi municipal flood fund approved Rs 20 crore for Edappally canal in FY 2025-26.", "DOC-2", ent_ids=("ENT-FLOOD", "ENT-KOCHI")),
+-            ),
+-            entities=(
+-                {"id": "ENT-FLOOD", "label": "Risk", "name": "urban flood"},
+-                {"id": "ENT-KOCHI", "label": "Zone", "name": "Kochi"},
+-            ),
+-            claims=(), evidence=(),
+-            sources=({"id": "DOC-1", "jurisdiction": "Kochi"}, {"id": "DOC-2", "jurisdiction": "Kochi"}),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res.recommended_retrieval_status == "insufficient_evidence"
+-        assert res.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-    def test_case3_historical_approval_linked_to_unrelated_fy25_statement_rejected(self) -> None:
+-        q = _qa(
+-            "What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        # Same document AND shared project entity ID without revision cannot combine FY 2020-21 approval with FY 2025-26 audit calendar
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C1", "Kochi approved Rs 12 crore for Perandoor canal in FY 2020-21.", "DOC-SAME", ent_ids=("ENT-PERANDOOR",)),
+-                _chk("C2", "Kochi Perandoor canal municipal inspection calendar covers FY 2025-26.", "DOC-SAME", ent_ids=("ENT-PERANDOOR",)),
+-            ),
+-            entities=({"id": "ENT-PERANDOOR", "label": "Infrastructure", "name": "Perandoor canal"},),
+-            claims=(), evidence=(),
+-            sources=({"id": "DOC-SAME", "jurisdiction": "Kochi"},),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res.recommended_retrieval_status == "insufficient_evidence"
+-        assert res.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-    def test_case4_multi_project_multi_period_in_single_passage_rejected(self) -> None:
+-        q = _qa(
+-            "What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk(
+-                    "C1",
+-                    "In FY 2020-21 Kochi approved Rs 12 crore for Perandoor canal. "
+-                    "In FY 2025-26 Kochi approved Rs 20 crore for Edappally canal.",
+-                    "DOC-1",
+-                ),
+-            ),
+-            entities=(), claims=(), evidence=(),
+-            sources=({"id": "DOC-1", "jurisdiction": "Kochi"},),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res.recommended_retrieval_status == "insufficient_evidence"
+-        assert res.conclusion_readiness == "insufficient_do_not_conclude"
+-        assert res.coverage_status != "adequate"
+-
+-    def test_case5_legitimately_linked_cross_document_project_preserved(self) -> None:
+-        q = _qa(
+-            "What budget allocations are approved for PRJ-KOC-01 Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C-1", "Kochi approved Rs 42 crore allocation for PRJ-KOC-01 Perandoor canal.", "DOC-1", ent_ids=("ENT-P",)),
+-                _chk("C-2", "Project PRJ-KOC-01 disbursement schedule applies to FY 2025-26.", "DOC-2", ent_ids=("ENT-P",)),
+-            ),
+-            entities=({"id": "ENT-P", "label": "Project", "name": "PRJ-KOC-01"},),
+-            claims=(), evidence=(),
+-            sources=({"id": "DOC-1", "jurisdiction": "Kochi"}, {"id": "DOC-2", "jurisdiction": "Kochi"}),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res.coverage_status == "adequate"
+-        assert res.recommended_retrieval_status == "success"
+-        assert res.conclusion_readiness == "ready_for_synthesis"
+-
+-    def test_case6_revised_superseded_approved_vs_draft_revision(self) -> None:
+-        q = _qa(
+-            "What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?",
+-            ("kochi", "perandoor canal"),
+-        )
+-        res_approved = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C-1", "Original FY 2020-21 allocation of Rs 12 crore for PRJ-KOC-01 Kochi Perandoor canal.", "DOC-1", ent_ids=("ENT-P",)),
+-                _chk("C-2", "Municipal order revised PRJ-KOC-01 Perandoor canal allocation, approving Rs 42 crore effective FY 2025-26.", "DOC-2", ent_ids=("ENT-P",)),
+-            ),
+-            entities=(), claims=(), evidence=(),
+-            sources=({"id": "DOC-1", "jurisdiction": "Kochi"}, {"id": "DOC-2", "jurisdiction": "Kochi"}),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res_approved.coverage_status == "adequate"
+-        assert res_approved.conclusion_readiness == "ready_for_synthesis"
+-        assert res_approved.potential_conflict_detected is False
+-
+-        # Proposed revision must still be treated as partial / not approved
+-        res_draft = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C-2D", "Draft proposal recommends revising PRJ-KOC-01 Perandoor canal allocation to Rs 42 crore for FY 2025-26.", "DOC-2"),
+-            ),
+-            entities=(), claims=(), evidence=(),
+-            sources=({"id": "DOC-2", "jurisdiction": "Kochi"},),
+-            context_metadata={}, component_statuses={"vector": "ok"},
+-        )
+-        assert res_draft.recommended_retrieval_status == "insufficient_evidence"
+-        assert res_draft.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-
+-class TestCavF02AndF03StatusAndRoleContracts:
+-    """CAV-F02 complete status vocabulary & CAV-F03 real evidence_role_map schema."""
+-
+-    def test_cav_f02_all_execution_coverage_retrieval_readiness_branches(self) -> None:
+-        # 1. Empty query
+-        r_empty = assess_evidence_coverage(_qa(""), chunks=(), entities=(), claims=(), evidence=(), sources=(), context_metadata={}, component_statuses={"query_analyzer": "empty_query"})
+-        assert r_empty.coverage_status == "empty_query"
+-        assert r_empty.retrieval_execution_status == "rejected_empty"
+-        assert r_empty.recommended_retrieval_status == "no_relevant_context"
+-        assert r_empty.conclusion_readiness == "insufficient_do_not_conclude"
+-
+-        # 2. All DB failed
+-        r_db = assess_evidence_coverage(
+-            _qa("flood risk"), chunks=(), entities=(), claims=(), evidence=(), sources=(), context_metadata={},
+-            component_statuses={"vector": "database_unavailable", "keyword": "database_unavailable"},
+-            had_retriever_errors=True, all_db_failed=True,
+-        )
+-        assert r_db.coverage_status == "unavailable_database"
+-        assert r_db.retrieval_execution_status == "failed"
+-        assert r_db.recommended_retrieval_status == "database_unavailable"
+-        assert r_db.conclusion_readiness == "service_degraded_do_not_conclude"
+-
+-        # 3. Degraded partial channel failure with zero chunks
+-        r_deg = assess_evidence_coverage(
+-            _qa("flood risk"), chunks=(), entities=(), claims=(), evidence=(), sources=(), context_metadata={},
+-            component_statuses={"vector": "unavailable", "keyword": "ok"},
+-            had_retriever_errors=True, all_db_failed=False,
+-        )
+-        assert r_deg.coverage_status == "degraded_no_candidates"
+-        assert r_deg.retrieval_execution_status == "degraded"
+-        assert r_deg.recommended_retrieval_status == "retrieval_component_unavailable"
+-        assert r_deg.conclusion_readiness == "service_degraded_do_not_conclude"
+-
+-        # 4. Clean empty candidates
+-        r_none = assess_evidence_coverage(
+-            _qa("flood risk"), chunks=(), entities=(), claims=(), evidence=(), sources=(), context_metadata={},
+-            component_statuses={"vector": "ok", "keyword": "ok"},
+-        )
+-        assert r_none.coverage_status == "no_relevant_candidates"
+-        assert r_none.retrieval_execution_status == "completed"
+-        assert r_none.recommended_retrieval_status == "no_relevant_context"
+-
+-    def test_cav_f03_evidence_role_map_real_schema_keys(self) -> None:
+-        q = _qa("What budget allocations were approved for Kochi Perandoor canal in FY 2025-26?", ("kochi", "perandoor canal"))
+-        res = assess_evidence_coverage(
+-            q,
+-            chunks=(
+-                _chk("C-HIST", "Kochi approved Rs 12 crore for Perandoor canal in FY 2020-21.", "D-1"),
+-                RetrievedChunk("C-UNREL", "Tourism museum brochure without municipal storm or fiscal facts.", 1, "D-2", "D-2.pdf", 0.63, 0.0, 0.0, 0.63, 0.0, 0.0, 0.315, ("vector",)),
+-            ),
+-            entities=(),
+-            claims=({"id": "CLM-H", "statement": "FY 2020-21 budget"}, {"id": "CLM-U", "statement": "Museum note"}),
+-            evidence=(
+-                {"id": "EV-HIST", "claim_id": "CLM-H", "chunk_id": "C-HIST", "text": "Kochi approved Rs 12 crore for Perandoor canal in FY 2020-21.", "supports": True},
+-                {"id": "EV-UNREL", "claim_id": "CLM-U", "chunk_id": "C-UNREL", "text": "Tourism museum brochure without municipal storm or fiscal facts.", "supports": True},
+-            ),
+-            sources=({"id": "D-1", "jurisdiction": "Kochi"}, {"id": "D-2", "jurisdiction": "Madurai"}),
+-            context_metadata={},
+-            component_statuses={"vector": "ok"},
+-        )
+-        d = res.to_dict()
+-        role_map = d["evidence_role_map"]
+-        assert "EV-HIST" in role_map and "EV-UNREL" in role_map
+-        assert role_map["EV-HIST"]["role"] == "supporting"
+-        assert role_map["EV-UNREL"]["role"] == "background_only"
+-        for entry in role_map.values():
+-            assert set(entry.keys()) == {
+-                "record_type",
+-                "role",
+-                "covered_dimensions",
+-                "partial_dimensions",
+-                "mismatched_or_unestablished_dimensions",
+-            }
+-            assert entry["role"] in {"supporting", "background_only"}
+-            # Ensure documented-drift keys do NOT appear
+-            assert "supports_dimensions" not in entry
+-            assert "background_dimensions" not in entry
+-
+-
+-class TestSection8CrossStageIntegration:
+-    """End-to-end R1.2-V provenance + R1.3-V applicability + API TestClient."""
+-
+-    def test_section8_quarantined_and_malformed_candidates_never_leak_and_clean_text_preserved(
+-        self, monkeypatch: pytest.MonkeyPatch
+-    ) -> None:
+-        # Directly calling assess_evidence_coverage with quarantined_chunk_ids blocks secondary leakage too
+-        q_direct = _qa("What budget was approved for Kochi Perandoor canal in FY 2025-26?", ("kochi", "perandoor canal"))
+-        cov_direct = assess_evidence_coverage(
+-            q_direct,
+-            chunks=(_chk("C-QUAR", "Kochi approved Rs 42 crore for Perandoor canal in FY 2025-26.", "D-Q"),),
+-            entities=(),
+-            claims=({"id": "CLM-Q", "statement": "Budget"},),
+-            evidence=({"id": "EV-Q", "claim_id": "CLM-Q", "chunk_id": "C-QUAR", "text": "Kochi approved Rs 42 crore for Perandoor canal in FY 2025-26.", "supports": True},),
+-            sources=({"id": "D-Q", "jurisdiction": "Kochi"},),
+-            context_metadata={"quarantined_chunk_ids": ["C-QUAR"]},
+-            component_statuses={"vector": "ok"},
+-        )
+-        assert cov_direct.applicable_chunk_ids == ()
+-        assert cov_direct.applicable_evidence_ids == ()
+-        assert cov_direct.conclusion_readiness == "insufficient_do_not_conclude"
+-        assert "evidence_identity_conflict_quarantined" in cov_direct.diagnostic_reasons
+-
+-        # Full FastAPI + RetrievalPipeline + Fusion + ContextBuilder + Applicability check
+-        exact_text = "  Kochi municipal drainage preparedness guidance reduces urban flood impact."
+-        conn = _IsoReadConn(
+-            vector_rows=[
+-                {"chunk_id": "C-TEXT", "text": exact_text, "page_number": 3, "document_id": "D-OK", "source_path": "ok.pdf", "source_title": " Flood Manual ", "score": 0.84},
+-                {"chunk_id": "C-FRAC", "text": "Kochi approved Rs 42 crore for Perandoor canal in FY 2025-26.", "page_number": 1.9, "document_id": "D-BAD", "source_path": "bad.pdf", "score": 0.92},
+-                {"chunk_id": "C-INF", "text": "Kochi approved Rs 42 crore for Perandoor canal in FY 2025-26.", "page_number": float("inf"), "document_id": "D-BAD2", "source_path": "bad2.pdf", "score": 0.91},
+-                {"chunk_id": "C-WS", "text": "Kochi approved Rs 42 crore.", "page_number": 2, "document_id": "D-WS", "source_path": "ws.pdf", "score": 0.89},
+-            ],
+-            keyword_rows=[
+-                {"chunk_id": "C-WS", "text": " Kochi approved Rs 42 crore.", "page_number": 2, "document_id": "D-WS", "source_path": "ws.pdf", "score": 2.1},
+-            ],
+-            context_row={
+-                "entities": [{"id": "ENT-1", "name": "urban flood", "source_chunk_id": "C-TEXT"}],
+-                "relationships": [],
+-                "claims": [{"id": "CLM-BAD", "statement": "Bad claim", "source_chunk_id": "C-FRAC"}],
+-                "evidence": [{"id": "EV-BAD", "claim_id": "CLM-BAD", "chunk_id": "C-FRAC", "text": "Kochi approved Rs 42 crore", "supports": True}],
+-                "sources": [{"id": "D-OK", "title": "Flood Manual", "jurisdiction": "Kochi"}],
+-            },
+-        )
+-        monkeypatch.setattr(DatabaseLifecycleManager, "startup", lambda self, verify=True: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "get_connection", lambda self: conn)
+-        monkeypatch.setattr(DatabaseLifecycleManager, "health", lambda self, **kw: conn.check_health(**kw))
+-        monkeypatch.setattr(DatabaseLifecycleManager, "shutdown", lambda self: conn.close())
+-
+-        app = create_app(settings=_settings(), embedder=_StubEmbedder())
+-        with TestClient(app) as client:
+-            resp = client.post("/api/v1/retrieval/search", json={"query": "urban flood preparedness in Kochi", "top_k": 5})
+-            assert resp.status_code == 200
+-            body = resp.json()
+-            assert [c["chunk_id"] for c in body["chunks"]] == ["C-TEXT"]
+-            assert body["chunks"][0]["text"] == exact_text
+-            assert _resolve_quote_span(body["chunks"][0]["text"], "Kochi municipal drainage") == [2, 26]
+-            assert body["chunks"][0]["source_title"] == "Flood Manual"
+-            assert body["evidence"] == []
+-            assert body["claims"] == []
+-            sm = body["scoring_metadata"]
+-            assert sm["scoring_contract_version"] == SCORING_CONTRACT_VERSION
+-            assert sm["conflicting_chunk_ids"] == ["C-FRAC", "C-INF", "C-WS"]
+-            assert body["context_metadata"]["quarantined_chunk_ids"] == ["C-FRAC", "C-INF", "C-WS"]
+-            ec = body["evidence_coverage"]
+-            assert ec["applicable_chunk_ids"] == ["C-TEXT"]
+-            assert ec["evidence_basis"] == "chunk_text_only"
+-            assert "EV-BAD" not in ec["applicable_evidence_ids"]
+-            assert "C-FRAC" not in ec["applicable_chunk_ids"]

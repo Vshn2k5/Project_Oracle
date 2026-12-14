@@ -1,0 +1,284 @@
+diff --git a/src/api/routes/retrieval.py b/src/api/routes/retrieval.py
+index 083a106..2a85631 100644
+--- a/src/api/routes/retrieval.py
++++ b/src/api/routes/retrieval.py
+@@ -59,7 +59,6 @@ def search_knowledge_graph(
+         retrieval_status=ctx.retrieval_status,
+         score_calibration=ctx.score_calibration,
+         scoring_metadata=dict(ctx.scoring_metadata),
+-        evidence_coverage=dict(ctx.evidence_coverage),
+         chunks=chunks_dto,
+         matched_entities=list(ctx.matched_entities),
+         ambiguous_entities=list(ctx.ambiguous_entities),
+diff --git a/src/api/schemas.py b/src/api/schemas.py
+index d7cd15c..5ad384f 100644
+--- a/src/api/schemas.py
++++ b/src/api/schemas.py
+@@ -190,7 +190,6 @@ class SearchResponse(BaseModel):
+     retrieval_status: str
+     score_calibration: str
+     scoring_metadata: dict[str, Any] = Field(default_factory=dict)
+-    evidence_coverage: dict[str, Any] = Field(default_factory=dict)
+     chunks: list[RetrievedChunkDTO]
+     matched_entities: list[dict[str, Any]]
+     ambiguous_entities: list[dict[str, Any]]
+diff --git a/src/models/retrieval.py b/src/models/retrieval.py
+index 8807b31..573c1e3 100644
+--- a/src/models/retrieval.py
++++ b/src/models/retrieval.py
+@@ -70,7 +70,6 @@ class RetrievedContext:
+     ambiguous_entities: tuple[dict[str, Any], ...] = ()
+     score_calibration: str = "uncalibrated_heuristic_fusion"
+     scoring_metadata: dict[str, Any] = field(default_factory=dict)
+-    evidence_coverage: dict[str, Any] = field(default_factory=dict)
+     component_latencies_ms: dict[str, float] = field(default_factory=dict)
+     warnings: tuple[str, ...] = ()
+     limitations: tuple[str, ...] = ()
+diff --git a/src/retrieval/__init__.py b/src/retrieval/__init__.py
+index 51cb88a..d8b8689 100644
+--- a/src/retrieval/__init__.py
++++ b/src/retrieval/__init__.py
+@@ -1,14 +1,5 @@
+ """Hybrid GraphRAG Retrieval layer for Project Oracle."""
+ 
+-from src.retrieval.applicability import (
+-    APPLICABILITY_CONTRACT_VERSION,
+-    EvidenceCoverageAssessment,
+-    QueryRequirement,
+-    QueryRequirements,
+-    RequirementAssessment,
+-    assess_evidence_coverage,
+-    extract_query_requirements,
+-)
+ from src.retrieval.context_builder import ContextBuilder
+ from src.retrieval.entity_resolver import (
+     EntityCatalogEntry,
+@@ -24,22 +15,15 @@ from src.retrieval.query_analyzer import QueryAnalyzer
+ from src.retrieval.vector_retriever import VectorRetriever
+ 
+ __all__ = [
+-    "APPLICABILITY_CONTRACT_VERSION",
+     "ContextBuilder",
+     "EntityCatalogEntry",
+     "EntityResolutionResult",
+     "EntityResolver",
+-    "EvidenceCoverageAssessment",
+     "GraphRetriever",
+     "KeywordRetriever",
+     "QueryAnalyzer",
+-    "QueryRequirement",
+-    "QueryRequirements",
+-    "RequirementAssessment",
+     "ResultFusionEngine",
+     "RetrievalPipeline",
+     "VectorRetriever",
+-    "assess_evidence_coverage",
+-    "extract_query_requirements",
+     "normalize_entity_surface",
+ ]
+diff --git a/src/retrieval/pipeline.py b/src/retrieval/pipeline.py
+index a775406..31de9bc 100644
+--- a/src/retrieval/pipeline.py
++++ b/src/retrieval/pipeline.py
+@@ -15,9 +15,8 @@ from typing import Any
+ from src.config.settings import Settings
+ from src.embeddings.embedder import EmbeddingModel, create_embedder
+ from src.knowledge_graph.connection import Neo4jConnection
+-from src.models.retrieval import QueryAnalysis, RetrievedContext
++from src.models.retrieval import RetrievedContext
+ 
+-from .applicability import assess_evidence_coverage
+ from .context_builder import ContextBuilder
+ from .entity_resolver import EntityResolver
+ from .fusion import ResultFusionEngine
+@@ -103,24 +102,6 @@ class RetrievalPipeline:
+         component_statuses: dict[str, str] = {}
+ 
+         if not query or not query.strip():
+-            blank_analysis = QueryAnalysis(
+-                original_query=query,
+-                normalized_query="",
+-                query_type="natural_language",
+-                entities=(),
+-                keywords=(),
+-                retrieval_intent="general",
+-            )
+-            cov = assess_evidence_coverage(
+-                blank_analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses={"query_analyzer": "empty_query"},
+-            )
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -130,11 +111,10 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status="no_relevant_context",
+                 warnings=("Empty or whitespace-only query rejected cleanly.",),
+-                limitations=("No retrieval executed for blank query.", *cov.epistemic_limitations),
++                limitations=("No retrieval executed for blank query.",),
+                 scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+-                evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses={"query_analyzer": "empty_query"},
+             )
+@@ -195,18 +175,6 @@ class RetrievalPipeline:
+         # All active DB components failed -> database_unavailable
+         expected_db_comps = 3 if analysis.entities else 2
+         if db_errors >= expected_db_comps:
+-            cov = assess_evidence_coverage(
+-                analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses=component_statuses,
+-                had_retriever_errors=True,
+-                all_db_failed=True,
+-            )
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -216,13 +184,12 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status="database_unavailable",
+                 matched_entities=analysis.resolved_entities,
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=("Database queries failed across active retrievers.",),
+-                limitations=("Neo4j database unavailable during retrieval.", *cov.epistemic_limitations),
++                limitations=("Neo4j database unavailable during retrieval.",),
+                 scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+-                evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -250,34 +217,16 @@ class RetrievalPipeline:
+             invalid_scores_filtered=invalid_scores_filtered
+         )
+ 
+-        eff_vec_threshold = (
+-            self._settings.vector_score_threshold
+-            if vector_threshold is None
+-            else float(vector_threshold)
+-        )
+-
+         if not fused_chunks:
++            if non_db_errors > 0 or db_errors > 0:
++                status = "retrieval_component_unavailable"
++            else:
++                status = "no_relevant_context"
+             if self._vector_retriever.last_filtered_out_count > 0:
+                 warnings.append(
+                     f"Filtered {self._vector_retriever.last_filtered_out_count} vector candidate(s) "
+-                    f"below threshold ({eff_vec_threshold:.2f})."
++                    f"below threshold ({self._settings.vector_score_threshold if vector_threshold is None else vector_threshold:.2f})."
+                 )
+-            cov = assess_evidence_coverage(
+-                analysis,
+-                chunks=(),
+-                entities=(),
+-                claims=(),
+-                evidence=(),
+-                sources=(),
+-                context_metadata={},
+-                component_statuses=component_statuses,
+-                vector_threshold=eff_vec_threshold,
+-                had_retriever_errors=(non_db_errors > 0 or db_errors > 0),
+-                all_db_failed=False,
+-            )
+-            for cw in cov.warnings:
+-                if cw not in warnings:
+-                    warnings.append(cw)
+             latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+             return RetrievedContext(
+                 query=query,
+@@ -287,17 +236,15 @@ class RetrievalPipeline:
+                 claims=(),
+                 evidence=(),
+                 sources=(),
+-                retrieval_status=cov.recommended_retrieval_status,
++                retrieval_status=status,
+                 matched_entities=analysis.resolved_entities,
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=tuple(warnings),
+                 limitations=(
+                     "No source chunks met configured relevance thresholds.",
+                     "Retrieved chunks reflect current ingested corpus scope only.",
+-                    *cov.epistemic_limitations,
+                 ),
+                 scoring_metadata=scoring_metadata,
+-                evidence_coverage=cov.to_dict(),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -317,34 +264,23 @@ class RetrievalPipeline:
+             if ctx_warn not in warnings:
+                 warnings.append(str(ctx_warn))
+ 
+-        # 5. Deterministic Contextual Applicability & Post-Context Evidence Coverage (R1.3)
++        # Distinguish weak vector-only partial match with zero keyword/graph/claim corroboration
+         claims = tuple(graph_context["claims"])
+         evidence = tuple(graph_context["evidence"])
+-        ctx_meta = dict(graph_context.get("context_metadata") or {})
+-        t_app = time.perf_counter()
+-        cov = assess_evidence_coverage(
+-            analysis,
+-            chunks=fused_chunks,
+-            entities=graph_context["entities"],
+-            claims=claims,
+-            evidence=evidence,
+-            sources=graph_context["sources"],
+-            context_metadata=ctx_meta,
+-            component_statuses=component_statuses,
+-            vector_threshold=eff_vec_threshold,
+-            had_retriever_errors=(non_db_errors > 0 or db_errors > 0),
+-            all_db_failed=False,
+-        )
+-        latencies_ms["applicability_ms"] = round((time.perf_counter() - t_app) * 1000.0, 2)
+-        retrieval_status = cov.recommended_retrieval_status
+-        for cw in cov.warnings:
+-            if cw not in warnings:
+-                warnings.append(cw)
++        if not evidence and not keyword_results and not graph_results:
++            retrieval_status = "insufficient_evidence"
++            warnings.append(
++                "Candidate chunks had no keyword/graph corroboration or supporting evidence records."
++            )
++        elif not evidence:
++            retrieval_status = "insufficient_evidence"
++            warnings.append("No linked Claim/Evidence records matched the retrieved chunks.")
++        else:
++            retrieval_status = "success"
+ 
+         limitations = (
+             "Heuristic fused scores are ranking signals only, not calibrated probabilities.",
+             "Current graph knowledge reflects persisted real-document corpus scope (check source jurisdiction/dates).",
+-            *cov.epistemic_limitations,
+         )
+         latencies_ms["total_ms"] = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+ 
+@@ -361,10 +297,9 @@ class RetrievalPipeline:
+             ambiguous_entities=analysis.ambiguous_entities,
+             score_calibration="uncalibrated_heuristic_fusion",
+             scoring_metadata=scoring_metadata,
+-            evidence_coverage=cov.to_dict(),
+             component_latencies_ms=latencies_ms,
+             warnings=tuple(warnings),
+             limitations=limitations,
+             component_statuses=component_statuses,
+-            context_metadata=ctx_meta,
++            context_metadata=dict(graph_context.get("context_metadata") or {}),
+         )

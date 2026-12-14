@@ -58,7 +58,13 @@ htmlcov/
 .ipynb_checkpoints/
 *.nbconvert.ipynb
 
-# Build artifacts
+# Build artifacts & Frontend dependencies
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
 build/
 dist/
 *.egg-info/

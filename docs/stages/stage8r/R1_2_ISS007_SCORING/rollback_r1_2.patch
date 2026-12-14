@@ -1,0 +1,586 @@
+--- a/src/retrieval/fusion.py (post-R1.2)
++++ b/src/retrieval/fusion.py (pre-R1.2)
+@@ -1,175 +1,47 @@
+ """
+-Result Fusion Engine for Project Oracle (Rectification R1.2 / ISS-007A).
+-
+-Uses fixed-domain, bounded, monotonic channel score transformations rather than
+-relative per-query min-max normalization so singleton and homogeneous results
+-preserve absolute channel strength without arbitrary ``1.0`` inflation.
++Result Fusion Engine for Project Oracle.
+ """
+ 
+ from __future__ import annotations
+ 
+ from collections import defaultdict
+ import logging
+-import math
+ from typing import Any
+ 
+ from src.models.retrieval import RetrievedChunk
+ 
+-from ._thread_state import ThreadLocalField
+-
+ logger = logging.getLogger(__name__)
+-
+-SCORING_CONTRACT_VERSION = "r1.2_bounded_channel_fusion_v1"
+-_VECTOR_EPSILON = 1e-6
+-_VALID_CHANNELS = frozenset({"vector", "keyword", "graph"})
+ 
+ 
+ class ResultFusionEngine:
+-    """Validates, transforms, deduplicates, and fuses retrieval channel scores."""
+-
+-    last_invalid_score_count = ThreadLocalField(0)
++    """Normalizes scores from different retrievers and fuses them."""
+ 
+     def __init__(self, vector_weight: float, keyword_weight: float, graph_weight: float):
+-        raw_weights = {
++        self.weights = {
+             "vector": vector_weight,
+             "keyword": keyword_weight,
+             "graph": graph_weight,
+         }
+-        validated: dict[str, float] = {}
+-        for channel, weight in raw_weights.items():
+-            if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+-                raise ValueError(
+-                    f"Channel weight '{channel}' must be a finite non-negative number, got {weight!r}."
+-                )
+-            f_weight = float(weight)
+-            if not math.isfinite(f_weight) or f_weight < 0.0:
+-                raise ValueError(
+-                    f"Channel weight '{channel}' must be a finite non-negative number, got {weight!r}."
+-                )
+-            validated[channel] = f_weight
+ 
+-        if sum(validated.values()) <= 0.0:
+-            raise ValueError("At least one retrieval channel weight must be positive.")
+-
+-        self.weights = validated
+-        self.last_invalid_score_count = 0
+-
+-    @staticmethod
+-    def _sanitize_score(raw_value: Any, channel: str) -> float | None:
++    def _normalize_scores(self, results: list[dict[str, Any]], score_key: str) -> None:
+         """
+-        Validate and coerce a channel raw score according to channel domain semantics.
+-
+-        - ``vector``: bounded Neo4j cosine similarity ``(1 + cos) / 2`` in ``[0.0, 1.0]``.
+-          Small floating-point jitter within ``1e-6`` of boundaries is clamped to ``[0.0, 1.0]``.
+-        - ``keyword`` / ``graph``: unbounded non-negative score in ``[0.0, +inf)``.
+-
+-        Returns ``None`` for non-numeric inputs, booleans, ``NaN``, ``±inf``, or
+-        out-of-domain values rather than silently inflating them.
+-        """
+-        if channel not in _VALID_CHANNELS:
+-            raise ValueError(f"Unknown retrieval channel '{channel}'.")
+-
+-        if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+-            return None
+-
+-        val = float(raw_value)
+-        if not math.isfinite(val):
+-            return None
+-
+-        if channel == "vector":
+-            if val < -_VECTOR_EPSILON or val > 1.0 + _VECTOR_EPSILON:
+-                return None
+-            return min(1.0, max(0.0, val))
+-
+-        if val < 0.0:
+-            return None
+-        return val
+-
+-    @staticmethod
+-    def _transform_score(raw_score: float, channel: str) -> float:
+-        """
+-        Map a validated raw channel score onto ``[0.0, 1.0]`` monotonically.
+-
+-        - ``vector``: identity ``raw_score`` (preserves Neo4j ``[0.0, 1.0]`` similarity magnitude).
+-        - ``keyword`` / ``graph``: rational saturation ``raw / (1.0 + raw)`` in ``[0.0, 1.0)``.
+-          These transforms bound unbounded Lucene/graph magnitudes for fixed-weight fusion
+-          without claiming statistical cross-channel probability calibration.
+-        """
+-        if channel == "vector":
+-            return raw_score
+-        return raw_score / (1.0 + raw_score)
+-
+-    def describe_scoring_contract(
+-        self,
+-        *,
+-        invalid_scores_filtered: int | None = None,
+-    ) -> dict[str, Any]:
+-        """Return machine-readable metadata describing R1.2 fusion and score semantics."""
+-        filtered = (
+-            self.last_invalid_score_count
+-            if invalid_scores_filtered is None
+-            else int(invalid_scores_filtered)
+-        )
+-        return {
+-            "scoring_contract_version": SCORING_CONTRACT_VERSION,
+-            "score_calibration": "uncalibrated_heuristic_fusion",
+-            "is_calibrated_probability": False,
+-            "weighting_mode": "fixed_configured_weights_no_redistribution",
+-            "weights": dict(self.weights),
+-            "channel_transforms": {
+-                "vector": {
+-                    "raw_domain": [0.0, 1.0],
+-                    "transform": "bounded_identity",
+-                    "formula": "clamp(raw, 0.0, 1.0)",
+-                    "normalized_domain": [0.0, 1.0],
+-                },
+-                "keyword": {
+-                    "raw_domain": "[0.0, +inf)",
+-                    "transform": "rational_saturation",
+-                    "formula": "raw / (1.0 + raw)",
+-                    "normalized_domain": "[0.0, 1.0)",
+-                },
+-                "graph": {
+-                    "raw_domain": "[0.0, +inf)",
+-                    "transform": "rational_saturation",
+-                    "formula": "raw / (1.0 + raw)",
+-                    "normalized_domain": "[0.0, 1.0)",
+-                },
+-            },
+-            "threshold_application": "pre_fusion_raw_score",
+-            "within_channel_deduplication": "max_valid_raw_score_per_chunk_id",
+-            "tie_breaker": [
+-                "-final_score",
+-                "-vector_score_raw",
+-                "-graph_score_raw",
+-                "-keyword_score_raw",
+-                "chunk_id",
+-            ],
+-            "invalid_scores_filtered": filtered,
+-        }
+-
+-    def _normalize_scores(
+-        self,
+-        results: list[dict[str, Any]],
+-        score_key: str,
+-        *,
+-        channel: str = "vector",
+-    ) -> None:
+-        """
+-        Apply channel-aware bounded score transformation in-place inside ``results``.
+-
+-        Retained for backward compatibility with direct callers; ``fuse()`` uses
+-        immutable copies so caller dictionaries are not mutated.
++        Min-max normalize scores in-place inside ``results``.
+         """
+         if not results:
+             return
+ 
++        scores = [r[score_key] for r in results]
++        min_score = min(scores)
++        max_score = max(scores)
++
++        if max_score == min_score:
++            fallback = 1.0 if max_score > 0 else 0.0
++            for r in results:
++                r["normalized_score"] = fallback
++            return
++
+         for r in results:
+-            valid = self._sanitize_score(r.get(score_key), channel)
+-            if valid is None:
+-                r["normalized_score"] = 0.0
+-            else:
+-                r["normalized_score"] = self._transform_score(valid, channel)
++            r["normalized_score"] = (r[score_key] - min_score) / (max_score - min_score)
+ 
+     def fuse(
+         self,
+@@ -178,12 +50,10 @@
+         graph_results: list[dict[str, Any]],
+         top_k: int = 10,
+     ) -> list[RetrievedChunk]:
+-        """Validate, transform, deduplicate, fuse, and deterministically rank chunks."""
+-        self.last_invalid_score_count = 0
+-        if top_k <= 0:
+-            return []
+-
+-        invalid_count = 0
++        """Normalize, fuse, and deduplicate results while retaining provenance."""
++        self._normalize_scores(vector_results, "raw_score")
++        self._normalize_scores(keyword_results, "raw_score")
++        self._normalize_scores(graph_results, "raw_score")
+ 
+         fused_map: dict[str, dict[str, Any]] = defaultdict(
+             lambda: {
+@@ -202,70 +72,33 @@
+         )
+ 
+         def _merge_results(results_list: list[dict[str, Any]], source: str) -> None:
+-            nonlocal invalid_count
+-            best_in_channel: dict[str, tuple[float, float, dict[str, Any]]] = {}
+-
+             for r in results_list:
+-                if not isinstance(r, dict):
+-                    invalid_count += 1
+-                    continue
+-                cid_raw = r.get("chunk_id")
+-                if not cid_raw:
+-                    invalid_count += 1
+-                    logger.warning("Skipping %s candidate missing 'chunk_id'.", source)
+-                    continue
+-                cid = str(cid_raw)
+-
+-                valid_raw = self._sanitize_score(r.get("raw_score"), source)
+-                if valid_raw is None:
+-                    invalid_count += 1
+-                    logger.warning(
+-                        "Ignoring invalid %s score %r for chunk '%s'.",
+-                        source,
+-                        r.get("raw_score"),
+-                        cid,
+-                    )
+-                    continue
+-
+-                transformed = self._transform_score(valid_raw, source)
+-
+-                # Deterministic metadata accumulation across duplicate records without double-counting scores
++                cid = r["chunk_id"]
+                 fm = fused_map[cid]
+-                for eid in r.get("entity_ids") or ():
+-                    fm["entity_ids"].add(str(eid))
++                if "text" not in fm:
++                    fm["text"] = r["text"]
++                    fm["page_number"] = r["page_number"]
++                    fm["document_id"] = r["document_id"]
++                    fm["source_path"] = r["source_path"]
+                 if not fm["source_title"] and r.get("source_title"):
+                     fm["source_title"] = r.get("source_title")
+                 if not fm["source_origin"] and r.get("source_origin"):
+                     fm["source_origin"] = r.get("source_origin")
+                 if not fm["review_status"] and r.get("review_status"):
+                     fm["review_status"] = r.get("review_status")
++                for eid in r.get("entity_ids") or ():
++                    fm["entity_ids"].add(str(eid))
+ 
+-                prev = best_in_channel.get(cid)
+-                if prev is None or valid_raw > prev[0]:
+-                    best_in_channel[cid] = (valid_raw, transformed, r)
+-
+-            for cid in sorted(best_in_channel.keys()):
+-                best_raw, best_norm, r = best_in_channel[cid]
+-                fm = fused_map[cid]
+-                if "text" not in fm:
+-                    fm["text"] = str(r.get("text") or "")
+-                    fm["page_number"] = int(r.get("page_number") or 0)
+-                    fm["document_id"] = str(r.get("document_id") or "")
+-                    fm["source_path"] = str(r.get("source_path") or "")
+-                fm[f"{source}_score_raw"] = best_raw
+-                fm[f"{source}_score_normalized"] = best_norm
++                fm[f"{source}_score_raw"] = r["raw_score"]
++                fm[f"{source}_score_normalized"] = r["normalized_score"]
+                 fm["retrieval_sources"].add(source)
+ 
+         _merge_results(vector_results, "vector")
+         _merge_results(keyword_results, "keyword")
+         _merge_results(graph_results, "graph")
+ 
+-        self.last_invalid_score_count = invalid_count
+-
+         final_chunks: list[RetrievedChunk] = []
+         for cid, fm in fused_map.items():
+-            if "text" not in fm:
+-                continue
+             final_score = (
+                 (fm["vector_score_normalized"] * self.weights["vector"])
+                 + (fm["keyword_score_normalized"] * self.weights["keyword"])
+@@ -294,13 +127,5 @@
+                 )
+             )
+ 
+-        final_chunks.sort(
+-            key=lambda c: (
+-                -c.final_score,
+-                -c.vector_score_raw,
+-                -c.graph_score_raw,
+-                -c.keyword_score_raw,
+-                c.chunk_id,
+-            )
+-        )
++        final_chunks.sort(key=lambda c: (c.final_score, c.vector_score_raw), reverse=True)
+         return final_chunks[:top_k]
+--- a/src/retrieval/vector_retriever.py (post-R1.2)
++++ b/src/retrieval/vector_retriever.py (pre-R1.2)
+@@ -9,7 +9,6 @@
+ from __future__ import annotations
+ 
+ import logging
+-import math
+ from typing import Any
+ 
+ from src.embeddings.embedder import EmbeddingModel
+@@ -93,13 +92,8 @@
+         results: list[dict[str, Any]] = []
+         filtered_out = 0
+         for r in records:
+-            raw_val = r.get("score")
+-            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+-                filtered_out += 1
+-                logger.warning("Ignoring non-numeric vector score %r.", raw_val)
+-                continue
+-            raw_score = float(raw_val)
+-            if not math.isfinite(raw_score) or raw_score < threshold:
++            raw_score = float(r["score"])
++            if raw_score < threshold:
+                 filtered_out += 1
+                 continue
+             results.append(
+--- a/src/retrieval/keyword_retriever.py (post-R1.2)
++++ b/src/retrieval/keyword_retriever.py (pre-R1.2)
+@@ -5,7 +5,6 @@
+ from __future__ import annotations
+ 
+ import logging
+-import math
+ from typing import Any
+ 
+ from src.knowledge_graph.connection import Neo4jConnection
+@@ -83,13 +82,8 @@
+         results: list[dict[str, Any]] = []
+         filtered_out = 0
+         for r in records:
+-            raw_val = r.get("score")
+-            if isinstance(raw_val, bool) or not isinstance(raw_val, (int, float)):
+-                filtered_out += 1
+-                logger.warning("Ignoring non-numeric keyword score %r.", raw_val)
+-                continue
+-            raw_score = float(raw_val)
+-            if not math.isfinite(raw_score) or raw_score < 0.0 or raw_score < threshold:
++            raw_score = float(r["score"])
++            if raw_score < threshold:
+                 filtered_out += 1
+                 continue
+             results.append(
+--- a/src/config/settings.py (post-R1.2)
++++ b/src/config/settings.py (pre-R1.2)
+@@ -8,7 +8,6 @@
+ 
+ from dataclasses import dataclass, field
+ import logging
+-import math
+ import os
+ 
+ logger = logging.getLogger(__name__)
+@@ -208,38 +207,14 @@
+             )
+         if not self.embedding_device or not self.embedding_device.strip():
+             raise ConfigurationError("embedding_device cannot be empty.")
+-        if not (
+-            not isinstance(self.vector_score_threshold, bool)
+-            and math.isfinite(self.vector_score_threshold)
+-            and 0.0 <= self.vector_score_threshold <= 1.0
+-        ):
++        if not (0.0 <= self.vector_score_threshold <= 1.0):
+             raise ConfigurationError(
+                 f"vector_score_threshold must be between 0.0 and 1.0, got {self.vector_score_threshold}."
+             )
+-        if (
+-            isinstance(self.keyword_score_threshold, bool)
+-            or not math.isfinite(self.keyword_score_threshold)
+-            or self.keyword_score_threshold < 0.0
+-        ):
++        if self.keyword_score_threshold < 0.0:
+             raise ConfigurationError(
+                 f"keyword_score_threshold must be non-negative, got {self.keyword_score_threshold}."
+             )
+-        for weight_name, weight_val in (
+-            ("vector_weight", self.vector_weight),
+-            ("keyword_weight", self.keyword_weight),
+-            ("graph_weight", self.graph_weight),
+-        ):
+-            if (
+-                isinstance(weight_val, bool)
+-                or not isinstance(weight_val, (int, float))
+-                or not math.isfinite(weight_val)
+-                or weight_val < 0.0
+-            ):
+-                raise ConfigurationError(
+-                    f"{weight_name} must be a finite non-negative number, got {weight_val!r}."
+-                )
+-        if (self.vector_weight + self.keyword_weight + self.graph_weight) <= 0.0:
+-            raise ConfigurationError("At least one retrieval channel weight must be positive.")
+         if self.entity_cache_ttl_seconds < 0.0:
+             raise ConfigurationError(
+                 f"entity_cache_ttl_seconds must be non-negative, got {self.entity_cache_ttl_seconds}."
+--- a/src/models/retrieval.py (post-R1.2)
++++ b/src/models/retrieval.py (pre-R1.2)
+@@ -69,7 +69,6 @@
+     matched_entities: tuple[dict[str, Any], ...] = ()
+     ambiguous_entities: tuple[dict[str, Any], ...] = ()
+     score_calibration: str = "uncalibrated_heuristic_fusion"
+-    scoring_metadata: dict[str, Any] = field(default_factory=dict)
+     component_latencies_ms: dict[str, float] = field(default_factory=dict)
+     warnings: tuple[str, ...] = ()
+     limitations: tuple[str, ...] = ()
+--- a/src/retrieval/pipeline.py (post-R1.2)
++++ b/src/retrieval/pipeline.py (pre-R1.2)
+@@ -114,7 +114,6 @@
+                 retrieval_status="no_relevant_context",
+                 warnings=("Empty or whitespace-only query rejected cleanly.",),
+                 limitations=("No retrieval executed for blank query.",),
+-                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses={"query_analyzer": "empty_query"},
+             )
+@@ -189,7 +188,6 @@
+                 ambiguous_entities=analysis.ambiguous_entities,
+                 warnings=("Database queries failed across active retrievers.",),
+                 limitations=("Neo4j database unavailable during retrieval.",),
+-                scoring_metadata=self._fusion.describe_scoring_contract(invalid_scores_filtered=0),
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -208,14 +206,6 @@
+             top_k=top_k,
+         )
+         latencies_ms["fusion_ms"] = round((time.perf_counter() - t_fus) * 1000.0, 2)
+-        invalid_scores_filtered = self._fusion.last_invalid_score_count
+-        if invalid_scores_filtered > 0:
+-            warnings.append(
+-                f"Ignored {invalid_scores_filtered} invalid or out-of-domain retrieval score(s) during fusion."
+-            )
+-        scoring_metadata = self._fusion.describe_scoring_contract(
+-            invalid_scores_filtered=invalid_scores_filtered
+-        )
+ 
+         if not fused_chunks:
+             if non_db_errors > 0 or db_errors > 0:
+@@ -244,7 +234,6 @@
+                     "No source chunks met configured relevance thresholds.",
+                     "Retrieved chunks reflect current ingested corpus scope only.",
+                 ),
+-                scoring_metadata=scoring_metadata,
+                 component_latencies_ms=latencies_ms,
+                 component_statuses=component_statuses,
+             )
+@@ -296,7 +285,6 @@
+             matched_entities=analysis.resolved_entities,
+             ambiguous_entities=analysis.ambiguous_entities,
+             score_calibration="uncalibrated_heuristic_fusion",
+-            scoring_metadata=scoring_metadata,
+             component_latencies_ms=latencies_ms,
+             warnings=tuple(warnings),
+             limitations=limitations,
+--- a/src/api/schemas.py (post-R1.2)
++++ b/src/api/schemas.py (pre-R1.2)
+@@ -189,7 +189,6 @@
+     query: str
+     retrieval_status: str
+     score_calibration: str
+-    scoring_metadata: dict[str, Any] = Field(default_factory=dict)
+     chunks: list[RetrievedChunkDTO]
+     matched_entities: list[dict[str, Any]]
+     ambiguous_entities: list[dict[str, Any]]
+--- a/src/api/routes/retrieval.py (post-R1.2)
++++ b/src/api/routes/retrieval.py (pre-R1.2)
+@@ -58,7 +58,6 @@
+         query=ctx.query,
+         retrieval_status=ctx.retrieval_status,
+         score_calibration=ctx.score_calibration,
+-        scoring_metadata=dict(ctx.scoring_metadata),
+         chunks=chunks_dto,
+         matched_entities=list(ctx.matched_entities),
+         ambiguous_entities=list(ctx.ambiguous_entities),
+--- a/tests/test_retrieval.py (post-R1.2)
++++ b/tests/test_retrieval.py (pre-R1.2)
+@@ -1,8 +1,6 @@
+ """
+ Unit tests for retrieval modules.
+ """
+-
+-import pytest
+ 
+ from src.retrieval.fusion import ResultFusionEngine
+ from src.retrieval.query_analyzer import QueryAnalyzer
+@@ -59,25 +57,21 @@
+         assert results[2]["normalized_score"] == 0.0
+ 
+     def test_min_max_normalization_fallback_zero_variance(self):
+-        """
+-        Verify equal-score candidates retain absolute magnitude (ISS-007A)
+-        rather than inflating uniform scores to 1.0.
+-        """
+         engine = ResultFusionEngine(0.5, 0.2, 0.3)
+         results = [
+             {"chunk_id": "C1", "raw_score": 0.8},
+             {"chunk_id": "C2", "raw_score": 0.8},
+         ]
+-
++        
+         engine._normalize_scores(results, "raw_score")
+-
+-        # Bounded vector identity preserves raw magnitude 0.8 rather than inflating to 1.0
+-        assert results[0]["normalized_score"] == pytest.approx(0.8)
+-        assert results[1]["normalized_score"] == pytest.approx(0.8)
++        
++        # Since max == min, it should fallback to 1.0
++        assert results[0]["normalized_score"] == 1.0
++        assert results[1]["normalized_score"] == 1.0
+ 
+     def test_fuse_deduplication_and_weighting(self):
+         engine = ResultFusionEngine(vector_weight=0.5, keyword_weight=0.2, graph_weight=0.3)
+-
++        
+         vector_results = [
+             {"chunk_id": "C1", "raw_score": 0.8, "text": "T1", "page_number": 1, "document_id": "D1", "source_path": "P1"},
+         ]
+@@ -88,36 +82,34 @@
+         graph_results = [
+             {"chunk_id": "C1", "raw_score": 1.0, "text": "T1", "page_number": 1, "document_id": "D1", "source_path": "P1"},
+         ]
+-
++        
+         fused = engine.fuse(vector_results, keyword_results, graph_results, top_k=5)
+-
++        
+         assert len(fused) == 2
+-
+-        # Find C1 — bounded identity for vector, rational saturation raw/(1+raw) for keyword & graph
++        
++        # Find C1
+         c1 = next(c for c in fused if c.chunk_id == "C1")
+         assert "vector" in c1.retrieval_sources
+         assert "keyword" in c1.retrieval_sources
+         assert "graph" in c1.retrieval_sources
+-
+-        expected_c1_vec = 0.8
+-        expected_c1_kw = 0.5 / (1.0 + 0.5)
+-        expected_c1_gr = 1.0 / (1.0 + 1.0)
+-        assert c1.vector_score_normalized == pytest.approx(expected_c1_vec)
+-        assert c1.keyword_score_normalized == pytest.approx(expected_c1_kw)
+-        assert c1.graph_score_normalized == pytest.approx(expected_c1_gr)
+-        assert c1.final_score == pytest.approx(
+-            (expected_c1_vec * 0.5) + (expected_c1_kw * 0.2) + (expected_c1_gr * 0.3)
+-        )
+-
++        
++        # Check normalization
++        assert c1.vector_score_normalized == 1.0  # Zero variance fallback
++        assert c1.graph_score_normalized == 1.0   # Zero variance fallback
++        # Keyword normalization for C1: (0.5 - 0.5)/(0.9-0.5) = 0.0
++        assert c1.keyword_score_normalized == 0.0
++        
++        # Final score C1 = (1.0 * 0.5) + (0.0 * 0.2) + (1.0 * 0.3) = 0.8
++        assert c1.final_score == 0.8
++        
+         # Find C2
+         c2 = next(c for c in fused if c.chunk_id == "C2")
+         assert "keyword" in c2.retrieval_sources
+         assert "vector" not in c2.retrieval_sources
+         assert c2.vector_score_normalized == 0.0
+-        expected_c2_kw = 0.9 / (1.0 + 0.9)
+-        assert c2.keyword_score_normalized == pytest.approx(expected_c2_kw)
+-        assert c2.final_score == pytest.approx(expected_c2_kw * 0.2)
+-
++        assert c2.keyword_score_normalized == 1.0
++        assert c2.final_score == (1.0 * 0.2) == 0.2
++        
+         # Sorting
+         assert fused[0].chunk_id == "C1"
+         assert fused[1].chunk_id == "C2"
